@@ -51,7 +51,7 @@ Read a row as: each consumer holds 0..n API keys; each API key belongs to 1 cons
 | BR-05 | A template has exactly one current version; a report is rendered once, with the version current at its creation, and records that version. | grilling 2026-12-09 |
 | BR-06 | A report exists only after it was generated successfully. | grilling 2026-12-09 |
 | BR-07 | A report is one file in the one format of its report type. | grilling 2026-12-09 |
-| BR-08 | A report is kept for 30 days after its creation, then its file is deleted. | SRC-02@v1 §4.1 |
+| BR-08 | A report is kept for 30 days after its creation, then its file is deleted; its record is kept for one more year, then deleted. | SRC-02@v1 §4.1; FR-13 |
 | BR-09 | The service keeps no input data of a report and never logs request or report contents. | SRC-02@v1 §3.3; grilling 2026-12-09 |
 | BR-10 | The shares of all ingredients of a recipe card sum to exactly 100. | grilling 2026-12-09 |
 | BR-11 | The total of a bill of materials equals the sum of its line values. | SRC-06@v1; grilling 2026-12-09 |
@@ -85,6 +85,6 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> available : generated successfully
   available --> expired : 30 days after creation
-  expired --> deleted : its record is removed
+  expired --> deleted : one year after expiry
   deleted --> [*]
 ```
