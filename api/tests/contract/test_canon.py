@@ -4,7 +4,9 @@ Managed by ai-factory-core (stack package `fastapi`, T-29): do not edit.
 Run by `uv run python -m scripts.gates behaviour` (pull requests: 25 examples per operation;
 nightly `--full`: 100). The schema is the canon file; loading it from the application instead
 would compare the code with itself. Planned operations (`x-planned`, core T-29) are left out
-until the pull request that builds them removes the marker.
+until the pull request that builds them removes the marker. A 422 that refuses a body breaking
+one of the operation's invariants with the vector's `errorCode` is the canon's answer, not a
+rejected valid request (`conftest.invariant_refusal`, core #403); every other check still runs.
 """
 
 from __future__ import annotations
@@ -16,8 +18,12 @@ import pytest
 import schemathesis
 from fastapi import FastAPI
 from hypothesis import HealthCheck, settings
+from schemathesis.checks import positive_data_acceptance
+
+from tests.contract.conftest import TOKEN, UNPROCESSABLE, invariant_refusal
 
 CANON = Path(__file__).resolve().parents[3] / "contracts" / "openapi.yaml"
+HEADERS = {"Authorization": f"Bearer {TOKEN}"}
 pytestmark = [pytest.mark.contract, pytest.mark.db]
 
 
@@ -34,7 +40,23 @@ schema = schemathesis.pytest.from_fixture("canon").exclude(
 )
 
 
+def refuses_an_invariant(case: schemathesis.Case[Any], response: Any) -> bool:
+    if response.status_code != UNPROCESSABLE:  # only then is the body read
+        return False
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    return invariant_refusal(
+        case.operation.definition.raw, case.operation.schema.raw_schema, response.status_code, body
+    )
+
+
 @schema.parametrize()
 @settings(suppress_health_check=list(HealthCheck))
 def test_the_application_conforms_to_the_canon(case: schemathesis.Case[Any]) -> None:
-    case.call_and_validate(headers={"Authorization": "Bearer contract-test"})
+    response = case.call(headers=HEADERS)
+    excluded = [positive_data_acceptance] if refuses_an_invariant(case, response) else []
+    case.validate_response(
+        response, headers=HEADERS, excluded_checks=excluded, transport_kwargs={"headers": HEADERS}
+    )
