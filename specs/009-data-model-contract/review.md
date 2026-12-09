@@ -35,10 +35,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | data | docs/data-model.md:30 | core ADR-0068; docs/tech.md:43 | Renaming the user table's `subject_id` to `client_id` breaks the managed audit convention: `api/app/core/audit.py` finds the caller by `subject_id`, and the baseline migration refuses a user table without it. | open |
-| R2-2 | P2 | data | docs/data-model.md:6 | core ADR-0038 | BR-10, BR-11 and BR-12 are cited only in prose, not in a `check:`, `rule:` or Origin. | open |
-| R2-3 | P3 | standards | docs/requirements/changes.md:15 | – | CR-001 travels in this `feat` pull request instead of a `docs` one. | open |
-| R2-4 | P3 | data | docs/domain-model.md:59 | – | BR-13 mixes the 10 MB business limit with the storage decision, which belongs to the data model. | open |
-| R2-5 | P3 | spec | specs/009-data-model-contract/spec.md:78 | FR-002 (spec) | FR-002 and the Assumptions do not mention the 413 the POST operations now declare. | open |
+| R2-1 | P1 | data | docs/data-model.md:30 | core ADR-0068; docs/tech.md:43 | Renaming the user table's `subject_id` to `client_id` breaks the managed audit convention: `api/app/core/audit.py` finds the caller by `subject_id`, and the baseline migration refuses a user table without it. | fixed in `a1388b3` |
+| R2-2 | P2 | data | docs/data-model.md:6 | core ADR-0038 | BR-10, BR-11 and BR-12 are cited only in prose, not in a `check:`, `rule:` or Origin. | fixed in `a1388b3` |
+| R2-3 | P3 | standards | docs/requirements/changes.md:15 | – | CR-001 travels in this `feat` pull request instead of a `docs` one. | carried: R3-1 |
+| R2-4 | P3 | data | docs/domain-model.md:59 | – | BR-13 mixes the 10 MB business limit with the storage decision, which belongs to the data model. | fixed in `a1388b3` |
+| R2-5 | P3 | spec | specs/009-data-model-contract/spec.md:78 | FR-002 (spec) | FR-002 and the Assumptions do not mention the 413 the POST operations now declare. | fixed in `a1388b3` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-09 – `a1388b3`
+
+Axes: spec, standards, contract, data
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | docs/requirements/changes.md:15 | – | CR-001 travels in this `feat` pull request instead of a `docs` one; kept on purpose, so that the product owner accepts CR-001 together with the contract it shapes. | open |
+
+Verdict: pass with remarks
