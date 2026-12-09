@@ -7,7 +7,10 @@ SRC-05@v1 leaves out, so the shares sum to 100; the masses are those of SRC-05@v
 from __future__ import annotations
 
 import copy
+import io
 from typing import Any
+
+from pypdf import PdfReader
 
 HEADING = "Alergeny do deklaracji (leave-on, próg 0,001 %)"
 
@@ -108,3 +111,9 @@ def long_card(items: int) -> dict[str, Any]:
         for start in range(0, items, 50)
     ]
     return card(phases=phases)
+
+
+def text_of(content: bytes) -> str:
+    """The text of every page of a PDF, its whitespace collapsed to single spaces."""
+    pages = PdfReader(io.BytesIO(content)).pages
+    return " ".join(" ".join(page.extract_text().split()) for page in pages)

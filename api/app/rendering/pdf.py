@@ -93,5 +93,6 @@ def render(report_type: str, document: str, context: Mapping[str, object]) -> Re
         stylesheets=[CSS(string=css, url_fetcher=fetcher)]
     )
     content = rendered.write_pdf()
-    assert isinstance(content, bytes)
+    if not isinstance(content, bytes):
+        raise TypeError("WeasyPrint wrote no PDF bytes")
     return RenderedPdf(content=content, page_cnt=len(rendered.pages), template_version=version)

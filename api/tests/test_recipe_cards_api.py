@@ -19,8 +19,7 @@ from app.recipe_cards import service
 from app.rendering import pdf
 from app.reports.models import Consumer, Report, ReportFile
 from tests.oidc_issuer import Issuer
-from tests.recipe_card_data import card, long_card
-from tests.test_recipe_cards import text_of
+from tests.recipe_card_data import card, long_card, text_of
 
 pytestmark = pytest.mark.db
 
@@ -154,8 +153,8 @@ def test_invalid_input_names_the_field(
     answer = api.post(PATH, json=data, headers=token(issuer, "formula-maker", WRITER))
     assert answer.status_code == 422, answer.text
     assert answer.headers["content-type"].startswith(PROBLEM)
-    assert {"pointer": pointer, "code": code} in [
-        {"pointer": error["pointer"], "code": error["code"]} for error in answer.json()["errors"]
+    assert [{"pointer": error["pointer"], "code": error["code"]} for error in answer.json()["errors"]] == [
+        {"pointer": pointer, "code": code}
     ]
     assert reports(sessions) == before
 

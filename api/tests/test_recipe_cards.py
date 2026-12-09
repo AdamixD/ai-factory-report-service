@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import re
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -10,12 +9,11 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from pypdf import PdfReader
 
 from app.recipe_cards.schemas import RecipeCardInput
 from app.recipe_cards.service import context, file_name
 from app.rendering import formats, pdf
-from tests.recipe_card_data import HEADING, card, long_card
+from tests.recipe_card_data import HEADING, card, long_card, text_of
 
 # SRC-05@v1 (docs/sources/SRC-05-recipe-card-reference/v1/content.md), line by line, as the card
 # of SRC-03@v1 prints it. By the product owner's decisions (spec Clarifications, 2026-12-09)
@@ -45,12 +43,6 @@ SRC05_LINES = [
     "Lumena Cosmetics · dokument wewnętrzny · nie udostępniać poza R&D",
 ]
 GENERATED = datetime(2026, 11, 21, 8, 14, tzinfo=UTC)  # 09:14 in Warsaw, as SRC-05@v1 prints
-
-
-def text_of(content: bytes) -> str:
-    """The text of every page of a PDF, its whitespace collapsed to single spaces."""
-    pages = PdfReader(io.BytesIO(content)).pages
-    return " ".join(" ".join(page.extract_text().split()) for page in pages)
 
 
 def rendered(data: dict[str, Any], generated_at: datetime = GENERATED) -> pdf.RenderedPdf:
@@ -159,7 +151,4 @@ def test_the_src03_card_is_valid() -> None:
 def test_a_date_must_be_a_json_date() -> None:
     assert ("/approvedAt", "date_type") in codes(card(approvedAt=20261014))
     assert ("/approvedAt", "date_type") in codes(card(approvedAt="2026-10-14T00:00:00Z"))
-    assert ("/approvedAt", "date_from_datetime_parsing") in codes(card(approvedAt="2026-13-01")) or (
-        "/approvedAt",
-        "date_parsing",
-    ) in codes(card(approvedAt="2026-13-01"))
+    assert ("/approvedAt", "date_from_datetime_parsing") in codes(card(approvedAt="2026-13-01"))

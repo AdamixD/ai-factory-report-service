@@ -48,21 +48,28 @@ specs/017-recipe-card-pdf/
 ### Source Code (repository root)
 
 ```text
-contracts/openapi.yaml                    # remove x-planned of createRecipeCard
+contracts/openapi.yaml                    # remove x-planned of createRecipeCard; info.version 0.1.1
 contracts/idp.yaml                        # new: applications formula-maker, blade-maker; roles
 api/idp/local.json                        # personas formula-maker, blade-maker, no-roles
 api/migrations/versions/0001_baseline.py  # scripts.baseline_migration
 api/app/reports/models.py                 # Consumer, Report, ReportFile (typed models of schema.sql)
 api/app/reports/repository.py             # insert report and file
+api/app/reports/schemas.py                # Report, the 201 response built from the row
+api/app/limits.py                         # request body (NFR-03) and report file (BR-13) limits
 api/app/recipe_cards/schemas.py           # RecipeCardInput and its parts; IngredientShares (exists)
 api/app/recipe_cards/service.py           # validation beyond the schema, render, store (DomainError codes)
 api/app/recipe_cards/router.py            # POST /v1/recipe-cards, require_role("RecipeCard.Writer")
 api/app/rendering/pdf.py                  # WeasyPrint adapter; template lookup by version
+api/app/rendering/formats.py              # Polish number, date and Europe/Warsaw time filters
 api/app/templates/recipe_card/v1/         # card.html, card.css (DejaVu Sans)
 api/app/core/rate_limit.py                # product module: fixed 1-second window per subject
+api/app/core/settings.py                  # RATE_LIMIT_PER_SECOND (default 20; api/.env.example)
+api/app/main.py                           # the limiter on app.state
 api/app/routes.py                         # include the router
+api/tests/contract/overrides.py           # gate 3 only: a limit its request burst never reaches
 api/system-packages.txt                   # Pango, HarfBuzz, fonts-dejavu-core with licences
-api/pyproject.toml                        # weasyprint, jinja2
+api/pyproject.toml                        # weasyprint, jinja2, tzdata; pypdf (dev, reads PDFs in tests)
+api/licence-exceptions.toml               # pyphen (MPL-1.1), imported by WeasyPrint
 docs/tech.md, docs/structure.md           # engine, templates, request limit
 ```
 

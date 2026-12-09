@@ -122,7 +122,7 @@ This feature changes these files of `contracts/`: `contracts/openapi.yaml` (the 
 | Source | Reference | Used for |
 |---|---|---|
 | #17 | US-02, epic E3 #16 | scope |
-| contracts/openapi.yaml | 0.1.0, createRecipeCard | operation, schemas, statuses, role |
+| contracts/openapi.yaml | 0.1.1, createRecipeCard | operation, schemas, statuses, role |
 | docs/data-model.md | consumer, report, report_file | tables |
 | SRC-03@v1 | formula-sheet.sample.json | input data of the test card |
 | SRC-05@v1 | WZÓR – karta receptury | layout, formats, footer |
