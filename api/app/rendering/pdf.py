@@ -1,8 +1,7 @@
 """PDF rendering with WeasyPrint from versioned Jinja2 HTML/CSS templates (ADR-0001).
 
-Templates live in `app/templates/<report type>/v<n>/`: `<document>.html` and `<document>.css`.
-The current version of a report type is its highest `v<n>`; a report records the version it was
-rendered with (FR-16), so a later version never changes an existing report. Rendering fetches
+Templates live in `app/templates/<report type>/v<n>/`: `<document>.html` and `<document>.css`;
+the current version is found by `app.rendering.versions` (FR-16). Rendering fetches
 nothing: every URL in a document is refused, so the input can never make the service call out.
 WeasyPrint is imported on the first rendering: it loads Pango and HarfBuzz from the system
 (`api/system-packages.txt`), which the application's start and its other tests do not need.
@@ -11,30 +10,24 @@ WeasyPrint is imported on the first rendering: it loads Pango and HarfBuzz from 
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 from app.rendering import formats
+from app.rendering.versions import TEMPLATES, TemplateNotFound, current_version
 
 if TYPE_CHECKING:
     from weasyprint.urls import URLFetcher
-
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
-VERSION_DIRECTORY = re.compile(r"v([1-9][0-9]*)")
 
 # WeasyPrint's own warnings may quote the document; only errors reach the log (NFR-05).
 logging.getLogger("weasyprint").setLevel(logging.ERROR)
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 
-
-class TemplateNotFound(LookupError):
-    """A report type without a template version."""
+__all__ = ["TEMPLATES", "RenderedPdf", "TemplateNotFound", "current_version", "render"]
 
 
 @dataclass(frozen=True)
@@ -42,19 +35,6 @@ class RenderedPdf:
     content: bytes
     page_cnt: int
     template_version: int
-
-
-def current_version(report_type: str) -> int:
-    """The highest template version of `report_type` (`app/templates/<report_type>/v<n>/`)."""
-    directory = TEMPLATES / report_type
-    versions = [
-        int(match.group(1))
-        for entry in (directory.iterdir() if directory.is_dir() else ())
-        if entry.is_dir() and (match := VERSION_DIRECTORY.fullmatch(entry.name))
-    ]
-    if not versions:
-        raise TemplateNotFound(f"no template version of {report_type}")
-    return max(versions)
 
 
 @lru_cache

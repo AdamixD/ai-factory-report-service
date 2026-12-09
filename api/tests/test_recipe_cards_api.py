@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.auth import get_validator
 from app.core.db import get_session
-from app.recipe_cards import service
 from app.rendering import pdf
+from app.reports import creation
 from app.reports.models import Consumer, Report, ReportFile
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card, full_card, long_card, text_of
@@ -219,7 +219,7 @@ def test_a_body_over_1_mb_is_refused_with_413(
 def test_a_file_over_the_limit_is_refused_and_not_stored(
     api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(service, "REPORT_FILE_LIMIT", 1000)
+    monkeypatch.setattr(creation, "REPORT_FILE_LIMIT", 1000)
     before = reports(sessions)
     answer = api.post(PATH, json=card(), headers=token(issuer, "formula-maker", WRITER))
     assert answer.status_code == 422
