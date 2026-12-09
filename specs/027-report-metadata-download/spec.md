@@ -73,7 +73,7 @@ metadata, then downloads the PDF under its file name.
 
 ### Edge Cases
 
-- A report ID that is not a UUID: refused as the path parameter's validation error of the contract, never 500.
+- A report ID that is not a UUID: 422 with a problem whose `errors[]` names `reportId`; the canon declares it (`InvalidReportId`), since the framework validates the path parameter before any lookup. Nothing is read.
 - Expiry exactly now: a report is expired from its expiry time on (`expiryTs` ≤ now).
 - A report marked available whose expiry has passed (the purge has not run): it reads as expired and its file answers 410.
 - The purge runs while a download is in progress: the download that already read the file completes; the next request answers 410.

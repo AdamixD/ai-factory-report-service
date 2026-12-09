@@ -13,7 +13,7 @@ its public ID, applies the ownership rule through `authorize()` (another consume
 `expiry_ts` on; deleted, so 404, one year after it), and returns the metadata or the file with
 `Cache-Control: no-store`. An idempotent purge command marks expired reports, deletes their files
 and deletes records one year past expiry under the system user. The canon loses both
-`x-planned: US-03` markers, documents `Cache-Control` on both 200 answers and goes to 0.1.2. #26
+`x-planned: US-03` markers, documents `Cache-Control` on both 200 answers and 422 for a `reportId` that is not a UUID, and goes to 0.1.2. #26
 is folded in: ADR-0001's acceptance note and two stale comments.
 
 ## Technical Context
@@ -42,9 +42,9 @@ is folded in: ADR-0001's acceptance note and two stale comments.
 1. **State from time.** `effective_status(report, now)`: `expired` when `expiry_ts <= now`, else the stored status; `gone` (answered as 404) when `expiry_ts + 1 year <= now`. The stored `report_status_code` is what the purge writes; reads never write (a GET changes nothing, and the reader has no write rights).
 2. **Ownership through `authorize()`.** The repository returns the report with its owner's `subject_id`; `authorize(principal, "report.read", ReportAccess(owner_subject))` allows the owner only. The service answers a refusal with the same `NotFound` problem as an unknown ID (FR-12), so it calls `authorize()` directly instead of `ensure()` (whose refusal is 403).
 3. **One year** is `timedelta(days=365)`, next to `RETENTION` (30 days) in `app/reports/retention.py`, which both the recipe card service and the reports service import.
-4. **The file is read only for a download**: the metadata query does not load `file_bin` (the relationship is lazy; `raiseload` in the metadata path).
-5. **Purge** (`app/reports/service.py`, `purge(session, now) -> PurgeResult`): three set-based statements in one transaction under `system_session`: delete reports past expiry + 1 year (their files cascade), delete files of reports past expiry, mark those reports expired. A second run finds nothing. `scripts/purge_reports.py` configures logging, opens a session, runs it, commits and logs `reports_purged` with the three counts; exit 0.
-6. **Problems**: 404 `report_not_found`, 410 `report_expired`, as `DomainError` codes.
+4. **The file is read only for a download**: the report query never loads `file_bin` (`raiseload`); the download reads the bytes in a second query.
+5. **Purge** (`app/reports/service.py`, `purge(session, now)`; the statements in the repository): in one transaction under `system_session`, delete reports past expiry + 1 year (their files cascade), delete the files of reports past expiry, and mark those reports expired through the unit of work, so the audit columns record the system user. A second run finds nothing. `scripts/purge_reports.py` configures logging, opens a session, runs it, commits and logs `reports_purged` with the three counts; exit 0.
+6. **Problems**: 404 `report-not-found`, 410 `report-expired`, as `DomainError` codes (kebab-case like US-02's `file-too-large`). A `reportId` that is not a UUID is the framework's 422 before any lookup; gate 1 showed the canon lacked it, so the canon declares 422 `InvalidReportId` on both operations (an addition, not breaking).
 7. **Log**: `report_read` and `report_file_read` with `report_uid` and `outcome` (200, 404, 410); a 404 logs the requested ID only.
 
 ## Project Structure
@@ -90,7 +90,7 @@ None.
 
 ## Stack fastapi (`api/`)
 
-- **Contract**: `getReport` 200 (Report), 401, 403, 404, 429; `downloadReportFile` 200 (`application/pdf` or `text/csv`, `Content-Disposition`), 401, 403, 404, 410, 429; role Report.Reader; remove `x-planned: US-03` from both.
+- **Contract**: `getReport` 200 (Report), 401, 403, 404, 422, 429; `downloadReportFile` 200 (`application/pdf` or `text/csv`, `Content-Disposition`), 401, 403, 404, 410, 422, 429; role Report.Reader; remove `x-planned: US-03` from both.
 - **Domain slice**: `app/reports/` router, service, repository; the router included in `app/routes.py`.
 - **Data**: no migration; `report.report_status_code` and `report_file` change only through the purge.
 - **Upstreams**: none.
