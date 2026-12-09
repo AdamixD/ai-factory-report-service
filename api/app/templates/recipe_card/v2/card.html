@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Karta receptury {{ card.code }} v{{ card.version }}</title>
+<style>
+@page {
+  @bottom-left {
+    content: "Wygenerowano: {{ generated_at | moment_pl }} · szablon recipe-card v{{ template_version }} · strona " counter(page) " z " counter(pages) "\A Lumena Cosmetics · dokument wewnętrzny · nie udostępniać poza R&D";
+  }
+  @bottom-right {
+    content: counter(page);
+  }
+}
+</style>
+</head>
+<body>
+<h1>Karta receptury</h1>
+{% if card.superseded_by %}
+<p class="superseded">Wersja nieaktualna – zastąpiona wersją {{ card.superseded_by }}</p>
+{% endif %}
+<table class="header">
+  <tr><th>Nr receptury</th><td>{{ card.code }}</td><th>Wersja</th><td>{{ card.version }}</td></tr>
+  <tr><th>Nazwa</th><td>{{ card.name }}</td><th>Typ produktu</th><td>{{ product_type }}</td></tr>
+  <tr><th>Wielkość szarży</th><td>{{ batch }}</td><th>Data zatwierdzenia</th><td>{{ card.approved_at | date_pl }}</td></tr>
+  {% if card.superseded_by %}
+  <tr><th>Zastąpiona przez</th><td colspan="3">wersja {{ card.superseded_by }}</td></tr>
+  {% endif %}
+</table>
+
+<h2>Skład</h2>
+<table class="composition">
+  <thead>
+    <tr><th class="phase">Faza</th><th>INCI</th><th>Nazwa handlowa</th>{% if has_codes %}<th class="code">Kod surowca</th>{% endif %}<th class="number">% w/w</th><th class="number">Masa [g] ({{ batch }})</th></tr>
+  </thead>
+  <tbody>
+  {% for phase in card.phases %}
+    {% for item in phase.items %}
+    <tr><td class="phase">{{ phase.phase }}</td><td>{{ item.inci }}</td><td>{{ item.trade_name }}</td>{% if has_codes %}<td class="code">{{ item.raw_material_code or "" }}</td>{% endif %}<td class="number">{{ item.percent | decimal_pl(2) }}</td><td class="number">{{ item.mass_grams | decimal_pl(1) }}</td></tr>
+    {% endfor %}
+  {% endfor %}
+    <tr class="total"><td></td><td></td><td>Razem</td>{% if has_codes %}<td class="code"></td>{% endif %}<td class="number">{{ total_percent | decimal_pl(2) }}</td><td class="number">{{ total_mass | decimal_pl(1) }}</td></tr>
+  </tbody>
+</table>
+
+{% if card.allergens %}
+<section class="allergens">
+  {% if card.allergen_heading %}<h2>{{ card.allergen_heading }}</h2>{% endif %}
+  <table>
+    <thead><tr><th>Alergen (INCI)</th><th class="number">% w produkcie</th></tr></thead>
+    <tbody>
+    {% for allergen in card.allergens %}
+      <tr><td>{{ allergen.inci }}</td><td class="number">{{ allergen.percent_in_product | decimal_pl(4) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if deviations %}
+<section class="deviations">
+  <h2>Odchylenia</h2>
+  <table>
+    <thead><tr><th class="subject">Dotyczy</th><th>Opis</th></tr></thead>
+    <tbody>
+    {% for deviation in deviations %}
+      <tr><td class="subject">{{ deviation.subject }}</td><td>{{ deviation.description }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if card.approver_name %}
+<p class="approval">Zatwierdził: {{ card.approver_name }} ........................................ (podpis)</p>
+{% else %}
+<p class="approval">Zatwierdził: ................................................... (imię, nazwisko, podpis)</p>
+{% endif %}
+</body>
+</html>

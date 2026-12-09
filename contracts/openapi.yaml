@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: report-service API
-  version: 0.2.0
+  version: 0.3.0
   description: >-
     Renders finished, versioned reports for consumer products: the recipe card in PDF and the
     bill of materials in CSV, in Polish. The service checks the consistency of what it receives
@@ -20,7 +20,7 @@ paths:
       operationId: createRecipeCard
       summary: Create a recipe card report in PDF
       tags: [Recipe cards]
-      x-fr: [FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, NFR-03]
+      x-fr: [FR-01, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, FR-20, NFR-03]
       security:
         - oauth2: [RecipeCard.Writer]
       requestBody:
@@ -310,6 +310,44 @@ components:
           minLength: 1
           maxLength: 200
           description: Heading of the allergen section; without it the heading is not printed.
+        approverName:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 200
+          description: >-
+            Name of the person who approved this formula version, printed on the approval line with
+            room for the signature; without it the line is printed empty (FR-20, CR-002).
+        supersededBy:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 50
+          description: >-
+            The version that replaces this one; the card then prints a banner under its title and a
+            header row naming it (FR-20, CR-002).
+        deviations:
+          type: [array, "null"]
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/Deviation"
+          description: >-
+            Approved departures of this formula version from the consumer's own rules, printed as sent
+            in the section "Odchylenia" in this order; none or an empty list prints no section (FR-20,
+            CR-002). The service does not check them.
+    Deviation:
+      type: object
+      required: [subject, description]
+      additionalProperties: false
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: What the deviation concerns, usually an ingredient; printed under "Dotyczy".
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: The deviation as approved; printed under "Opis".
     BatchSize:
       type: object
       required: [value, unit]
@@ -353,6 +391,13 @@ components:
           format: decimal
           pattern: "^(?!0+(\\.0+)?$)[0-9]+(\\.[0-9]{1,2})?$"
           description: Mass for the batch in grams, greater than 0, up to two decimals.
+        rawMaterialCode:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 50
+          description: >-
+            The consumer's code of the raw material that supplies the ingredient; when any item carries
+            one, the card prints the column "Kod surowca" (FR-20, CR-002).
     Allergen:
       type: object
       required: [inci, percentInProduct]

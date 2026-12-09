@@ -82,7 +82,8 @@ api/
 │   ├── rendering/           pdf.py (WeasyPrint adapter: template lookup by version, no URL fetching),
 │   │                        formats.py (Polish numbers, dates, Europe/Warsaw)
 │   ├── templates/<report type>/v<n>/   versioned HTML/CSS templates (recipe_card/v1: card.html,
-│   │                        card.css, the layout of SRC-05@v1); a released version is never edited
+│   │                        card.css, the layout of SRC-05@v1; v2, current: with the optional
+│   │                        details of FR-20); a released version is never edited
 │   ├── reports/             GET /v1/reports/{reportId} and its file: router, service, repository,
 │   │                        schemas (Report), retention (expiry and record deletion, BR-08) and the
 │   │                        models (consumer, report, report_file) every report type shares

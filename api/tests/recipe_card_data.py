@@ -94,6 +94,30 @@ def card(**changes: Any) -> dict[str, Any]:
     return found
 
 
+DEVIATIONS = [
+    {
+        "subject": "Phenoxyethanol",
+        "description": "0,90 % ponad limit wewnętrzny 0,80 %; zgoda kierownika R&D.",
+    },
+    {
+        "subject": "Parfum",
+        "description": "Kompozycja zapachowa spoza listy preferowanej; zgoda kierownika R&D.",
+    },
+]
+"""Two deviations of a fictitious approval, in the order the card prints them."""
+
+
+def full_card(**changes: Any) -> dict[str, Any]:
+    """The SRC-03@v1 card with every optional detail of FR-20: a code on each item, the approver's
+    name, two deviations and the superseding version; then top-level `changes`."""
+    found = card(approverName="Anna Nowak", supersededBy="4", deviations=copy.deepcopy(DEVIATIONS))
+    for phase in found["phases"]:
+        for number, item in enumerate(phase["items"], start=1):
+            item["rawMaterialCode"] = f"RM-{phase['phase']}{number:02d}"
+    found.update(changes)
+    return found
+
+
 def long_card(items: int) -> dict[str, Any]:
     """A card whose composition has `items` lines in phases of up to 50, shares summing to 100."""
     lines = [

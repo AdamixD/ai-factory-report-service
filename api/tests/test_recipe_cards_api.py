@@ -19,7 +19,7 @@ from app.recipe_cards import service
 from app.rendering import pdf
 from app.reports.models import Consumer, Report, ReportFile
 from tests.oidc_issuer import Issuer
-from tests.recipe_card_data import card, long_card, text_of
+from tests.recipe_card_data import card, full_card, long_card, text_of
 
 pytestmark = pytest.mark.db
 
@@ -70,7 +70,7 @@ def test_a_writer_creates_the_card_and_its_file_is_stored(
     body = answer.json()
     assert body["reportTypeCode"] == "recipe_card"
     assert body["formatCode"] == "pdf"
-    assert body["templateVersionNum"] == "1"
+    assert body["templateVersionNum"] == "2"
     assert body["reportStatusCode"] == "available"
     assert body["pageCnt"] == 1
     assert body["fileName"] == "KN-07_v3.pdf"
@@ -147,6 +147,52 @@ def item(**changes: Any) -> dict[str, Any]:
     ],
 )
 def test_invalid_input_names_the_field(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], data: Any, pointer: str, code: str
+) -> None:
+    before = reports(sessions)
+    answer = api.post(PATH, json=data, headers=token(issuer, "formula-maker", WRITER))
+    assert answer.status_code == 422, answer.text
+    assert answer.headers["content-type"].startswith(PROBLEM)
+    assert [{"pointer": error["pointer"], "code": error["code"]} for error in answer.json()["errors"]] == [
+        {"pointer": pointer, "code": code}
+    ]
+    assert reports(sessions) == before
+
+
+def test_a_card_with_every_detail_prints_them_and_logs_none(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("DEBUG"):
+        answer = api.post(PATH, json=full_card(), headers=token(issuer, "formula-maker", WRITER))
+    assert answer.status_code == 201, answer.text
+    assert answer.json()["templateVersionNum"] == "2"
+    with sessions() as session:
+        report = session.scalars(select(Report).where(Report.report_uid == answer.json()["id"])).one()
+        text = text_of(session.get_one(ReportFile, report.report_key).file_bin)
+    assert "Zatwierdził: Anna Nowak" in text
+    assert "Wersja nieaktualna \N{EN DASH} zastąpiona wersją 4" in text
+    assert "Odchylenia Dotyczy Opis" in text
+    assert "RM-A01" in text
+    logged = " ".join(f"{record.getMessage()} {record.__dict__}" for record in caplog.records)
+    assert "Anna Nowak" not in logged
+    assert "Phenoxyethanol" not in logged
+
+
+@pytest.mark.parametrize(
+    ("data", "pointer", "code"),
+    [
+        (card(approverName=""), "/approverName", "string_too_short"),
+        (card(supersededBy="v" * 51), "/supersededBy", "string_too_long"),
+        (card(deviations=[{"subject": "s"}]), "/deviations/0/description", "missing"),
+        (
+            card(deviations=[{"subject": "s", "description": "d", "rule": "x"}]),
+            "/deviations/0/rule",
+            "extra_forbidden",
+        ),
+        (item(rawMaterialCode=7), "/phases/0/items/1/rawMaterialCode", "string_type"),
+    ],
+)
+def test_an_invalid_detail_is_refused_and_creates_no_report(
     api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], data: Any, pointer: str, code: str
 ) -> None:
     before = reports(sessions)

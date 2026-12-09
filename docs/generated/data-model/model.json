@@ -910,9 +910,9 @@
           "constraints": [
             "rule: deleted when the report expires (BR-08)"
           ],
-          "data_class": "confidential",
-          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps.",
-          "origin": "FR-03; BR-08; BR-09; BR-13; SRC-02@v1 §3.3",
+          "data_class": "personal",
+          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 30 days; the class is personal, the stricter of the two, and the file stays a business secret.",
+          "origin": "FR-03; FR-20; BR-08; BR-09; BR-13; SRC-02@v1 §3.3; GLOSSARY approver",
           "audit": false,
           "generated": null
         },

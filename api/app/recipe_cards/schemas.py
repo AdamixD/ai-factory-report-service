@@ -5,6 +5,8 @@ invariant vector `recipe-card-shares-sum` runs against it; US-02 adds `RecipeCar
 `phases` pass the `percent` of every item of every phase through the same rule. The input is
 strict (FR-08): an unknown or misnamed field, a decimal as a JSON number or with a comma, and
 `q.s.` are refused, each with the field's pointer and a stable code. Nothing of it is stored (BR-09).
+US-05 adds the optional details of FR-20 (CR-002): a raw material code per item, the approver's name,
+the superseding version and the deviations; each may be omitted or null.
 """
 
 from __future__ import annotations
@@ -77,6 +79,7 @@ class PhaseItem(BaseModel):
     trade_name: str = Field(alias="tradeName", min_length=1, max_length=200)
     percent: Percent3
     mass_grams: Grams = Field(alias="massGrams")
+    raw_material_code: str | None = Field(default=None, alias="rawMaterialCode", min_length=1, max_length=50)
 
 
 def _shares_sum_to_100(phases: list[Phase]) -> list[Phase]:
@@ -100,6 +103,15 @@ class Allergen(BaseModel):
     percent_in_product: Percent4 = Field(alias="percentInProduct")
 
 
+class Deviation(BaseModel):
+    """An approved departure of the formula version from the consumer's own rules, printed as sent (CR-002)."""
+
+    model_config = STRICT
+
+    subject: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1, max_length=500)
+
+
 class RecipeCardInput(BaseModel):
     """One version of a formula to render as a recipe card (SRC-03@v1 after grilling)."""
 
@@ -114,3 +126,6 @@ class RecipeCardInput(BaseModel):
     phases: Annotated[list[Phase], AfterValidator(_shares_sum_to_100)] = Field(min_length=1, max_length=200)
     allergens: list[Allergen] = Field(max_length=200)
     allergen_heading: str | None = Field(default=None, alias="allergenHeading", min_length=1, max_length=200)
+    approver_name: str | None = Field(default=None, alias="approverName", min_length=1, max_length=200)
+    superseded_by: str | None = Field(default=None, alias="supersededBy", min_length=1, max_length=50)
+    deviations: list[Deviation] | None = Field(default=None, max_length=50)
