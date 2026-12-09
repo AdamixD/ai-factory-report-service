@@ -51,7 +51,7 @@ materials.
 **Acceptance Scenarios**:
 
 1. **Given** an input whose total differs from the sum of its line values by one cent, **When** the bill of materials is requested, **Then** the answer is 422 with the error code `total-not-sum-of-lines` and no report is created.
-2. **Given** an input with a missing, misnamed or unknown field, a JSON number in place of a decimal string, an amount with three decimals, a component type outside the closed list, a currency that is not three capital letters, a quantity of 0, no lines or 201 lines, **When** the bill of materials is requested, **Then** the answer is 422 naming each offending field and no report is created.
+2. **Given** an input with a missing, misnamed or unknown field, a JSON number in place of a decimal string, an amount with three decimals, a component type outside the closed list, a currency that is not three capital letters, a quantity of 0 or one that is not a JSON integer, no lines or 201 lines, **When** the bill of materials is requested, **Then** the answer is 422 naming each offending field and no report is created.
 3. **Given** a line whose value is not its quantity times its unit cost but whose values still sum to the total, **When** the bill of materials is requested, **Then** the answer is 201: the service does not recompute a line.
 
 ---

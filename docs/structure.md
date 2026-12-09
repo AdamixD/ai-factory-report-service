@@ -79,15 +79,20 @@ api/
 │   │                        rate_limit (the product's: 20 requests per second per consumer, NFR-02)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   ├── limits.py            limits of the requirements: the request body (NFR-03), the report file (BR-13)
-│   ├── rendering/           pdf.py (WeasyPrint adapter: template lookup by version, no URL fetching),
-│   │                        formats.py (Polish numbers, dates, Europe/Warsaw)
-│   ├── templates/<report type>/v<n>/   versioned HTML/CSS templates (recipe_card/v1: card.html,
+│   ├── rendering/           versions.py (the current template version of a report type), pdf.py
+│   │                        (WeasyPrint adapter, no URL fetching), csv_report.py (CSV by the standard
+│   │                        library in the byte format of SRC-06@v1), formats.py (Polish numbers,
+│   │                        dates, Europe/Warsaw)
+│   ├── templates/<report type>/v<n>/   versioned templates (recipe_card/v1: card.html,
 │   │                        card.css, the layout of SRC-05@v1; v2, current: with the optional
-│   │                        details of FR-20); a released version is never edited
+│   │                        details of FR-20; bill_of_materials/v1, current: bom.toml, the labels of
+│   │                        SRC-06@v1); a released version is never edited
 │   ├── reports/             GET /v1/reports/{reportId} and its file: router, service, repository,
-│   │                        schemas (Report), retention (expiry and record deletion, BR-08) and the
-│   │                        models (consumer, report, report_file) every report type shares
+│   │                        schemas (Report), retention (expiry and record deletion, BR-08),
+│   │                        creation (storing a rendered report) and the models (consumer, report,
+│   │                        report_file) every report type shares
 │   ├── recipe_cards/        POST /v1/recipe-cards: router, service, schemas (RecipeCardInput)
+│   ├── bills_of_materials/  POST /v1/bills-of-materials: router, service, schemas (BillOfMaterialsInput)
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the
