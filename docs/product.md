@@ -13,7 +13,7 @@ builds the report itself (grilling session 2026-12-09).
 | User | Goal | Their words |
 |---|---|---|
 | Formula creator (formula-maker), used by R&D | gets the recipe card of a formula version | "karta receptury" (SRC-02@v1), "recipe card" (SRC-01@v1) |
-| blade-maker (its razor configurator), used by Product Engineering | gets the bill of materials of a configuration | "zestawienie materiałowe" (SRC-02@v1), "BOM" (SRC-01@v1) |
+| Razor configurator (blade-maker), used by Product Engineering | gets the bill of materials of a configuration | "zestawienie materiałowe" (SRC-02@v1), "BOM" (SRC-01@v1) |
 | Report service team | maintains the report templates and their versions | – |
 
 The users are API consumers; the product has no user interface.

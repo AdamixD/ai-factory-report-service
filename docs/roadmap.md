@@ -10,8 +10,8 @@
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
 | E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-05, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19 | E1 | ready | #16 | – |
-| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19 | T-01 | ready | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker) |
-| US-03 | Read a report's metadata and download its file until it expires | FR-03, FR-04, FR-12, FR-13 | US-02 | planned | – | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file |
+| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19 | T-01 | ready | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker) |
+| US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | planned | – | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -22,7 +22,7 @@
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E5 | P5 delivery: target platform, availability and operations | – | E4 | needs-clarification | – | target platform and production identity provider not chosen yet (docs/product.md, Constraints); with them report files move from PostgreSQL to object storage (BR-13, docs/data-model.md) and the request limit's counters to a shared store (NFR-02); decide-at: P5 |
+| E5 | P5 delivery: target platform, availability and operations | – | E4 | needs-clarification | – | target platform not chosen yet (docs/product.md, Constraints), nor the production identity provider (US-02 builds on a local one); with them report files move from PostgreSQL to object storage (BR-13, docs/data-model.md) and the request limit's counters to a shared store (NFR-02); decide-at: P5 |
 | E6 | Bill of materials in XLSX | FR-17 | E4 | deferred | – | Could; returns when a consumer asks for it (SRC-02@v1 §7.1) |
 
 ## Done
