@@ -7,7 +7,7 @@
 | consumer | A product that requests reports from the service through its API. | konsument (SRC-02@v1) |
 | recipe card | The report that shows one version of a formula: its header, its composition by phase and its declared allergens. | recipe card (SRC-01@v1), karta receptury (SRC-02@v1) |
 | report | One generated document of one report type, created at a consumer's request and kept for a limited time. | report (SRC-01@v1), raport (SRC-02@v1) |
-| template | The layout of one report type in one or more formats, maintained by the service team. | template (SRC-01@v1), szablon (SRC-02@v1) |
+| template | The layout of one report type in its one format, maintained by the service team. | template (SRC-01@v1), szablon (SRC-02@v1) |
 | template version | One numbered state of a template; a new version applies to reports created after it. | version (SRC-01@v1), szablon recipe-card v4 (SRC-05@v1) |
 | allergen | A fragrance substance the recipe card declares with its share in the product; the consumer chooses which ones to declare. | allergens (SRC-03@v1), alergen (SRC-05@v1) |
 | batch | The amount of product one production run makes; the recipe card shows each ingredient's mass for it. | batchSize (SRC-03@v1), wielkość szarży (SRC-05@v1) |
