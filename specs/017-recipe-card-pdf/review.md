@@ -27,6 +27,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/017-recipe-card-pdf/tasks.md:36 | SC-001 | T014 is open: contract gate 3 fails (ST202 on the shares invariant) until core v0.3.4 is synced, so SC-001 and ADR-0001's confirmation are not shown by the branch. | open |
+| R2-1 | P2 | spec | specs/017-recipe-card-pdf/tasks.md:36 | SC-001 | T014 is open: contract gate 3 fails (ST202 on the shares invariant) until core v0.3.4 is synced, so SC-001 and ADR-0001's confirmation are not shown by the branch. | deferred: #22 |
 
 Verdict: pass with remarks
