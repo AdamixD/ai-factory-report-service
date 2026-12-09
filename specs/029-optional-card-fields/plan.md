@@ -19,18 +19,18 @@ model change, no schema change), and the docstring of `app/recipe_cards/__init__
 
 **Language/Version**: Python 3.14 (the stack's), FastAPI, Pydantic 2, Jinja2, WeasyPrint
 **Primary Dependencies**: none new
-**Storage**: PostgreSQL 16; no migration (the input is never stored, BR-09)
+**Storage**: PostgreSQL 16; the input is never stored (BR-09); one migration changes a column comment only
 **Testing**: pytest (schema unit tests, rendering tests with the PDF text through pypdf, `db` end-to-end through the API), contract gates 1 and 3, the breaking-change check
 **Target Platform**: the stack's container image (`api/Dockerfile`)
 **Project Type**: web service
 **Performance Goals**: a full card (50 deviations, codes on 200 items) renders within the existing limits (10 MB file, 1 MB request)
 **Constraints**: FR-08 (strict input, existing codes), FR-16 (template versions), NFR-05 (no contents in logs), BR-09 (input not stored)
-**Scale/Scope**: 1 operation changed (request body only), 1 new schema, 1 template version, 0 tables
+**Scale/Scope**: 1 operation changed (request body only), 1 new schema, 1 template version, 0 tables, 1 comment
 
 ## Constitution Check
 
 - I Spec-Driven: full path. Pass.
-- II Living docs: `docs/data-model.md` (file_bin), `docs/structure.md` if it lists template versions, the generated package regenerated. Pass.
+- II Living docs: `docs/data-model.md` (file_bin), `docs/structure.md` (template v2), the generated files regenerated. Pass.
 - III Stable IDs: no new ID. Pass.
 - IV Sources: the labels follow SRC-05@v1; the fields cite CR-002 and FR-20. Pass.
 - V Stages: US-05 of E3 at P4. Pass.
@@ -67,8 +67,10 @@ model change, no schema change), and the docstring of `app/recipe_cards/__init__
 5. **Data model.** `report_file.file_bin`: Class `personal` (the stricter class once the file can
    name a person – GR-DATA-015 allows one class; its definition keeps that the file is also a
    business secret), definition adds "and the approver's name when the consumer sends it
-   (CR-002), personal data of an employee kept for the report's 30 days". Regenerate the package
-   (`data_model_package.py`); `schema.sql` does not change (`data_model_ddl.py --check`).
+   (CR-002), personal data of an employee kept for the report's 30 days". Regenerate `schema.sql`
+   and the package: only the column's `COMMENT ON` changes (it carries the class). A migration
+   `0002_file_bin_personal` sets the same comment, so the database catalogue shows the class too
+   (`schema_compare` does not compare comments; the migration keeps them equal anyway).
 6. **No logs change**: the input stays out of every log entry (NFR-05); `report_created` keeps its
    metadata fields.
 
@@ -96,8 +98,10 @@ api/app/templates/recipe_card/v2/card.css
 api/tests/recipe_card_data.py                # a full card with every detail
 api/tests/test_recipe_cards.py               # v2 layout with and without details, escaping, long lists
 api/tests/test_recipe_cards_api.py           # 201 with the details, 422 per invalid value, version 2 recorded
+api/migrations/versions/0002_file_bin_personal.py  # the column comment of report_file.file_bin
 docs/data-model.md                           # report_file.file_bin class and definition
-docs/generated/data-model/                   # regenerated
+docs/generated/schema.sql, data-model/       # regenerated (the comment only)
+docs/structure.md                            # template v2
 ```
 
 **Structure Decision**: the recipe card slice keeps its structure; a template version is a new
@@ -111,7 +115,7 @@ None.
 
 - **Contract**: `createRecipeCard` request body only; responses unchanged (201, 401, 403, 413, 422, 429); role RecipeCard.Writer.
 - **Domain slice**: `app/recipe_cards/` schemas, service context, templates.
-- **Data**: no migration; `docs/generated/schema.sql` unchanged.
+- **Data**: migration 0002 changes the comment of `report_file.file_bin`; no column, key or data changes.
 - **Upstreams**: none.
 - **Tests**: rendering unit tests (pypdf text) for each detail, its absence and null/empty; schema tests for each limit; `db` end-to-end through the API; gates 1 and 3; `check_breaking.py` reports nothing breaking.
 - **Checks**: `uv run ruff check --ignore-noqa .`, `uv run ruff format --check .`, `uv run mypy`, `uv run lint-imports`, `uv run pytest`, `uv run python -m scripts.db_checks`, `uv run python -m scripts.gates all`.

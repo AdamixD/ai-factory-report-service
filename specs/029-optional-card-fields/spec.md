@@ -107,7 +107,7 @@ blade-maker and every other consumer keep sending the input they send today.
 - **FR-008**: An invalid value of a new field MUST be refused with 422, naming the field with the existing codes, and create no report (FR-08).
 - **FR-009**: Every new card MUST be rendered with template version 2 and record it; template version 1 and existing reports MUST NOT change (FR-16).
 - **FR-010**: The contract MUST describe the four fields as optional properties in version 0.3.0, and `createRecipeCard` MUST trace to FR-20 in place of FR-05.
-- **FR-011**: The data model MUST describe and classify the stored report file as possibly holding an employee's personal data (the approver's name) for its 30 days; retention and the database schema MUST NOT change.
+- **FR-011**: The data model MUST describe and classify the stored report file as possibly holding an employee's personal data (the approver's name) for its 30 days; retention and the database structure MUST NOT change (only the column's comment, which carries its class).
 - **FR-012**: The input, including the new fields, MUST NOT be stored or logged (BR-09, NFR-05).
 
 ### Key Entities
