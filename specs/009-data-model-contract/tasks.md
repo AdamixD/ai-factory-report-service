@@ -28,6 +28,10 @@ description: "Tasks of T-01: data model and contract 0.x"
 - [x] T009 [US1] Write contracts/openapi.yaml 0.1.0 (four operations, roles, Problem Details, x-invariants)
 - [x] T010 [US1] Validate: openapi-spec-validator, check_contract.py, check_vectors.py
 
+## Phase 5: Backend vector runner
+
+- [x] T011 [US3] Add `IngredientShares` (api/app/recipe_cards/schemas.py) and `BomTotals` (api/app/bills_of_materials/schemas.py) and register both vectors in api/app/invariants.py; run the backend checks
+
 ## Dependencies
 
-T001 → T002 → T004; T003 → T005; T006, T007 → T009; T008 → T009 → T010.
+T001 → T002 → T004; T003 → T005; T006, T007 → T009; T008 → T009 → T010; T006, T007 → T011.

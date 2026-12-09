@@ -12,7 +12,7 @@ US-02..US-04; write two invariant vectors; record CR-001 and its impact.
 
 ## Technical Context
 
-**Language/Version**: Markdown, YAML (OpenAPI 3.1.1), JSON (vectors); no application code
+**Language/Version**: Markdown, YAML (OpenAPI 3.1.1), JSON (vectors); Python 3 for two schema types
 **Primary Dependencies**: core scripts `scripts/data_model_*.py`, `openapi-spec-validator` 0.9.0
 **Storage**: PostgreSQL 16 (generated DDL only; migrations come with P4)
 **Testing**: the checks of SC-001
@@ -55,9 +55,12 @@ contracts/openapi.yaml
 tests/vectors/recipe-card-shares-sum.json
 tests/vectors/bom-total-equals-lines.json
 .factory/factory.yaml                # data-model: block
+api/app/recipe_cards/schemas.py      # IngredientShares (BR-10)
+api/app/bills_of_materials/schemas.py  # BomTotals (BR-11)
+api/app/invariants.py                # registry entries of both vectors
 ```
 
-**Structure Decision**: documents only; the backend in `api/` comes with E2..E4.
+**Structure Decision**: documents, plus the two schema types of the vectors in `api/app/`; the rest of the backend comes with E2..E4.
 
 ## Complexity Tracking
 
@@ -68,5 +71,16 @@ tests/vectors/bom-total-equals-lines.json
 
 ## Stack fastapi (`api/`)
 
-Not affected – this feature writes the canon and the model; the operations carry `x-planned`
-(US-02, US-03, US-04) and the backend builds them in E2..E4.
+- **Contract**: no operation is built; the four operations carry `x-planned` (US-02, US-03,
+  US-04) and the backend builds them in E2..E4.
+- **Domain slice**: only the schema types the two invariant vectors need, so the backend's
+  vector runner (`api/tests/test_invariants.py`, CI `API test`) passes: `IngredientShares` in
+  `api/app/recipe_cards/schemas.py` (BR-10) and `BomTotals` in
+  `api/app/bills_of_materials/schemas.py` (BR-11), registered in `api/app/invariants.py`.
+  US-02 and US-04 complete these slices.
+- **Data**: no migration yet; `scripts/schema_compare.py` passes a model ahead of the code before
+  P5, and the first P4 story writes the baseline migration from `docs/generated/schema.sql`.
+- **Upstreams**: none.
+- **Tests**: the vector cases run in `api/tests/test_invariants.py` (9 cases).
+- **Checks**: `uv run ruff check --ignore-noqa .`, `uv run ruff format --check .`, `uv run mypy`,
+  `uv run lint-imports`, `uv run pytest -m "not db"` in `api/`.
