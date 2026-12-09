@@ -1,4 +1,4 @@
-"""PDF rendering with WeasyPrint from versioned Jinja2 HTML/CSS templates (ADR-0001, proposed).
+"""PDF rendering with WeasyPrint from versioned Jinja2 HTML/CSS templates (ADR-0001).
 
 Templates live in `app/templates/<report type>/v<n>/`: `<document>.html` and `<document>.css`.
 The current version of a report type is its highest `v<n>`; a report records the version it was
