@@ -1,0 +1,22 @@
+# Template bom v1: the bill of materials of SRC-06@v1 (FR-06), in Polish.
+# The service writes the rows in this order: the header, one row per line of the input, the
+# total row, then the footer lines, each padded to `columns` cells (app/bills_of_materials/service.py).
+# The placeholders in braces are filled by the service; a consumer's text is only ever a value.
+# A released version is never edited: a new layout is a new folder v<n+1> (FR-16).
+
+columns = 7
+header = ["Lp", "Nr części", "Opis", "Typ", "Ilość", "Cena jedn. [{currency}]", "Wartość [{currency}]"]
+total_label = "RAZEM"
+footer = [
+    "Konfiguracja: {configuration_id} {configuration_name}",
+    "Wygenerowano: {date}",
+    # A deliberate deviation from SRC-06@v1: each file names its template version (FR-06).
+    "Szablon: bom v{version}",
+]
+
+[component_types]
+handle = "rączka"
+head = "głowica"
+blade_set = "ostrza"
+cartridge = "wkład"
+guard = "osłona"

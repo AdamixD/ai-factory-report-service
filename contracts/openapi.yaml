@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: report-service API
-  version: 0.3.0
+  version: 0.4.0
   description: >-
     Renders finished, versioned reports for consumer products: the recipe card in PDF and the
     bill of materials in CSV, in Polish. The service checks the consistency of what it receives
@@ -54,9 +54,12 @@ paths:
     post:
       operationId: createBillOfMaterials
       summary: Create a bill of materials report in CSV
+      description: >-
+        Writes the configuration as a CSV laid out as SRC-06@v1 with the current template version
+        of the bill of materials: UTF-8 without a byte order mark, ";" between cells, LF line
+        endings, a decimal comma. The file is downloaded with downloadReportFile.
       tags: [Bills of materials]
       x-fr: [FR-02, FR-06, FR-07, FR-08, FR-10, FR-16, FR-18, FR-19, NFR-03]
-      x-planned: US-04
       security:
         - oauth2: [BillOfMaterials.Writer]
       requestBody:

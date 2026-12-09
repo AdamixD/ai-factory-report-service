@@ -1,4 +1,4 @@
-"""Polish number and date formats of the reports (SRC-05@v1): a decimal comma, no thousands separator."""
+"""Polish number and date formats of the reports (SRC-05@v1, SRC-06@v1): a decimal comma, no thousands separator."""
 
 from __future__ import annotations
 
@@ -30,3 +30,8 @@ def date_pl(value: datetime.date) -> str:
 def moment_pl(value: datetime.datetime) -> str:
     """A time in Europe/Warsaw as `yyyy-mm-dd hh:mm`: 2026-11-21T08:14Z -> `2026-11-21 09:14`."""
     return value.astimezone(PRINTED_ZONE).strftime("%Y-%m-%d %H:%M")
+
+
+def day_iso(value: datetime.datetime) -> str:
+    """The date of a time in Europe/Warsaw as `yyyy-mm-dd`: 2026-11-20T23:30Z -> `2026-11-21`."""
+    return value.astimezone(PRINTED_ZONE).strftime("%Y-%m-%d")
