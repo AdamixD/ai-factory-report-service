@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "upstreams.schema.json",
+  "title": "List of upstreams (contracts/upstreams.yaml; ai-factory-core ADR-0049, GR-AUTH-002)",
+  "description": "Every system a product's backend calls, with its authentication mode and the NAMES of its variables; never values. An OIDC upstream names its audience (and scope); the service's client identity is OIDC_CLIENT_ID / OIDC_CLIENT_KEY / OIDC_CLIENT_KEY_ID, never a client secret (GR-AUTH-008).",
+  "type": "object",
+  "required": ["schema", "upstreams"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "upstreams": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/upstream" }
+    }
+  },
+  "$defs": {
+    "env": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+    "upstream": {
+      "type": "object",
+      "required": ["name", "base-url-env", "mode", "in-idp"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "description": { "type": "string" },
+        "base-url-env": { "$ref": "#/$defs/env" },
+        "mode": { "enum": ["basic", "api-key", "oidc-delegated", "oidc-client-credentials"] },
+        "in-idp": { "type": "boolean" },
+        "header": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+        "in": { "enum": ["header", "query"] },
+        "reason": { "type": "string", "minLength": 10 },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "username": { "$ref": "#/$defs/env" },
+            "password": { "$ref": "#/$defs/env" },
+            "api-key": { "$ref": "#/$defs/env" }
+          }
+        },
+        "audience": { "type": "string" },
+        "scope": { "type": "string" },
+        "timeout-seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 120 }
+      },
+      "allOf": [
+        {
+          "$comment": "GR-AUTH-002: basic and api-key only for upstreams outside the identity provider",
+          "if": { "properties": { "mode": { "enum": ["basic", "api-key"] } }, "required": ["mode"] },
+          "then": { "properties": { "in-idp": { "const": false } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "basic" } }, "required": ["mode"] },
+          "then": { "required": ["secrets"], "properties": { "secrets": { "required": ["username", "password"] } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "api-key" } }, "required": ["mode"] },
+          "then": { "required": ["header", "secrets"], "properties": { "secrets": { "required": ["api-key"] } } }
+        },
+        {
+          "$comment": "an API key in a query parameter reaches proxy logs, so it needs a reason (ADR-0049)",
+          "if": { "properties": { "in": { "const": "query" } }, "required": ["in"] },
+          "then": { "required": ["reason"] }
+        },
+        {
+          "$comment": "GR-AUTH-007, GR-AUTH-008: an OIDC upstream is in the identity provider, names its audience and holds no secret (the service's one client authenticates with private_key_jwt)",
+          "if": { "properties": { "mode": { "enum": ["oidc-delegated", "oidc-client-credentials"] } }, "required": ["mode"] },
+          "then": {
+            "required": ["audience"],
+            "properties": { "in-idp": { "const": true }, "audience": { "minLength": 1 } },
+            "not": { "required": ["secrets"] }
+          }
+        }
+      ]
+    }
+  }
+}

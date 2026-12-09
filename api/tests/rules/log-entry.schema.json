@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "log-entry.schema.json",
+  "title": "Log entry (GR-LOG-001)",
+  "type": "object",
+  "required": ["timestamp", "level", "service", "event", "trace_id"],
+  "properties": {
+    "timestamp": { "type": "string", "format": "date-time" },
+    "level": { "enum": ["debug", "info", "warning", "error", "critical"] },
+    "service": { "type": "string", "minLength": 1 },
+    "event": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "trace_id": { "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$" }
+  },
+  "additionalProperties": true
+}

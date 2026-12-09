@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Reject pushes that update or delete protected branches (ADR-0002).
+# Enable once per clone:  git config core.hooksPath scripts/hooks
+# Changes reach main and develop only through pull requests merged with
+# scripts/merge-pr.sh (skill af-merge). Creating main or develop on a remote
+# that does not have it yet is allowed: the first push of a new product
+# (docs/runbooks/bootstrap.md) has no pull request to go through (core ADR-0042).
+set -euo pipefail
+
+protected_re='^refs/heads/(main|develop)$'
+remote_name="${1:-remote}"
+status=0
+
+# stdin: <local-ref> <local-sha> <remote-ref> <remote-sha>
+while read -r _ local_sha remote_ref remote_sha; do
+  [ -n "${remote_ref:-}" ] || continue
+  if [[ "$remote_ref" =~ $protected_re ]]; then
+    branch="${remote_ref#refs/heads/}"
+    if [[ "${remote_sha:-}" =~ ^0+$ ]] && ! [[ "$local_sha" =~ ^0+$ ]]; then
+      continue  # creation: the remote has no such branch yet
+    fi
+    if [[ "$local_sha" =~ ^0+$ ]]; then
+      action="delete"
+    else
+      action="push to"
+    fi
+    echo "pre-push: refusing to $action protected branch '$branch' on $remote_name." >&2
+    echo "pre-push: open a pull request and merge it with scripts/merge-pr.sh (ADR-0002)." >&2
+    status=1
+  fi
+done
+
+exit "$status"

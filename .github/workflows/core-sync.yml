@@ -1,0 +1,93 @@
+# Product workflow Core sync (managed by ai-factory-core; copied by factory init, then owned by
+# product sync, FR-07, ADR-0021). Do not edit here: change stacks/common/managed/core-sync.yml in core.
+name: core-sync
+
+# Core sync (ai-factory-core FR-07, ADR-0064): the managed files, the catalogue, the generated
+# files, the AGENTS.md block and the Spec Kit layers are what core's factory sync writes at the
+# tag of .factory/factory.lock. Public core is checked out at that tag (no token, ADR-0046) and
+# regenerates them in --check mode. The sync exemption of Spec artefacts, Review record and
+# Catalogue is safe only together with this check, so it must not be changeable by the pull
+# request it judges: on `pull_request_target` GitHub runs this file as it is on the base branch.
+# That is safe here because the head is checked out as data only (no script, hook, build or
+# configuration of the head runs; uv runs core's script with --no-project from a directory
+# outside the product), the token is read-only and not persisted, and no secret is used
+# (ADR-0064). The core repository is a constant, never read from the pull request.
+on:
+  pull_request_target:
+    branches: [develop]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  core-sync:
+    name: Core sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: product
+          persist-credentials: false
+          fetch-depth: 0   # the merge base's lock (read with git show, never checked out)
+      # No lock or `tag: null` (made from an unreleased core): pass with a notice until the first
+      # sync – unless the merge base has a released lock, which a pull request cannot drop (an
+      # invalid lock at the merge base fails too). The tag must be vX.Y.Z; the values are never
+      # echoed into a workflow command.
+      - name: Read the core release from .factory/factory.lock
+        id: lock
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          lock=product/.factory/factory.lock
+          if [ -L "$lock" ]; then
+            echo "::error title=Core sync::.factory/factory.lock is a symbolic link"
+            exit 1
+          fi
+          tag=""
+          if [ -f "$lock" ]; then   # an invalid lock fails here
+            tag="$(python3 -I -c 'import json, sys; print(json.load(sys.stdin)["core"]["tag"] or "")' < "$lock")"
+          fi
+          if [ -z "$tag" ] && [ "$EVENT" = pull_request_target ]; then
+            base="$(git -C product merge-base "origin/$BASE_REF" HEAD)"
+            if git -C product cat-file -e "$base:.factory/factory.lock" 2>/dev/null; then
+              if ! base_tag="$(git -C product show "$base:.factory/factory.lock" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["core"]["tag"] or "")' 2>/dev/null)"; then
+                echo "::error title=Core sync::.factory/factory.lock at the merge base is not valid (schema 1)"
+                exit 1
+              fi
+              if [ -n "$base_tag" ]; then
+                echo "::error title=Core sync::the merge base has a released .factory/factory.lock; a pull request cannot remove it or its tag"
+                exit 1
+              fi
+            fi
+          fi
+          if [ -z "$tag" ]; then
+            echo "::notice title=Core sync::not synced yet (no .factory/factory.lock or no release tag in it; the first sync from a core release writes it)"
+            echo "synced=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Core sync::.factory/factory.lock names a core tag that is not vX.Y.Z"
+            exit 1
+          fi
+          { echo "synced=true"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+          echo "Core sync: AdamixD/ai-factory-core at $tag"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.lock.outputs.synced == 'true'
+        with:
+          repository: AdamixD/ai-factory-core
+          ref: refs/tags/${{ steps.lock.outputs.tag }}
+          path: core
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: steps.lock.outputs.synced == 'true'
+        with:
+          enable-cache: false   # dependencies are pinned in the script's metadata; no lock file to key a cache
+      - name: The product matches ai-factory-core at the locked tag (factory sync --check)
+        if: steps.lock.outputs.synced == 'true'
+        run: uv run --no-project core/generator/factory_sync.py --root core --product product --check

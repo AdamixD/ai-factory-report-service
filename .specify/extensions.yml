@@ -1,0 +1,15 @@
+installed:
+- ai-factory
+settings:
+  auto_execute_hooks: true
+hooks:
+  before_specify:
+  - extension: ai-factory
+    command: speckit.ai-factory.feature
+    enabled: true
+    optional: false
+    priority: 10
+    prompt: Execute speckit.ai-factory.feature?
+    description: Create the issue-numbered work branch and spec directory name before
+      specification
+    condition: null

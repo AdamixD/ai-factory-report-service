@@ -1,0 +1,1 @@
+../../../.specify/extensions/ai-factory/.specify-dev/agent-commands/claude/speckit-ai-factory-feature/SKILL.md

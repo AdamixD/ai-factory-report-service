@@ -1,0 +1,19 @@
+# gitleaks configuration of CI `Secrets` (GR-SEC-001, core ADR-0057, core ADR-0067), managed by
+# ai-factory-core: products receive it with every sync; change it in core, never in a product.
+# The default rules stay on; the only allowlist is the file digests that factory sync writes.
+title = "ai-factory"
+
+[extend]
+useDefault = true
+
+# `.factory/manifest.json` maps each managed path to the SHA-256 of its content. A path with
+# `secret` or `token` in its name (scripts/ci/scan_secrets.sh, tokens.css) makes the digest
+# look like a generic API key (core #296). Allowed only when all three hold: that file, that rule
+# and a value of exactly 64 lowercase hex digits. Any other value in the manifest is scanned.
+[[allowlists]]
+description = "File digests of .factory/manifest.json (core ADR-0067)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^\.factory/manifest\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']

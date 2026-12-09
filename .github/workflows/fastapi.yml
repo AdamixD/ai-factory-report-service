@@ -1,0 +1,276 @@
+# Product CI of the stack `fastapi` (managed by ai-factory-core; copied by factory init
+# until product sync, F2.3). Do not edit here: change stacks/fastapi/managed/fastapi.yml in
+# core. The steps are the `smoke:` commands of stacks/fastapi/stack.yaml, split into jobs.
+name: fastapi
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: "41 3 * * *"   # the full run nightly on develop, the default branch (core ADR-0061 rule 4)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON_DOWNLOADS: automatic
+  # The app refuses to start without an OIDC configuration (GR-AUTH-005); tests issue their
+  # tokens in process (tests/oidc_issuer.py), so this issuer is never called.
+  OIDC_PROFILE: local-entra
+  OIDC_ISSUER: https://issuer.test/local-entra
+  OIDC_AUDIENCE: api://test-api
+
+jobs:
+  # Whether the change can affect the backend (core ADR-0061 rules 3 and 4; the lists are in
+  # scripts/ci/ci_scope.py, managed by core). A skipped job still runs and reports its check as
+  # passed with a notice, so the merge train never waits for it; never `paths:` under `on:`.
+  scope:
+    name: CI scope
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.scope.outputs.api }}
+      reason: ${{ steps.scope.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}   # all history for the merge base of a pull request
+      - name: The API jobs run unless the change touches only documentation or is the push after the merge train (core ADR-0061 rules 3, 4)
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -o pipefail
+          script=scripts/ci/ci_scope.py
+          set -- paths --profile product --event "$EVENT" --ref "$GITHUB_REF"
+          if [ "$EVENT" = pull_request ]; then
+            # The lists as they are at the merge base, so a pull request cannot widen its own skip
+            base="$(git merge-base "origin/$BASE_REF" HEAD)"
+            if git cat-file -e "$base:$script" 2>/dev/null; then
+              git show "$base:$script" > "$RUNNER_TEMP/ci_scope.py"
+              script="$RUNNER_TEMP/ci_scope.py"
+            fi
+            set -- "$@" --target "$BASE_REF" --base "origin/$BASE_REF"
+          fi
+          python3 "$script" "$@" | tee -a "$GITHUB_OUTPUT"
+
+  lint:
+    name: API lint
+    needs: scope
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Skipped by core ADR-0061
+        if: needs.scope.outputs.api == 'skip'
+        working-directory: .
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=API lint skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.api != 'skip'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.api != 'skip'
+        with:
+          working-directory: api
+      - name: Install from the lock file
+        if: needs.scope.outputs.api != 'skip'
+        run: uv sync --locked
+      - name: GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run ruff check --ignore-noqa .
+      - name: Format
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run ruff format --check .
+      - name: Types (mypy strict, the type gate)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run mypy
+      - name: GR-AUTH-001 import layers (import-linter)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run lint-imports
+      - name: Licences (ADR-0024)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run python -m scripts.check_licenses
+
+  types:
+    name: API types (ty, non-blocking)
+    needs: scope
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Skipped by core ADR-0061
+        if: needs.scope.outputs.api == 'skip'
+        working-directory: .
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=API types skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.api != 'skip'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.api != 'skip'
+        with:
+          working-directory: api
+      - name: ty check (reported, never blocking; mypy is the gate, ADR-0052)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv sync --locked && uv run ty check || echo "::warning title=ty::ty reported problems (non-blocking)"
+
+  test:
+    name: API test
+    needs: scope
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Skipped by core ADR-0061
+        if: needs.scope.outputs.api == 'skip'
+        working-directory: .
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=API test skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.api != 'skip'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.api != 'skip'
+        with:
+          working-directory: api
+      - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
+        if: needs.scope.outputs.api != 'skip'
+        run: python3 scripts/system_packages.py install
+      - name: Install from the lock file
+        if: needs.scope.outputs.api != 'skip'
+        run: uv sync --locked
+      - name: GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run pytest -m "not db"
+
+  db:
+    name: API database
+    needs: scope
+    runs-on: ubuntu-latest
+    # PostgreSQL 16 pinned by digest, the same as api/compose.yaml (ADR-0055); no SQLite.
+    services:
+      postgres:
+        image: ${{ needs.scope.outputs.api != 'skip' && 'postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a' || '' }}
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: ci
+      ENVIRONMENT: test
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Skipped by core ADR-0061
+        if: needs.scope.outputs.api == 'skip'
+        working-directory: .
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=API database skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.api != 'skip'
+        with:
+          fetch-depth: 0   # gate 2 reads the base's canon
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.api != 'skip'
+        with:
+          working-directory: api
+      - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
+        if: needs.scope.outputs.api != 'skip'
+        run: python3 scripts/system_packages.py install
+      - name: Install from the lock file
+        if: needs.scope.outputs.api != 'skip'
+        run: uv sync --locked
+      - name: Repository and integration tests on PostgreSQL 16 (ADR-0055)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run pytest -m db
+      - name: One Alembic head, alembic check, Squawk, migrations equal docs/generated/schema.sql (ADR-0039)
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run python -m scripts.db_checks
+      - name: Contract gates measured from contracts/openapi.yaml - structure, breaking changes, behaviour (ADR-0050)
+        if: needs.scope.outputs.api != 'skip'
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set --
+          if [ "$EVENT" = pull_request ]; then set -- --base "origin/$BASE_REF"; fi
+          if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then set -- --full; fi
+          uv run python -m scripts.gates all "$@"
+
+  # The image of api/Dockerfile (managed), built from the repository root and run as the platform
+  # will run it (core US-26, ADR-0075): never published here; the registry comes with deployment.
+  image:
+    name: API image
+    needs: scope
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci   # the compose database the image smoke starts (api/compose.yaml)
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Skipped by core ADR-0061
+        if: needs.scope.outputs.api == 'skip'
+        working-directory: .
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=API image skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.api != 'skip'
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: needs.scope.outputs.api != 'skip'
+      - name: Build the image from the repository root with the system packages (cached, not published)
+        if: needs.scope.outputs.api != 'skip'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: api/Dockerfile
+          load: true
+          push: false
+          tags: api:ci
+          cache-from: type=gha,scope=api-image
+          cache-to: type=gha,mode=max,scope=api-image
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.api != 'skip'
+        with:
+          working-directory: api
+      - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
+        if: needs.scope.outputs.api != 'skip'
+        run: python3 scripts/system_packages.py install
+      - name: Install from the lock file
+        if: needs.scope.outputs.api != 'skip'
+        run: uv sync --locked
+      - name: GR-ERR-003 GR-LOG-001 image smoke - migration step, /health and /ready, the 413 problem through the production server, non-root, system packages, JSON logs
+        if: needs.scope.outputs.api != 'skip'
+        run: uv run python -m scripts.image_smoke --image api:ci
+
+  audit:
+    name: API dependency audit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: api
+      - name: pip-audit of the locked dependencies (nightly)
+        run: uv sync --locked && uv run pip-audit --strict --progress-spinner off

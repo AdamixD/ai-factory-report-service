@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "source": "https://github.com/github/spec-kit",
+  "version": "1.4.5",
+  "tag": "v1.4.5",
+  "commit": "6ba8beefff8d6408cadd62038e92d459093e33a8",
+  "released": "2026-11-25",
+  "script": "sh",
+  "integrations": [
+    "claude"
+  ],
+  "extensions": [
+    {
+      "id": "ai-factory",
+      "source": "speckit/extensions/ai-factory"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ai-factory-base",
+      "source": "speckit/presets/ai-factory-base",
+      "priority": 10
+    },
+    {
+      "id": "ai-factory-fastapi",
+      "source": "speckit/presets/ai-factory-fastapi",
+      "priority": 5
+    }
+  ],
+  "bundles": [
+    {
+      "id": "ai-factory",
+      "source": "speckit/bundles/ai-factory"
+    },
+    {
+      "id": "ai-factory-fastapi",
+      "source": "speckit/bundles/ai-factory-fastapi"
+    }
+  ],
+  "owned_files_excluded_from_drift": [
+    ".specify/memory/constitution.md",
+    ".specify/init-options.json"
+  ]
+}

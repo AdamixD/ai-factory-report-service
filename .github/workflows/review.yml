@@ -1,0 +1,110 @@
+# Product review workflow (managed by ai-factory-core; copied by factory init until product sync, F2.3).
+# Do not edit here: change stacks/common/managed/review.yml in core.
+name: review
+
+# Review record and the review comment (core FR-46, core ADR-0030, core ADR-0041). A workflow of its own
+# because the lean path reads the pull request description: editing it re-runs only this.
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-record:
+    name: Review record
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read   # rule 6 reads the earlier Review record runs of the head
+    outputs:
+      skip: ${{ steps.scope.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      # core ADR-0061 rule 6: an edit of the description that leaves its review lines unchanged is not
+      # checked again when the last Review record of the head passed with the same lines; each
+      # run leaves their fingerprint as a notice. The script as it is on the base branch, so a
+      # pull request cannot change the rule for itself.
+      - name: An edit that leaves the review lines unchanged is not checked again (core ADR-0061 rule 6)
+        id: scope
+        env:
+          ACTION: ${{ github.event.action }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          script=scripts/ci/ci_scope.py
+          if git cat-file -e "origin/$BASE_REF:$script" 2>/dev/null; then
+            git show "origin/$BASE_REF:$script" > "$RUNNER_TEMP/ci_scope.py"
+            python3 "$RUNNER_TEMP/ci_scope.py" review --action "$ACTION" | tee "$RUNNER_TEMP/scope"
+          else
+            printf 'skip=false\nfingerprint=-\nreason=checked (no ci_scope.py on %s)\n' "$BASE_REF" | tee "$RUNNER_TEMP/scope"
+          fi
+          cat "$RUNNER_TEMP/scope" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Review fingerprint::$(sed -n 's/^fingerprint=//p' "$RUNNER_TEMP/scope")"
+          if grep -qx 'skip=true' "$RUNNER_TEMP/scope"; then
+            echo "::notice title=Review record skipped::$(sed -n 's/^reason=//p' "$RUNNER_TEMP/scope")"
+          fi
+      # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
+      # copied next to the check; without one nothing is exempt. The process rules
+      # (process_rules.py, core ADR-0065) come from the head with the check.
+      - name: The review record (full path) or the description's review line (lean path) covers the head
+        if: steps.scope.outputs.skip != 'true'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/check_review_record.py scripts/ci/process_rules.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/check_review_record.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  review-summary:
+    name: Review summary
+    needs: review-record
+    # Forks get a read-only token; the gate above still runs for them.
+    # Not again after a rule-6 skip of Review record: the comment would not change (core ADR-0061).
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && needs.review-record.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sticky comment "AI review" from the record
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GATE: ${{ needs.review-record.result }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/review_summary.py scripts/ci/check_review_record.py scripts/ci/process_rules.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/review_summary.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF" --gate "$GATE" --post --pr "$PR_NUMBER"

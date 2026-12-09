@@ -1,0 +1,31 @@
+name: Bug
+description: Something does not work as a requirement says – triaged with af-triage (a defect, or a requirements change that becomes a Task).
+type: Bug
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact steps, data and environment (commit, browser, command).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened, with the error message or a screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen instead.
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement
+      description: The FR or NFR that requires the expected result, if you know it; otherwise leave empty.
+      placeholder: FR-44

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "idp.schema.json",
+  "title": "IdP manifest (contracts/idp.yaml; ai-factory-core ADR-0045, US-27)",
+  "description": "What a product needs from its identity provider, for the identity team to apply in Entra ID or PingFederate: the application and its audience, its roles and who holds them, the delegated scopes it exposes, the redirect URIs and the service's client. The services it calls are the OIDC upstreams of contracts/upstreams.yaml (ADR-0049), not repeated here. No secret belongs here (GR-AUTH-008).",
+  "type": "object",
+  "required": ["schema", "application", "roles"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "application": {
+      "type": "object",
+      "required": ["name", "audience"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "description": { "type": "string" },
+        "audience": { "type": "string", "minLength": 1, "description": "the audience of this API's tokens (Entra ID: the application ID URI)" }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "members"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*\\.[A-Z][A-Za-z0-9]*$", "description": "<Object>.<Role>, the role a /v1 operation requires (GR-AUTH-004)" },
+          "description": { "type": "string", "minLength": 1 },
+          "members": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["users", "applications"] }
+          }
+        }
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "description": "delegated scopes this API exposes; they narrow a delegated token and never grant a role",
+      "items": {
+        "type": "object",
+        "required": ["name", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$" },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "redirect-uris": {
+      "type": "array",
+      "description": "sign-in callbacks of the backend for frontend (ai-factory-core US-28); empty for an API only",
+      "items": { "type": "string", "pattern": "^(https://[^\\s]+|http://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?(/[^\\s]*)?)$" }
+    },
+    "client": {
+      "type": "object",
+      "description": "the service's one client, for calls to upstreams in the provider and introspection",
+      "required": ["authentication", "key-ids"],
+      "additionalProperties": false,
+      "properties": {
+        "authentication": { "const": "private_key_jwt" },
+        "key-ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "kid of each public key the identity team registers (OIDC_CLIENT_KEY_ID); the private keys stay in the secret store"
+        }
+      }
+    }
+  }
+}

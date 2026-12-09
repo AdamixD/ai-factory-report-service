@@ -1,0 +1,13 @@
+# Hand-reviewed licence exceptions of this product (ai-factory-core ADR-0024, spec 330).
+# The product owns this file; `scripts/check_licenses.py` (managed by core) reads it.
+# One [[exception]] per `name==version`: an upgrade needs a new review. `licence` is the
+# licence chosen and must be one side of the package's own licence expression; `evidence`
+# links that version's LICENSE. Approval for an organisation follows its legal policy.
+
+[[exception]]
+package = "certifi==2026.11.20"
+licence = "MPL-2.0"
+reason = "Mozilla's CA bundle, required by requests of the OTLP exporter and used unmodified; MPL-2.0 is file-level copyleft"
+evidence = "https://github.com/certifi/python-certifi/blob/2026.11.20/LICENSE"
+accepted-by = "ai-factory-core maintainer (stack template)"
+accepted-on = 2026-12-06

@@ -1,0 +1,165 @@
+# Backend of the product (ai-factory-core stack package `fastapi`, ADR-0024, ADR-0047).
+# Versions are exact and locked in uv.lock; the stack's choices are in docs/tech.md.
+[project]
+name = "api"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi==0.165.2",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "sqlalchemy==2.1.10",
+    "alembic==1.20.1",
+    "pg8000==1.31.8",  # BSD-3-Clause; psycopg is LGPL-3.0, outside ADR-0024's runtime licences
+    "httpx2==2.18.0",  # httpx API by the Pydantic team; Starlette's TestClient needs it
+    "uvicorn==0.55.0",
+    "pyyaml==6.0.4",  # reads contracts/upstreams.yaml (app/core/upstream.py)
+    "joserfc==1.8.0",  # BSD-3-Clause; validates OIDC access tokens (app/core/oidc.py, ADR-0045)
+    "authlib==1.9.11",  # BSD-3-Clause; OIDC client: private_key_jwt, token exchange, introspection (app/core/oidc_client.py, ADR-0049)
+    # FastAPI's native OpenTelemetry is opt-in: FASTAPI_OTEL_AUTO_CONFIGURE=true and
+    # OTEL_EXPORTER_OTLP_ENDPOINT turn the exporters on (sections/tech.md).
+    "opentelemetry-sdk==1.46.1",
+    "opentelemetry-exporter-otlp-proto-http==1.46.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "ty==1.2.0",
+    "import-linter==2.17",
+    "pytest==9.2.0",
+    "schemathesis==4.35.0",
+    "hypothesis==6.170.29",  # imported by tests/conftest.py (Schemathesis brings it too)
+    "squawk-cli==2.74.0",
+    "jsonschema==4.26.0",
+    "pip-audit==2.10.1",
+]
+
+[tool.uv]
+package = false
+
+# --- Lint (FR-003). CI runs `ruff check --ignore-noqa`, so `# noqa` never hides a rule;
+# exceptions live here, where review and tests/rules see them (ADR-0058).
+[tool.ruff]
+target-version = "py314"
+line-length = 110
+extend-exclude = ["tests/rules/fixtures"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "UP", "B", "S", "BLE", "SIM", "T20", "TID", "ANN", "RUF", "PT", "LOG", "G",
+]
+ignore = [
+    "S101",  # assert is how pytest tests
+    "E501",  # line length is the formatter's (ruff format)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"app/core/settings.py" = ["TID251"]  # the only reader of the environment (GR-SEC-001)
+"tests/**" = ["S105", "S106", "S603", "S607", "ANN"]  # fake secrets, tool runs, untyped fixtures
+"tests/vectors.py" = ["BLE001"]  # a check that raises fails its case, like the vitest runner
+"scripts/**" = ["T20", "S603", "S607"]  # command-line tools print and run pinned tools
+"migrations/**" = ["ANN"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts", "tests"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "GR-SEC-001: read configuration through app.core.settings.Settings"
+"os.getenv".msg = "GR-SEC-001: read configuration through app.core.settings.Settings"
+"requests".msg = "GR-AUTH-001: call upstreams through app.core.upstream (httpx clients per upstream)"
+"httpx".msg = "use httpx2 (the same API; Starlette's TestClient and the upstream factory use it)"
+"urllib.request".msg = "GR-AUTH-001: call upstreams through app.core.upstream (httpx clients per upstream)"
+"sqlmodel".msg = "ADR-0052: SQLAlchemy 2 typed models apart from Pydantic schemas"
+"asyncer".msg = "ADR-0052: sync endpoints and sessions; no asyncer"
+"fastapi.security.HTTPBasic".msg = "GR-AUTH-003: no Basic authentication inbound (ADR-0049)"
+"fastapi.security.HTTPBasicCredentials".msg = "GR-AUTH-003: no Basic authentication inbound (ADR-0049)"
+"fastapi.security.APIKeyHeader".msg = "GR-AUTH-003: no API key inbound (ADR-0049)"
+"fastapi.security.APIKeyQuery".msg = "GR-AUTH-003: no API key inbound (ADR-0049)"
+"fastapi.security.APIKeyCookie".msg = "GR-AUTH-003: no API key inbound (ADR-0049)"
+"sqlite3".msg = "ADR-0055: PostgreSQL only, also in tests"
+"msal".msg = "GR-AUTH-006: no identity-provider SDK; OIDC through app.core.auth (ADR-0045)"
+"azure.identity".msg = "GR-AUTH-006: no identity-provider SDK; OIDC through app.core.auth (ADR-0045)"
+"fastapi_azure_auth".msg = "GR-AUTH-006: no identity-provider SDK; OIDC through app.core.auth (ADR-0045)"
+
+[tool.ruff.format]
+exclude = ["tests/rules/fixtures/**"]
+
+# --- Types (FR-004): mypy strict is the gate; ty runs non-blocking in CI.
+[tool.mypy]
+strict = true
+python_version = "3.14"
+plugins = ["pydantic.mypy"]
+files = ["app", "scripts", "migrations", "tests"]
+exclude = ["^tests/rules/fixtures/"]
+
+[[tool.mypy.overrides]]
+module = ["schemathesis.*", "yaml.*", "jsonschema.*", "pg8000.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# --- Import layers (FR-005).
+[tool.importlinter]
+root_packages = ["app"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain layers: router -> service -> repository (plan decision 4)"
+type = "layers"
+layers = ["(router)", "(service)", "(repository)"]
+containers = ["app.*"]
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "Routers never touch the database"
+type = "forbidden"
+source_modules = ["app.*.router"]
+forbidden_modules = ["sqlalchemy", "app.core.db", "app.*.repository", "app.*.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The invariant registry wraps domain schemas only (FR-29)"
+type = "forbidden"
+source_modules = ["app.invariants"]
+forbidden_modules = ["app.*.router", "app.*.service", "app.*.repository", "app.*.models", "app.core.db"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "GR-AUTH-001 outbound HTTP only through the upstream factory and app.integrations"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["httpx2", "httpx"]
+ignore_imports = [
+    "app.core.upstream -> httpx2",
+    "app.core.oidc -> httpx2",
+    "app.core.oidc_client -> httpx2",
+    "app.integrations.** -> httpx2",
+]
+unmatched_ignore_imports_alerting = "none"  # the template has no integration yet
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only app.core.db knows the database driver"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["pg8000"]
+ignore_imports = ["app.core.db -> pg8000"]
+unmatched_ignore_imports_alerting = "none"  # db.py names the driver in its URL only
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers -p no:cacheprovider -m 'not contract'"
+markers = [
+    "db: needs the PostgreSQL of compose.yaml (CI job db)",
+    "contract: gate 3 of scripts/gates.py (Schemathesis from contracts/openapi.yaml); run by the gates only",
+]
+filterwarnings = ["error"]

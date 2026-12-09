@@ -1,0 +1,25 @@
+# OS and editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets (GR-SEC-002): only .env.example is committed; covers every directory (web/, api/)
+.env
+.env.*
+!.env.example
+
+# Agent tools: machine-local settings
+.claude/settings.local.json
+
+# Spec Kit: active-feature pointer (machine-local, conflicts between branches)
+.specify/feature.json
+.specify/extensions/.cache/
+
+# Source materials waiting for intake (af-intake); only archived versions are committed
+docs/sources/incoming/

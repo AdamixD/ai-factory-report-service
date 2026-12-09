@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Python 3 with PyYAML for Spec Kit's template resolution (ADR-0027).
+# With a preset installed, `.specify/scripts/bash/resolve-template.sh` parses
+# preset.yml and needs PyYAML; Spec Kit uses $SPECKIT_PYTHON_EXECUTABLE when it
+# imports yaml. `.claude/settings.json` sets it to this script (run from the
+# repository root); elsewhere: export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python
+exec uv run --quiet --no-project --with pyyaml==6.0.4 python3 "$@"

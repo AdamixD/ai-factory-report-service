@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "invariant-vectors.schema.json",
+  "title": "Invariant vectors",
+  "description": "One invariant's cases in tests/vectors/<invariant>.json: written with the rule in the prototype (P1), completed and mapped to the contract at P3, passed by the backend (P4). Every stack's runner and scripts/ci/check_vectors.py validate with this schema (ai-factory-core ADR-0016, ADR-0047, ADR-0051, FR-29).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["invariant", "rules", "cases"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "invariant": {
+      "description": "The invariant's name in kebab-case; equal to the file name without .json.",
+      "$ref": "#/$defs/kebab"
+    },
+    "description": {
+      "description": "The rule in one sentence.",
+      "type": "string",
+      "minLength": 1
+    },
+    "rules": {
+      "description": "The business rules (docs/domain-model.md) or requirements the invariant implements.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(BR|FR)-[0-9]{2,}$" }
+    },
+    "cases": {
+      "description": "At least one valid and one invalid case; an invalid case breaks exactly one condition.",
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/$defs/case" },
+      "allOf": [
+        { "contains": { "type": "object", "properties": { "valid": { "const": true } }, "required": ["valid"] } },
+        { "contains": { "type": "object", "properties": { "valid": { "const": false } }, "required": ["valid"] } }
+      ]
+    }
+  },
+  "$defs": {
+    "kebab": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "input", "valid"],
+      "properties": {
+        "name": { "description": "Unique in the file.", "type": "string", "minLength": 1 },
+        "input": { "description": "Any JSON value; fixed-precision decimals are strings (ADR-0051)." },
+        "valid": { "type": "boolean" },
+        "errorCode": {
+          "description": "The stable code the check returns; never a message. Required when valid is false, forbidden when it is true.",
+          "$ref": "#/$defs/kebab"
+        }
+      },
+      "if": { "type": "object", "properties": { "valid": { "const": false } }, "required": ["valid"] },
+      "then": { "required": ["errorCode"] },
+      "else": { "not": { "required": ["errorCode"] } }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "interactiveLogin": true,
+  "tokenCallbacks": [
+    {
+      "issuerId": "local-entra",
+      "tokenExpiry": 3600,
+      "requestMappings": [
+        {
+          "requestParam": "client_id",
+          "match": "technologist",
+          "claims": {
+            "sub": "pairwise-technologist",
+            "oid": "00000000-0000-0000-0000-017361343169",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "technologist",
+            "roles": [
+              "Example.Author",
+              "Example.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Technologist"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "reviewer",
+          "claims": {
+            "sub": "pairwise-reviewer",
+            "oid": "00000000-0000-0000-0000-064792447001",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "reviewer",
+            "roles": [
+              "Example.Reviewer",
+              "Example.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Reviewer"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "viewer",
+          "claims": {
+            "sub": "pairwise-viewer",
+            "oid": "00000000-0000-0000-0000-253223054972",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "viewer",
+            "roles": [
+              "Example.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Viewer"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "service",
+          "claims": {
+            "sub": "pairwise-service",
+            "oid": "00000000-0000-0000-0000-953409456196",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "service",
+            "roles": [
+              "Example.Reader"
+            ],
+            "ver": "2.0"
+          }
+        }
+      ]
+    },
+    {
+      "issuerId": "local-ping",
+      "tokenExpiry": 3600,
+      "requestMappings": [
+        {
+          "requestParam": "client_id",
+          "match": "technologist",
+          "claims": {
+            "sub": "technologist",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "technologist",
+            "roles": [
+              "Example.Author",
+              "Example.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "reviewer",
+          "claims": {
+            "sub": "reviewer",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "reviewer",
+            "roles": [
+              "Example.Reviewer",
+              "Example.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "viewer",
+          "claims": {
+            "sub": "viewer",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "viewer",
+            "roles": [
+              "Example.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "service",
+          "claims": {
+            "sub": "service",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "service",
+            "roles": [
+              "Example.Reader"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

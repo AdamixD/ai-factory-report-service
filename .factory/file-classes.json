@@ -1,0 +1,25 @@
+{
+  "classes": {
+    "contract": [
+      "contracts/**"
+    ],
+    "data": [
+      "docs/data-model.md",
+      "docs/domain-model.md",
+      "docs/generated/schema.sql",
+      "docs/generated/data-model/**",
+      "docs/data-model-layout.json"
+    ],
+    "source": [
+      "api/app/**",
+      "api/migrations/**",
+      "api/scripts/**",
+      "api/tests/**",
+      "api/Dockerfile",
+      "api/Dockerfile.dockerignore",
+      "api/system-packages.txt"
+    ],
+    "ui": []
+  },
+  "schema": 1
+}

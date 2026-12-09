@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "SPECKIT_PYTHON_EXECUTABLE": "scripts/speckit-python"
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push origin main)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin develop)",
+      "Bash(git push origin develop:*)",
+      "Bash(git push origin HEAD:main:*)",
+      "Bash(git push origin HEAD:develop:*)",
+      "Bash(git push origin HEAD:refs/heads/main:*)",
+      "Bash(git push origin HEAD:refs/heads/develop:*)",
+      "Bash(git push origin --delete main:*)",
+      "Bash(git push origin --delete develop:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git push origin --force:*)",
+      "Bash(git push origin -f:*)",
+      "Bash(git push origin --force-with-lease:*)",
+      "Bash(git push --no-verify:*)",
+      "Bash(git push origin --no-verify:*)",
+      "Bash(gh pr merge:*)"
+    ]
+  }
+}

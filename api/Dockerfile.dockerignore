@@ -1,0 +1,17 @@
+# The build context of api/Dockerfile (core US-26): an allowlist from the repository root.
+# BuildKit reads this file instead of a root .dockerignore. Managed by ai-factory-core (stack
+# package `fastapi`): do not edit.
+*
+!api/pyproject.toml
+!api/uv.lock
+!api/.python-version
+!api/alembic.ini
+!api/app/
+!api/migrations/
+!api/scripts/
+!api/system-packages.txt
+!contracts/upstreams.yaml
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*

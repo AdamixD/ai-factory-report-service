@@ -1,0 +1,30 @@
+schema_version: "1.0"
+
+preset:
+  id: ai-factory-fastapi
+  name: "AI Factory stack fastapi"
+  version: "0.1.0"
+  description: "Stack fastapi (api/): the stack's conventions in the plan and per-story tasks"
+  author: ai-factory-core
+  repository: https://github.com/AdamixD/ai-factory-core
+  license: "UNLICENSED"
+
+requires:
+  speckit_version: ">=1.4.5"
+
+provides:
+  templates:
+    - type: template
+      name: plan-template
+      file: templates/plan-fastapi.md
+      description: "Stack fastapi section after the upstream plan template"
+      strategy: append
+    - type: template
+      name: tasks-template
+      file: templates/tasks-fastapi.md
+      description: "Per-story tasks of the fastapi stack after the upstream tasks template"
+      strategy: append
+
+tags:
+  - "ai-factory"
+  - "fastapi"

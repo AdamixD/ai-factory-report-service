@@ -1,0 +1,214 @@
+# Product CI (managed by ai-factory-core; copied by factory init until product sync, F2.3).
+# Do not edit here: change stacks/common/managed/ci.yml in core.
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doc-ids:
+    name: Document IDs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check ADR and requirement IDs
+        run: python3 scripts/ci/check_doc_ids.py
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  # gitleaks_8.30.1_linux_x64.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0   # the scan reads the commits of the event
+      - name: Install gitleaks, pinned by checksum (ADR-0057)
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: No secret in the commits of this event (GR-SEC-001)
+        env:
+          GITLEAKS: ${{ runner.temp }}/gitleaks
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: bash scripts/ci/scan_secrets.sh
+      - name: Only .env.example is committed (GR-SEC-002)
+        run: python3 scripts/ci/check_env_files.py
+
+  base-is-current:
+    name: Base is current
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the pull request head, not the merge ref: the merge ref always
+      # contains the base tip, so the check would always pass.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Head contains the tip of the base branch (GR-GIT-005)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        # the release pull request develop -> main may hold the base tip's content instead (ADR-0066)
+        run: python3 scripts/ci/check_base_is_current.py --base-ref "$BASE_REF" --head-ref "$HEAD_REF" --base "$(git rev-parse "origin/$BASE_REF")" --head HEAD --pr "$PR_NUMBER"
+
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+      # Into develop only: a pull request into main carries changes checked on their way into develop.
+      - name: A breaking change carries ! in the title (GR-GIT-009, core ADR-0074)
+        if: github.event.pull_request.base.ref != 'main'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_breaking.py --title "$PR_TITLE" --base "origin/$BASE_REF" --body="$PR_BODY"
+
+  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065, ADR-0072);
+  # an untyped issue fails where the repository offers issue types and passes where it offers
+  # none; a GitHub error fails. One table with the router's gate.
+  issue-type:
+    name: Issue type
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: The issue type fits the branch type (core ADR-0040)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/ci/check_issue_type.py --head-branch "$HEAD_REF" --repo "$REPO"
+
+  # GR-GIT-004: on a push to develop or main, every first-parent commit is the merge result of a
+  # pull request into that branch (ai-factory-core ADR-0002); the first push of a repository is the exception.
+  through-pull-request:
+    name: Through a pull request
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Every commit pushed to develop or main came from a merged pull request (GR-GIT-004)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: python3 scripts/ci/check_pushed_via_pr.py --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --before "$BEFORE" --after "$AFTER"
+
+  spec-artifacts:
+    name: Spec artefacts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
+      # copied next to the check; without one nothing is exempt. The process rules
+      # (process_rules.py, core ADR-0065) come from the head with the check.
+      - name: Lean path (docs/ only) or a complete new spec directory
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/check_spec_artifacts.py scripts/ci/process_rules.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/check_spec_artifacts.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  sources:
+    name: Sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Source materials match their register (ai-factory-core ADR-0023)
+        run: python3 scripts/ci/check_sources.py
+
+  roadmap:
+    name: Roadmap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement (ADR-0025)
+        run: python3 scripts/ci/check_roadmap.py
+
+  contract:
+    name: Contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            python3 scripts/ci/check_contract.py --base "origin/$BASE_REF"
+          else
+            python3 scripts/ci/check_contract.py
+          fi
+      - name: tests/vectors/ follow the invariant vector format and match the contract's x-invariants (ai-factory-core FR-29)
+        run: python3 scripts/ci/check_vectors.py
+      - name: GR-AUTH-002 contracts/upstreams.yaml - basic and api-key only outside the identity provider, secrets named not given (ai-factory-core ADR-0049)
+        run: python3 scripts/ci/check_upstreams.py
+
+  data-model:
+    name: Data model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068)
+        run: python3 scripts/data_model_ddl.py --check
+      - name: GR-DATA-012 docs/generated/data-model/ is the model's package (11 CSV files of the erwin export and model.json) with the datatypes of schema.sql (ai-factory-core FR-42, ADR-0068)
+        run: python3 scripts/data_model_package.py --check
+      - name: GR-DATA-019 the ER diagrams in docs/generated/data-model/ are the model's and pass the geometry lint (ai-factory-core FR-42, ADR-0068)
+        run: python3 scripts/data_model_diagram.py --check

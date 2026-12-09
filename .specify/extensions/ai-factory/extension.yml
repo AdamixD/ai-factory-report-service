@@ -1,0 +1,32 @@
+schema_version: "1.0"
+
+extension:
+  id: ai-factory
+  name: "AI Factory"
+  version: "0.1.1"
+  description: "AI Factory process: work branches and spec directories named after the GitHub issue"
+  author: ai-factory-core
+  repository: https://github.com/AdamixD/ai-factory-core
+  license: "UNLICENSED"
+
+requires:
+  speckit_version: ">=1.4.5"
+  tools:
+    - name: git
+      required: true
+
+provides:
+  commands:
+    - name: speckit.ai-factory.feature
+      file: commands/speckit.ai-factory.feature.md
+      description: "Create the work branch <type>/<issue>-<slug> and name the spec directory after the issue"
+
+hooks:
+  before_specify:
+    command: speckit.ai-factory.feature
+    optional: false
+    description: "Create the issue-numbered work branch and spec directory name before specification"
+
+tags:
+  - "branching"
+  - "ai-factory"

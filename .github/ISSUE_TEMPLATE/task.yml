@@ -1,0 +1,25 @@
+name: Task
+description: Work that is neither new user-visible behaviour nor a defect – a chore, refactor, documentation, a decision, a change request, a spike, a roadmap task T-<nn>.
+type: Task
+body:
+  - type: input
+    id: item
+    attributes:
+      label: Roadmap item
+      description: The ID in docs/roadmap.md when this is a roadmap task (`T-<nn>`); otherwise "none".
+      placeholder: T-03
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A checkable condition.
+    validations:
+      required: true

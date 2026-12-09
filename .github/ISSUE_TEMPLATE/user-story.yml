@@ -1,0 +1,32 @@
+name: User Story
+description: New behaviour a user sees, from a requirement – one roadmap item US-<nn> (in core, a new capability of the factory).
+type: User Story
+body:
+  - type: input
+    id: item
+    attributes:
+      label: Roadmap item
+      description: The ID in docs/roadmap.md (`US-<nn>`); in core, "none". The issue's title starts with it.
+      placeholder: US-07
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirements
+      description: FR IDs from docs/requirements/requirements.md that this story implements.
+      placeholder: FR-04, FR-44
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Behaviour
+      description: What the user can do when this is done, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: The epic it belongs to (its issue becomes the parent), dependencies, open questions.

@@ -1,0 +1,31 @@
+schema_version: "1.0"
+
+preset:
+  id: ai-factory-base
+  name: "AI Factory base"
+  version: "0.1.2"
+  description: "AI Factory process for every repository: the product constitution and a Sources section in every spec"
+  author: ai-factory-core
+  repository: https://github.com/AdamixD/ai-factory-core
+  license: "UNLICENSED"
+
+requires:
+  speckit_version: ">=1.4.5"
+
+provides:
+  templates:
+    - type: template
+      name: constitution-template
+      file: templates/constitution-template.md
+      description: "Product constitution; factory init writes it to .specify/memory/constitution.md once (ADR-0027)"
+      replaces: constitution-template
+    - type: template
+      name: spec-template
+      file: templates/spec-sources.md
+      description: "Sources section after the upstream spec template; CI Spec artefacts checks it"
+      strategy: append
+
+tags:
+  - "ai-factory"
+  - "constitution"
+  - "sources"

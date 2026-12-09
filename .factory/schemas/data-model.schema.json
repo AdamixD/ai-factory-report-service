@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data-model.schema.json",
+  "title": "Data model package interchange file",
+  "description": "docs/generated/data-model/model.json, written by scripts/data_model_package.py from docs/data-model.md and the data-model block of .factory/factory.yaml. It holds every fact of the logical model, including what the erwin Web Portal CSV export cannot carry (relationship ends and column pairs, key membership, rules per column, subtype groups, table kinds, exposure, subject areas). Read by the diagrams (US-30) and CI Contract (GR-DATA-013). Generated, never edited (ai-factory-core ADR-0068, FR-42).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "model", "domains", "tables", "relationships", "indexes", "subtype_groups", "validation_rules", "surrogate_key_columns"],
+  "properties": {
+    "format": {
+      "description": "Version of this file's schema. A change that removes or renames a field raises it.",
+      "const": 1
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "schema", "audit_prefix", "user_table", "subject_areas", "export", "entity_defaults"],
+      "properties": {
+        "name": { "description": "Model name; the CSV files are <name>_<Part>.csv.", "type": "string", "minLength": 1 },
+        "schema": { "description": "Target schema (Schemas.csv).", "$ref": "#/$defs/snake" },
+        "audit_prefix": { "$ref": "#/$defs/snake" },
+        "user_table": { "description": "Physical name of the table every audit user column references.", "$ref": "#/$defs/snake" },
+        "subject_areas": { "description": "Subject areas in order of first appearance (ER Diagrams.csv).", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "export": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file_name", "mart_path", "er360_path", "created_on", "created_by", "status", "latest_version"],
+          "properties": {
+            "file_name": { "type": "string" },
+            "mart_path": { "type": "string" },
+            "er360_path": { "type": "string" },
+            "created_on": { "description": "MM/DD/YYYY hh:mm AM|PM, or empty.", "type": "string", "pattern": "^$|^(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4} (0[1-9]|1[0-2]):[0-5][0-9] (AM|PM)$" },
+            "created_by": { "type": "string" },
+            "status": { "type": "string" },
+            "latest_version": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "entity_defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scd_type", "refresh_period", "released_on_production"],
+          "properties": {
+            "scd_type": { "type": "string" },
+            "refresh_period": { "type": "string" },
+            "released_on_production": { "type": "string" }
+          }
+        }
+      }
+    },
+    "domains": {
+      "description": "The effective domain catalogue in catalogue order: core's domains (renamed or adjusted by the product catalogue) then the product's added domains.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "physical_name", "suffix", "core", "physical", "logical", "definition"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "physical_name": { "type": "string", "pattern": "^[A-Za-z0-9]+(_[A-Za-z0-9]+)*$" },
+          "suffix": { "type": "string", "pattern": "^_[a-z][a-z0-9_]*$" },
+          "core": { "description": "Name of the core domain this one is or replaces; null for a domain the product added.", "type": ["string", "null"] },
+          "physical": { "$ref": "#/$defs/datatype" },
+          "logical": { "$ref": "#/$defs/datatype" },
+          "definition": { "type": "string" }
+        }
+      }
+    },
+    "tables": {
+      "description": "Tables in the order of docs/data-model.md.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["physical", "name", "kind", "definition", "concept", "system_of_record", "subject_areas", "exposed", "supertype", "discriminator", "columns"],
+        "properties": {
+          "physical": { "$ref": "#/$defs/snake" },
+          "name": { "description": "Logical name (Title Case, abbreviations expanded).", "type": "string" },
+          "kind": { "enum": ["master", "transaction", "association", "event", "technical", "subtype"] },
+          "definition": { "type": "string" },
+          "concept": { "type": "string" },
+          "system_of_record": { "type": "string" },
+          "subject_areas": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "exposed": { "description": "The API exposes this table's rows (Exposed: yes); it then has exactly one public identifier column.", "type": "boolean" },
+          "supertype": {
+            "description": "For a subtype: its supertype and discriminator value; null otherwise.",
+            "oneOf": [
+              { "type": "null" },
+              { "type": "object", "additionalProperties": false, "required": ["table", "discriminator_value"],
+                "properties": { "table": { "$ref": "#/$defs/snake" }, "discriminator_value": { "type": "string" } } }
+            ]
+          },
+          "discriminator": {
+            "description": "For a supertype: its discriminator column and whether its subtypes are exclusive; null otherwise.",
+            "oneOf": [
+              { "type": "null" },
+              { "type": "object", "additionalProperties": false, "required": ["column", "exclusive"],
+                "properties": { "column": { "$ref": "#/$defs/snake" }, "exclusive": { "type": "boolean" } } }
+            ]
+          },
+          "columns": {
+            "description": "Columns in Position order: primary key columns, business columns as written, generated audit columns last.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/column" }
+          }
+        }
+      }
+    },
+    "relationships": {
+      "description": "Relationships by id: the written ones in the order of the Relationships table, then the generated audit relationships table by table.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "physical", "parent", "child", "type", "cardinality", "null_option", "on_delete", "role", "phrases", "definition", "columns", "audit"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "name": { "description": "R/<id>.", "type": "string", "pattern": "^R/[1-9][0-9]*$" },
+          "physical": { "description": "fk_<parent>_<child>[_<role>], also the constraint name in schema.sql.", "$ref": "#/$defs/snake" },
+          "parent": { "$ref": "#/$defs/snake" },
+          "child": { "$ref": "#/$defs/snake" },
+          "type": { "enum": ["Identifying", "Non-Identifying", "Subtype"] },
+          "cardinality": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["parents_per_child", "children_per_parent", "export"],
+            "properties": {
+              "parents_per_child": { "enum": ["1", "0..1"] },
+              "children_per_parent": { "enum": ["0..n", "1..n", "0..1"] },
+              "export": { "enum": ["Zero, One or More", "One or More(P)", "Zero or One(Z)"] }
+            }
+          },
+          "null_option": { "enum": ["Nulls Allowed", "Nulls Not Allowed"] },
+          "on_delete": { "enum": ["restrict", "cascade", "set null"] },
+          "role": { "description": "Role prefix of the foreign key columns, or null.", "type": ["string", "null"] },
+          "phrases": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["parent_to_child", "child_to_parent"],
+            "properties": { "parent_to_child": { "type": "string" }, "child_to_parent": { "type": "string" } }
+          },
+          "definition": { "description": "<Parent logical name> <parent_to_child> <Child logical name>.", "type": "string" },
+          "columns": {
+            "description": "Column pairs in key order: the parent's primary key column and the child's foreign key column.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["parent", "child"],
+              "properties": { "parent": { "$ref": "#/$defs/snake" }, "child": { "$ref": "#/$defs/snake" } }
+            }
+          },
+          "audit": { "description": "Generated for an audit user column.", "type": "boolean" }
+        }
+      }
+    },
+    "indexes": {
+      "description": "Per table in the order of tables: the primary key, the alternate keys by number, the inversion entries by number.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["table", "name", "physical", "type", "columns", "relationship"],
+        "properties": {
+          "table": { "$ref": "#/$defs/snake" },
+          "name": { "description": "XPK<Table>, XAK<n><Table> or XIF<n><Table> with the table's logical name.", "type": "string" },
+          "physical": { "description": "pk_<table>, ak<n>_<table> or if<n>_<table> in schema.sql (the CSV export leaves it empty).", "$ref": "#/$defs/snake" },
+          "type": { "type": "string", "pattern": "^(PK|AK[1-9][0-9]*|IF[1-9][0-9]*)$" },
+          "columns": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/snake" } },
+          "relationship": { "description": "The relationship id of an inversion entry; null otherwise.", "type": ["integer", "null"] }
+        }
+      }
+    },
+    "subtype_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["supertype", "discriminator", "exclusive", "subtypes"],
+        "properties": {
+          "supertype": { "$ref": "#/$defs/snake" },
+          "discriminator": { "$ref": "#/$defs/snake" },
+          "exclusive": { "type": "boolean" },
+          "subtypes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["table", "discriminator_value", "relationship"],
+              "properties": { "table": { "$ref": "#/$defs/snake" }, "discriminator_value": { "type": "string" }, "relationship": { "type": "integer" } }
+            }
+          }
+        }
+      }
+    },
+    "validation_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "physical", "type", "type_value", "definition", "min", "max", "values", "columns"],
+        "properties": {
+          "name": { "type": "string" },
+          "physical": { "type": "string", "pattern": "^[A-Za-z0-9]+(_[A-Za-z0-9]+)*$" },
+          "type": { "enum": ["list", "range"] },
+          "type_value": { "description": "Validation Rules.csv Type Value: 2 for a list, 1 for a range.", "enum": [1, 2] },
+          "definition": { "type": "string" },
+          "min": { "description": "Lower bound of a range as written; null for a list.", "type": ["string", "null"] },
+          "max": { "type": ["string", "null"] },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["value", "display_name"],
+              "properties": { "value": { "type": "string" }, "display_name": { "type": "string" } }
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["table", "column"],
+              "properties": { "table": { "$ref": "#/$defs/snake" }, "column": { "$ref": "#/$defs/snake" } }
+            }
+          }
+        }
+      }
+    },
+    "surrogate_key_columns": {
+      "description": "Sorted distinct physical names of every column in the Surrogate Key domain (or the product domain that replaces it). CI Contract fails when the API names one, in snake or camel case (GR-DATA-013).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/snake" }
+    }
+  },
+  "$defs": {
+    "snake": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+    "datatype": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "length", "scale"],
+      "properties": {
+        "type": { "description": "Physical: the PostgreSQL type name in upper case as schema.sql writes it (BIGINT, VARCHAR, NUMERIC, TIMESTAMP WITH TIME ZONE, …). Logical: the logical datatype (HUGE, NVARCHAR, …).", "type": "string", "minLength": 1 },
+        "length": { "type": ["integer", "null"], "minimum": 1 },
+        "scale": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["physical", "name", "position", "domain", "nullable", "pk", "ak", "fk", "if", "rule", "constraints", "data_class", "definition", "origin", "audit", "generated"],
+      "properties": {
+        "physical": { "$ref": "#/$defs/snake" },
+        "name": { "description": "Logical name.", "type": "string" },
+        "position": { "type": "integer", "minimum": 1 },
+        "domain": { "description": "Name of a domain of `domains`.", "type": "string" },
+        "nullable": { "type": "boolean" },
+        "pk": { "type": "boolean" },
+        "ak": {
+          "description": "Alternate-key memberships: AK<number>.<position>.",
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["number", "position"],
+            "properties": { "number": { "type": "integer", "minimum": 1 }, "position": { "type": "integer", "minimum": 1 } }
+          }
+        },
+        "fk": { "description": "Ids of the relationships whose foreign key holds this column.", "type": "array", "items": { "type": "integer" } },
+        "if": { "description": "Numbers n of the inversion entries IF<n> that hold this column.", "type": "array", "items": { "type": "integer" } },
+        "rule": { "description": "Name of the validation rule bound to the column, or null.", "type": ["string", "null"] },
+        "constraints": { "description": "The Constraint cell's items as written (length, range, comparisons, pattern, check:, rule:).", "type": "array", "items": { "type": "string" } },
+        "data_class": { "enum": ["–", "personal", "special", "confidential"] },
+        "definition": { "type": "string" },
+        "origin": { "type": "string" },
+        "audit": { "description": "A generated audit column.", "type": "boolean" },
+        "generated": { "description": "What the database generates: identity for a surrogate primary key, uuid for a public identifier, now for an audit timestamp, null otherwise.", "enum": ["identity", "uuid", "now", null] }
+      }
+    }
+  }
+}

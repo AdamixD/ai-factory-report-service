@@ -1,0 +1,15 @@
+# Debian packages the API needs at run time beyond the base image (core US-26, #323).
+# The image (api/Dockerfile) installs them with --no-install-recommends, and so do the CI jobs
+# API test, API database and API image on the Ubuntu runner: a name must exist on Debian (trixie,
+# the image) and on Ubuntu (the runner). One package per line, no version, with its licence and
+# the reason it is needed (the dash may be – or -):
+#
+#   <package>  # <licence> – <reason>
+#   libpango-1.0-0  # LGPL-2.1-or-later – PDF rendering (WeasyPrint)
+#
+# A line without a valid name, a licence or a reason fails the image build and the image smoke
+# (scripts/system_packages.py names the line). The product reviews its system libraries; their
+# approval follows the organisation's legal policy, as for licence-exceptions.toml. The packages
+# apt pulls in with them are not listed here.
+# macOS development: install the libraries with Homebrew and export
+# DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib in the shell (docs/tech.md).
