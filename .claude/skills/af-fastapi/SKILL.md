@@ -328,7 +328,12 @@ starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(it
 A business rule that maps an input to valid or invalid has a vector file
 `tests/vectors/<invariant>.json` at the product root, named by the canon's `x-invariants`
 (core FR-29, core ADR-0016). `uv run pytest` runs every file against the registry `app/invariants.py`
-and fails on a file without an entry, an entry without a file, or a case that disagrees.
+and fails on a file without an entry, an entry without a file, or a case that disagrees. A file
+whose invariant only planned operations (`x-planned`) reach is skipped until then (core #395):
+the pull request that removes the marker of the first such operation adds the entry. An
+invariant that no operation reaches still needs its entry. A product made before core v0.3.3 has
+the older runner, a template file that sync never writes: take `api/tests/vectors.py` and
+`api/tests/test_invariants.py` from the template of that release.
 
 - One entry per vector file. It wraps the schema type the endpoint itself uses, with
   `pydantic_check` and a map from Pydantic error types to the vector's `errorCode`s; the rule

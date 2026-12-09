@@ -115,7 +115,14 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    - the schema or property of the contract that enforces each invariant names it:
      `x-invariants: [<invariant>]`, in that flow form on one line;
    - the field validation errors of the operations that accept it carry the vector's
-     `errorCode` as `code` (the contract rules, "Errors").
+     `errorCode` as `code` (the contract rules, "Errors");
+   - with a backend stack, write no backend code for the vectors at P3, with or without a UI:
+     the API's registry entry comes with the P4 pull request that builds the first operation
+     that reaches the invariant, and while only operations with `x-planned` reach it the API's
+     vector runner reports the file as skipped (core #395). In a product without a UI no test
+     runs the cases at P3; `check_vectors.py` still checks the files. A product made before
+     core v0.3.3 has the older runner (a template file): take `api/tests/vectors.py` and
+     `api/tests/test_invariants.py` from the template of that release.
 
    Done when every rule of that kind has a vector, every vector is named by an
    `x-invariants`, and, with a UI, `npm test` passes in `web/`.

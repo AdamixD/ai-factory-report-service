@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "core": {
-    "tag": "v0.3.2",
-    "commit": "4b66d067079727aba109d71be2dcc5af2ed62f46"
+    "tag": "v0.3.3",
+    "commit": "d1e8700c90f9e316b014e46249f474b64ef8ff72"
   },
   "files": {
     ".claude/agents/af-reviewer.md": "7cb4c088c8f1accd948f463ab9dc6194acd9d0deb39b8cbc1e78eeaafb1e49c8",
@@ -28,13 +28,13 @@
     ".claude/skills/af-code-review/references/review-record.md": "bc8a4e3381d8ccd0a2b966f33e23422cee3da03bd4a2b00e644a503278275b27",
     ".claude/skills/af-code-review/references/ui-patterns.md": "7d57478c0ac1fd27e101c24887251a5de74853cb9de1ac7ac69fcb1da0fdbb7e",
     ".claude/skills/af-code-review/references/web-interface-guidelines.md": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234",
-    ".claude/skills/af-derive-model/SKILL.md": "44936cf86ffbc1d6dde36f4720c396a6e4758ee09fed77737645866145503069",
+    ".claude/skills/af-derive-model/SKILL.md": "099d2c9dc3cdb156968682739d3fdc40b3e321a46cfb9aa57c7fbe4f1f226f7d",
     ".claude/skills/af-derive-model/references/contract-rules.md": "a90e393c5f2e24dc0805379f9b862c3831505aefd258483f88222c36f250ae34",
     ".claude/skills/af-derive-model/references/data-model-format.md": "0f2080ca226e1137c1fb5f2fd2ae31c19c3177149241d3a722ed07b9da0dd2b3",
     ".claude/skills/af-factory/SKILL.md": "598b043b709cda3ae6afbe61aeac04fa89afaa3857c38252f1e8157f71330637",
     ".claude/skills/af-factory/references/paths.md": "af9ebe4e8cf63821ef8bf8e7d56a29c2817e6d64440296af332ddf6c7593af23",
     ".claude/skills/af-factory/references/status.md": "f2fe02bcf324fd295a74c1950799074f5a1ac3e619299d5669cf7fbdb7018f7e",
-    ".claude/skills/af-fastapi/SKILL.md": "16c73881d51dad79a18389931d4dc76d5f962e1226b4eb8127438de3e8e4ed4f",
+    ".claude/skills/af-fastapi/SKILL.md": "ae4d36289f56d2feb6a5fd7be77715b40591b8353df73d188caa8f16e0c91f37",
     ".claude/skills/af-grilling/LICENSE.txt": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
     ".claude/skills/af-grilling/SKILL.md": "9d3bf196854499360130b366f0a1b4769c6a7e87f909eb9ebe09f600f2dee0c2",
     ".claude/skills/af-grilling/references/domain-model-format.md": "97bd4b7519b65038059bbe0ff5154ddf0f0187e3861319fd39437bd119811776",
@@ -66,7 +66,7 @@
     ".gitattributes": "b999844a508ace265209450b9e2b7d23d4c79a783b3f90db3848571b9c72840c",
     ".github/workflows/ci.yml": "fdba1e5501538608384cac46f25895722b3c2a7105b7f0f7dd03d78a2e6befd1",
     ".github/workflows/core-sync.yml": "9bad72fb4633f70e87eead0ba612e2bd241702ce64c5e21ffd34ea8b80e9acd8",
-    ".github/workflows/fastapi.yml": "50075c5ef46cf238832be4e37b0d9b3da5e2227165025885af2854f3f9220d24",
+    ".github/workflows/fastapi.yml": "3f73c3f02e8e2d83e43ce7dd753755020ba3b1c3dc8a08fe30fd4028c3c41f79",
     ".github/workflows/review.yml": "6b85eff731aff5b8886e65c53eba47438f7f9081225d6a2031f5d18b89a33263",
     ".gitleaks.toml": "bc12d2dc2087ad3b2379fc90c38564451587f8e6e6231c2a5da5fbf28a65345f",
     "AGENTS.md": "18970075f67fd4aa2177d3d9dc6bbf681e24f4435894b7e6b06ada54cd0fe3ed",
@@ -141,7 +141,7 @@
     "scripts/data_model_package.py": "2cd20f1eb4eeb8c4cc4c34d5ac3704f8156f44d7a5e913eb7a3de30ed3612d64",
     "scripts/factory_status.py": "016a5ac0973d2bc8d9c46c20c911e28fc2e7bd681063f16421ab4a3946ff1c1a",
     "scripts/hooks/pre-push": "fbb8cf29b8c4bfdf3a0a663e7d5557c80e9a4d07ae28b0884a9e6e8151a2dedd",
-    "scripts/merge-pr.sh": "cfb3f68ff34eb99781b0ddd1ae6b6733306ec7c45dce1c18b905daffd8efd81d",
+    "scripts/merge-pr.sh": "b4a3f20b43b7792ae09b01c2156163f175930ea31e5a8a51c13c221c53fb1447",
     "scripts/merge_registers.py": "a67d53bf258d8641c4b126a5849fd689f3f68c11455fe55fbf6a238b800e3897",
     "scripts/next_id.py": "36419735a603f6f1972ddbd33e6bdcc2f99757b7135b58b337b15e9943506c7d",
     "scripts/speckit-python": "8ab8b557146ee9c250dfb13305e778f61b98a2c5f2651dd970638ac0e3c0ab72",
