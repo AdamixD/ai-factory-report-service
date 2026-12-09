@@ -18,7 +18,7 @@
 - Q: Which identity provider profile? → A: The stack's `local-entra` for development and CI; the production provider is chosen with the platform (E5).
 - Q: Does a Writer role read its own reports? → A: No; Report.Reader is a separate role (FR-19).
 - Q: When is a consumer recorded? → A: As core's audit does: its row on its first write.
-- Q: Which PDF engine? → A: WeasyPrint with Jinja2 HTML/CSS templates and DejaVu Sans (ADR-0001, proposed); its system packages listed with licences in `api/system-packages.txt`.
+- Q: Which PDF engine? → A: WeasyPrint with Jinja2 HTML/CSS templates and DejaVu Sans (ADR-0001, accepted by the maintainer on 2026-12-09); its system packages listed with licences in `api/system-packages.txt`.
 - Q: Under which name is the file downloaded? → A: `<code>_v<version>.pdf` as in SRC-01@v1 (`KN-07_v3.pdf`); characters outside `[A-Za-z0-9._-]` become `_`.
 - Q: In which time zone is "Wygenerowano" printed? → A: Europe/Warsaw, as `2026-11-21 09:14` (SRC-05@v1); `generation_ts` is stored in UTC.
 - Q: Where do template versions live? → A: `api/app/templates/recipe_card/v1/`; the current version is the highest number; the footer prints `szablon recipe-card v1`.
@@ -115,7 +115,7 @@ This feature changes these files of `contracts/`: `contracts/openapi.yaml` (the 
 ## Assumptions
 
 - One instance serves the API until the platform is chosen (E5), so in-memory counters are enough.
-- The product owner's decisions above stand until ADR-0001's status is decided by the maintainer.
+- The product owner's decisions above stand; the maintainer accepted ADR-0001 on 2026-12-09.
 
 ## Sources *(mandatory)*
 
@@ -128,5 +128,5 @@ This feature changes these files of `contracts/`: `contracts/openapi.yaml` (the 
 | SRC-05@v1 | WZÓR – karta receptury | layout, formats, footer |
 | SRC-01@v1 | Legacy reports (DocGen 1.x) | file name |
 | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, NFR-01, NFR-02, NFR-03, NFR-05 | docs/requirements/requirements.md | behaviour and limits |
-| ADR-0001 | docs/adr/ (proposed) | PDF engine and templates |
+| ADR-0001 | docs/adr/ (accepted) | PDF engine and templates |
 | tests/vectors/recipe-card-shares-sum.json | BR-10 | shares check |

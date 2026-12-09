@@ -9,7 +9,7 @@
 Build `POST /v1/recipe-cards` on the fastapi stack: the baseline migration and the models of
 `consumer`, `report` and `report_file`; the recipe card slice (schemas, service, repository,
 router) that validates the input, renders the PDF with WeasyPrint from template recipe-card v1
-(ADR-0001, proposed) and stores the report and its file; the identity provider manifest and local
+(ADR-0001, accepted) and stores the report and its file; the identity provider manifest and local
 personas; a per-consumer request limit. Remove the operation's `x-planned` marker.
 
 ## Technical Context
