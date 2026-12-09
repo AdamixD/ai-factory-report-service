@@ -9,8 +9,8 @@
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16 | – | ready | – | – |
-| T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16 | – | ready | – | af-derive-model; inputs docs/domain-model.md, SRC-01@v1, SRC-03@v1, SRC-04@v1 |
+| E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16 | – | ready | #8 | – |
+| T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16 | – | ready | #9 | af-derive-model; inputs docs/domain-model.md, SRC-01@v1, SRC-03@v1, SRC-04@v1 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
