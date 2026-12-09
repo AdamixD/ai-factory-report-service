@@ -9,9 +9,10 @@
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-05, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19 | E1 | ready | #16 | – |
-| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19 | T-01 | ready | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker) |
-| US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | planned | – | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file |
+| E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-05, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | E1 | in-progress | #16 | – |
+| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19 | T-01 | done | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker) |
+| US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | ready | #27 | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file; folds in #26 (deferred findings of #17) |
+| US-05 | Accept and print the optional recipe card fields rawMaterialCode, approverName, deviations and supersededBy (E3) | FR-20 | US-03 | planned | #29 | CR-002 (formula-maker's US-14 depends on it); contract: RecipeCardInput, a non-breaking change; field shapes and placement decide-at: P4 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
