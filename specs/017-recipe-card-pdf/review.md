@@ -53,7 +53,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | spec | docs/adr/ADR-0001-render-pdf-reports-with-weasyprint-and-versioned-html-templates.md:2 | II | ADR-0001 is now accepted, but docs/tech.md:50, spec.md:21, spec.md:118, spec.md:131 and plan.md:12 still call it proposed or undecided. | open |
-| R4-2 | P2 | spec | docs/adr/ADR-0001-render-pdf-reports-with-weasyprint-and-versioned-html-templates.md:2 | AGENTS.md "Rules" | The maintainer's acceptance is recorded only in the commit subject; the ADR's More Information does not say who accepted it and when. | open |
+| R4-1 | P1 | spec | docs/adr/ADR-0001-render-pdf-reports-with-weasyprint-and-versioned-html-templates.md:2 | II | ADR-0001 is now accepted, but docs/tech.md:50, spec.md:21, spec.md:118, spec.md:131 and plan.md:12 still call it proposed or undecided. | fixed in `aaa9d61` |
+| R4-2 | P2 | spec | docs/adr/ADR-0001-render-pdf-reports-with-weasyprint-and-versioned-html-templates.md:2 | AGENTS.md "Rules" | The maintainer's acceptance is recorded only in the commit subject; the ADR's More Information does not say who accepted it and when. | deferred: #26 |
 
 Verdict: blocked
+
+## Round 5 – 2026-12-09 – `aaa9d61`
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
