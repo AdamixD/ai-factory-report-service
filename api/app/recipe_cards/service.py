@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import re
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
 
@@ -21,14 +21,13 @@ from app.rendering import pdf
 from app.rendering.formats import quantity_pl
 from app.reports import repository
 from app.reports.models import Report, ReportFile
+from app.reports.retention import RETENTION
 
 logger = logging.getLogger(__name__)
 
 REPORT_TYPE = "recipe_card"
 FORMAT = "pdf"
 DOCUMENT = "card"
-RETENTION = timedelta(days=30)
-"""BR-08: a report's file expires 30 days after its generation."""
 FILE_TOO_LARGE = "file-too-large"
 """BR-13: the rendered file is over 10 MB."""
 

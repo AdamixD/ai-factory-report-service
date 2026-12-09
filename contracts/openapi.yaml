@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: report-service API
-  version: 0.1.1
+  version: 0.2.0
   description: >-
     Renders finished, versioned reports for consumer products: the recipe card in PDF and the
     bill of materials in CSV, in Polish. The service checks the consistency of what it receives
@@ -97,12 +97,15 @@ paths:
         record is deleted one year after expiry; then, and for another consumer's report, 404.
       tags: [Reports]
       x-fr: [FR-04, FR-12, FR-13, FR-18, FR-19]
-      x-planned: US-03
       security:
         - oauth2: [Report.Reader]
       responses:
         "200":
           description: The report's metadata.
+          headers:
+            Cache-Control:
+              description: no-store - no cache keeps the answer.
+              schema: {type: string}
           content:
             application/json:
               schema:
@@ -113,6 +116,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/InvalidReportId"
         "429":
           $ref: "#/components/responses/TooManyRequests"
   /v1/reports/{reportId}/file:
@@ -123,7 +128,6 @@ paths:
       summary: Download a report's file
       tags: [Reports]
       x-fr: [FR-03, FR-12, FR-13, FR-18, FR-19]
-      x-planned: US-03
       security:
         - oauth2: [Report.Reader]
       responses:
@@ -132,6 +136,9 @@ paths:
           headers:
             Content-Disposition:
               description: attachment, with the report's file name.
+              schema: {type: string}
+            Cache-Control:
+              description: no-store - no cache keeps the answer.
               schema: {type: string}
           content:
             application/pdf:
@@ -144,6 +151,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/InvalidReportId"
         "410":
           $ref: "#/components/responses/Gone"
         "429":
@@ -189,7 +198,13 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     Gone:
-      description: The report expired and its file was deleted (FR-13).
+      description: The report is past its expiry time; its file is no longer served (FR-13).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    InvalidReportId:
+      description: The reportId is not a UUID; errors[] names it. Nothing is read.
       content:
         application/problem+json:
           schema:

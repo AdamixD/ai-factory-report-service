@@ -27,14 +27,15 @@ class Report(BaseModel):
     file_name: str = Field(alias="fileName", min_length=1, max_length=200)
 
     @classmethod
-    def from_row(cls, row: models.Report) -> Report:
+    def from_row(cls, row: models.Report, status_code: str | None = None) -> Report:
+        """The response for `row`; `status_code` overrides the stored status (a read computes it)."""
         return cls.model_validate(
             {
                 "id": row.report_uid,
                 "reportTypeCode": row.report_type_code,
                 "formatCode": row.format_code,
                 "templateVersionNum": row.template_version_num,
-                "reportStatusCode": row.report_status_code,
+                "reportStatusCode": status_code or row.report_status_code,
                 "generationTs": row.generation_ts,
                 "expiryTs": row.expiry_ts,
                 "pageCnt": row.page_cnt,

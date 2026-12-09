@@ -1,0 +1,110 @@
+"""The purge of expired reports on PostgreSQL (US-03 story 3: FR-13, BR-08; spec Q1)."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.audit import system_session, user_key
+from app.core.db import database_url
+from app.core.settings import get_settings
+from app.reports.models import Report, ReportFile
+from app.reports.retention import RECORD_RETENTION, RETENTION
+from app.reports.service import purge
+from scripts import purge_reports
+
+pytestmark = pytest.mark.db
+
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def sessions(db_engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(bind=db_engine, expire_on_commit=False)
+
+
+def add(sessions: sessionmaker[Session], expiry: datetime) -> uuid.UUID:
+    """A report of the system user with a file, expiring at `expiry`."""
+    with sessions() as session:
+        system_session(session)
+        report = Report(
+            consumer_key=user_key(session),
+            report_type_code="recipe_card",
+            format_code="pdf",
+            template_version_num="1",
+            report_status_code="available",
+            generation_ts=expiry - RETENTION,
+            expiry_ts=expiry,
+            page_cnt=1,
+            file_name="KN-07_v3.pdf",
+            file_size_cnt=3,
+            file=ReportFile(file_bin=b"pdf"),
+        )
+        session.add(report)
+        session.commit()
+        return report.report_uid
+
+
+def found(sessions: sessionmaker[Session], uid: uuid.UUID) -> tuple[str, bool] | None:
+    """The stored status and whether the file exists; None when the record is deleted."""
+    with sessions() as session:
+        report = session.scalars(select(Report).where(Report.report_uid == uid)).one_or_none()
+        if report is None:
+            return None
+        return report.report_status_code, session.get(ReportFile, report.report_key) is not None
+
+
+def run(sessions: sessionmaker[Session], now: datetime) -> tuple[int, int, int]:
+    with sessions() as session:
+        system_session(session)
+        result = purge(session, now)
+        session.commit()
+    return result.records, result.files, result.expired
+
+
+def test_the_purge_applies_retention_and_a_second_run_changes_nothing(
+    sessions: sessionmaker[Session],
+) -> None:
+    available = add(sessions, NOW + timedelta(days=1))
+    expired_now = add(sessions, NOW)
+    expired = add(sessions, NOW - timedelta(days=10))
+    last_day = add(sessions, NOW - RECORD_RETENTION + timedelta(seconds=1))
+    gone = add(sessions, NOW - RECORD_RETENTION)
+
+    assert run(sessions, NOW) == (1, 3, 3)
+    assert found(sessions, available) == ("available", True)
+    assert found(sessions, expired_now) == ("expired", False)
+    assert found(sessions, expired) == ("expired", False)
+    assert found(sessions, last_day) == ("expired", False)
+    assert found(sessions, gone) is None
+
+    assert run(sessions, NOW) == (0, 0, 0)
+
+
+def test_the_purge_records_the_system_user_as_the_updater(sessions: sessionmaker[Session]) -> None:
+    uid = add(sessions, NOW - timedelta(days=1))
+    run(sessions, NOW)
+    with sessions() as session:
+        system_session(session)
+        report = session.scalars(select(Report).where(Report.report_uid == uid)).one()
+        assert report.audit_update_by_consumer_key == user_key(session)
+
+
+def test_the_command_purges_and_exits_0(sessions: sessionmaker[Session], database: str) -> None:
+    uid = add(sessions, NOW - timedelta(days=1))
+    assert purge_reports.run(database_url(get_settings(), database)) == 0
+    assert found(sessions, uid) == ("expired", False)
+
+
+def test_the_command_logs_a_failure_and_exits_1(caplog: pytest.LogCaptureFixture) -> None:
+    unreachable = database_url(get_settings()).set(host="127.0.0.1", port=1, database="none")
+    with caplog.at_level(logging.ERROR, logger="scripts.purge_reports"):
+        assert purge_reports.run(unreachable) == 1
+    assert [r.getMessage() for r in caplog.records if r.name == "scripts.purge_reports"] == [
+        "reports_purge_failed"
+    ]

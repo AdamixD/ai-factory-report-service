@@ -75,3 +75,16 @@ def test_probes_and_refused_tokens_are_not_limited(client: TestClient) -> None:
     for _ in range(3):
         assert client.get("/health").status_code == 200
         assert client.post("/v1/recipe-cards", json={}).status_code == 401
+
+
+def test_reads_count_against_the_same_limit(client: TestClient, issuer: Issuer) -> None:
+    # A reportId that is not a UUID is refused with 422 after the limit is counted: no database.
+    reader = issuer.bearer(
+        **{issuer.profile.subject: "formula-maker", issuer.profile.roles: ["Report.Reader"]}
+    )
+    for path in ["/v1/reports/not-a-uuid"] * 10 + ["/v1/reports/not-a-uuid/file"] * 10:
+        assert client.get(path, headers=reader).status_code == 422
+    for path in ["/v1/reports/not-a-uuid", "/v1/reports/not-a-uuid/file"]:
+        limited = client.get(path, headers=reader)
+        assert limited.status_code == 429
+        assert limited.headers["Retry-After"] == "1"
