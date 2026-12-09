@@ -18,7 +18,7 @@ from app.rendering import formats, pdf
 from tests.recipe_card_data import HEADING, card, long_card
 
 # SRC-05@v1 (docs/sources/SRC-05-recipe-card-reference/v1/content.md), line by line, as the card
-# of SRC-03@v1 prints it. By the product owner's decisions (spec Clarifications; PO 2026-12-09)
+# of SRC-03@v1 prints it. By the product owner's decisions (spec Clarifications, 2026-12-09)
 # the sample's page header (its marker "WZÓR") and the note "(pozostałe składniki pominięte we
 # wzorze)" are not printed and the template is v1; the line of the test ingredient is extra.
 SRC05_LINES = [

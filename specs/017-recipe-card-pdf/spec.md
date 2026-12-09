@@ -25,6 +25,15 @@
 - Q: Does the organisation line of SRC-05@v1's footer stay? → A: Yes, as in the reference (fictitious data); it also marks the report as confidential (NFR-05).
 - Q: Which formats appear on the card? → A: As SRC-05@v1: the approval date `dd.mm.yyyy`, the batch size `5 kg`, the column `Masa [g] (<value> <unit>)`, decimals with a comma and no thousands separator.
 
+### Session 2026-12-09 (layout details during implementation, product owner)
+
+- Q: Is the page header "WZÓR – karta receptury" of SRC-05@v1 printed? → A: No; it marks the reference as a sample.
+- Q: How is the total row labelled? → A: `Razem`; the parenthesis "(pozostałe składniki pominięte we wzorze)" explains the sample's omitted lines.
+- Q: Where is the line "Wygenerowano: … · szablon recipe-card v1 · strona X z Y" on a card of several pages? → A: In every page's footer, above the organisation line.
+- Q: What is printed for an empty allergen list? → A: Nothing: the allergen section (heading and table) is left out.
+- Q: How are % w/w (2 decimals) and mass (1 decimal) rounded? → A: Half up (0,125 → 0,13); the total row sums the received values, then rounds.
+- Q: How is a batch size such as `5.000` kg printed? → A: Without trailing zeros, `5 kg`, also in the mass column heading.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The formula creator gets a recipe card (Priority: P1)
