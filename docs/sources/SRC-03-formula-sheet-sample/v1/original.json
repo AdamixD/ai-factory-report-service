@@ -1,0 +1,81 @@
+{
+  "documentType": "formula-sheet",
+  "locale": "pl-PL",
+  "formula": {
+    "code": "KN-07",
+    "name": "Krem nawilżający 50 ml",
+    "version": "3",
+    "productType": "leave-on",
+    "approvedBy": "Anna Kowal",
+    "approvedAt": "2026-10-14",
+    "batchSize": {
+      "value": 5,
+      "unit": "kg"
+    },
+    "phases": [
+      {
+        "phase": "A",
+        "name": "faza wodna",
+        "items": [
+          {
+            "inci": "Aqua",
+            "tradeName": "Woda demineralizowana",
+            "percent": "q.s."
+          },
+          {
+            "inci": "Glycerin",
+            "tradeName": "Gliceryna 99,5%",
+            "percent": "5,00"
+          },
+          {
+            "inci": "Niacinamide",
+            "tradeName": "Niacinamide PC",
+            "percent": "4,00"
+          }
+        ]
+      },
+      {
+        "phase": "B",
+        "name": "faza olejowa",
+        "items": [
+          {
+            "inci": "Caprylic/Capric Triglyceride",
+            "tradeName": "MCT Oil",
+            "percent": "8,00"
+          },
+          {
+            "inci": "Cetearyl Alcohol",
+            "tradeName": "Lanette O",
+            "percent": "3,00"
+          }
+        ]
+      },
+      {
+        "phase": "C",
+        "name": "cool-down",
+        "items": [
+          {
+            "inci": "Phenoxyethanol",
+            "tradeName": "PHENOXETOL-P",
+            "percent": "0,900"
+          },
+          {
+            "inci": "Parfum",
+            "tradeName": "Fresh Linen 22",
+            "percent": "0,200",
+            "allergens": [
+              {
+                "inci": "Linalool",
+                "percentInProduct": 0.0042
+              },
+              {
+                "inci": "Limonene",
+                "percentInProduct": 0.0031
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "info": {
+    "_postman_id": "6c1f3e0a-41a2-4b7e-9b2d-2f8c5d0e7a11",
+    "name": "Legacy reports (DocGen 1.x)",
+    "description": "Requests used by R&D and Product Engineering against the legacy DocGen service. Exported from Postman 2026-11-21 by Kasia Wójcik. DocGen is synchronous: /generate blocks until the PDF is ready.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Generate recipe card (PDF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"template\": \"recipe-card\",\n  \"format\": \"pdf\",\n  \"data\": {\n    \"recipeNo\": \"KN-07\",\n    \"version\": 3,\n    \"batchKg\": 5,\n    \"lines\": [\n      {\n        \"phase\": \"A\",\n        \"inci\": \"Aqua\",\n        \"pct\": 72.23\n      },\n      {\n        \"phase\": \"A\",\n        \"inci\": \"Glycerin\",\n        \"pct\": 5.0\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "generate"
+              ]
+            },
+            "description": "Synchronous. Large recipe cards (stability annex) take 8-12 s."
+          },
+          "response": [
+            {
+              "name": "200 – done (12 pages)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Api-Key",
+                    "value": "{{apiKey}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/generate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reports",
+                    "generate"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "X-Elapsed-Ms",
+                  "value": "9814"
+                }
+              ],
+              "body": "{\n  \"reportId\": \"r_8f2c41\",\n  \"status\": \"done\",\n  \"pages\": 12,\n  \"downloadUrl\": \"/api/v1/reports/r_8f2c41/download\",\n  \"expiresAt\": \"2026-11-28T10:02:11Z\"\n}"
+            },
+            {
+              "name": "413 – payload too large",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Api-Key",
+                    "value": "{{apiKey}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/generate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reports",
+                    "generate"
+                  ]
+                }
+              },
+              "status": "Payload Too Large",
+              "code": 413,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"PAYLOAD_TOO_LARGE\",\n  \"message\": \"Max request size is 2 MB\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Generate BOM (CSV)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"template\": \"bom\",\n  \"format\": \"csv\",\n  \"data\": {\n    \"config\": \"cfg-0042\",\n    \"items\": [\n      {\n        \"pn\": \"HN-100\",\n        \"qty\": 1\n      },\n      {\n        \"pn\": \"CR-5X\",\n        \"qty\": 1\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "generate"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 – done",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Api-Key",
+                    "value": "{{apiKey}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/generate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reports",
+                    "generate"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"reportId\": \"r_77a010\",\n  \"status\": \"done\",\n  \"pages\": null,\n  \"downloadUrl\": \"/api/v1/reports/r_77a010/download\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get report status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/:reportId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                ":reportId"
+              ],
+              "variable": [
+                {
+                  "key": "reportId",
+                  "value": "r_8f2c41"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "404 – expired",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Api-Key",
+                    "value": "{{apiKey}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/:reportId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reports",
+                    ":reportId"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"NOT_FOUND\",\n  \"message\": \"Report expired after 7 days\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Download report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/:reportId/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                ":reportId",
+                "download"
+              ],
+              "variable": [
+                {
+                  "key": "reportId",
+                  "value": "r_8f2c41"
+                }
+              ]
+            },
+            "description": "Download uses the SSO token, not the API key (DocGen 1.4+)."
+          },
+          "response": [
+            {
+              "name": "200 – PDF",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/:reportId/download",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reports",
+                    ":reportId",
+                    "download"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/pdf"
+                },
+                {
+                  "key": "Content-Disposition",
+                  "value": "attachment; filename=\"KN-07_v3.pdf\""
+                }
+              ],
+              "body": "%PDF-1.7 ... (binary)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Templates",
+      "item": [
+        {
+          "name": "List templates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/templates?active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "templates"
+              ],
+              "query": [
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Api-Key",
+                    "value": "{{apiKey}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/templates?active=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "templates"
+                  ],
+                  "query": [
+                    {
+                      "key": "active",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"recipe-card\",\n    \"version\": 4,\n    \"formats\": [\n      \"pdf\"\n    ],\n    \"owner\": \"R&D\"\n  },\n  {\n    \"id\": \"bom\",\n    \"version\": 2,\n    \"formats\": [\n      \"csv\",\n      \"pdf\",\n      \"xlsx\"\n    ],\n    \"owner\": \"PE\"\n  },\n  {\n    \"id\": \"compliance-declaration\",\n    \"version\": 1,\n    \"formats\": [\n      \"pdf\"\n    ],\n    \"owner\": \"Regulatory\"\n  }\n]"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://docgen.internal.example"
+    },
+    {
+      "key": "apiKey",
+      "value": "<set-in-environment>"
+    },
+    {
+      "key": "token",
+      "value": "<set-in-environment>"
+    }
+  ]
+}
