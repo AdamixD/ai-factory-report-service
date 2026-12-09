@@ -1,0 +1,8 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type,Null Option Type,Cardinality
+Report Service,Report Service,Model,R/1,fk_consumer_report,Consumer requests Report.,Consumer requests Report.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Report Service,Report Service,Model,R/2,fk_report_report_file,Report is stored as Report File.,Report is stored as Report File.,Identifying,Nulls Not Allowed,Zero or One(Z)
+Report Service,Report Service,Model,R/3,fk_consumer_consumer_audit_create_by,Consumer creates Consumer.,Consumer creates Consumer.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Report Service,Report Service,Model,R/4,fk_consumer_consumer_audit_update_by,Consumer last updates Consumer.,Consumer last updates Consumer.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Report Service,Report Service,Model,R/5,fk_consumer_report_audit_create_by,Consumer creates Report.,Consumer creates Report.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Report Service,Report Service,Model,R/6,fk_consumer_report_audit_update_by,Consumer last updates Report.,Consumer last updates Report.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Report Service,Report Service,Model,R/7,fk_consumer_report_file_audit_create_by,Consumer creates Report File.,Consumer creates Report File.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"

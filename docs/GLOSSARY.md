@@ -18,3 +18,4 @@
 | role | A permission in a consumer's token that names what it may do, such as creating recipe cards (RecipeCard.Writer) or reading reports (Report.Reader). | – |
 | template | The layout of one report type in its one format, maintained by the service team. | template (SRC-01@v1), szablon (SRC-02@v1) |
 | template version | One numbered state of a template; a new version applies to reports created after it. | version (SRC-01@v1), szablon recipe-card v4 (SRC-05@v1) |
+| report file | The rendered PDF or CSV file of a report, kept until the report expires. | – |

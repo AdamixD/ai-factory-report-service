@@ -1,0 +1,4 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type Value
+Report Service,Report Service,Model,Report Type,Report_Type,Kind of report a consumer can request.,,2
+Report Service,Report Service,Model,Report Format,Report_Format,Format of a report's file.,,2
+Report Service,Report Service,Model,Report Status,Report_Status,Stage of a report in its lifecycle.,,2
