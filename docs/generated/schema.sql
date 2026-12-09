@@ -76,7 +76,7 @@ CREATE TABLE report_file (
 );
 COMMENT ON TABLE report_file IS 'Report File: The rendered PDF or CSV file of a report, kept until the report expires.';
 COMMENT ON COLUMN report_file.report_key IS 'Report Key: The report this file belongs to.';
-COMMENT ON COLUMN report_file.file_bin IS 'File Binary: Bytes of the rendered PDF or CSV file; it shows a formula''s composition or a configuration''s costs, both business secrets, and is the only copy of them the service keeps. Class: confidential. Rule: deleted when the report expires (BR-08).';
+COMMENT ON COLUMN report_file.file_bin IS 'File Binary: Bytes of the rendered PDF or CSV file; it shows a formula''s composition or a configuration''s costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver''s name when the consumer sends it, so the file may hold an employee''s personal data for the report''s 30 days; the class is personal, the stricter of the two, and the file stays a business secret. Class: personal. Rule: deleted when the report expires (BR-08).';
 COMMENT ON COLUMN report_file.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN report_file.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.';
 

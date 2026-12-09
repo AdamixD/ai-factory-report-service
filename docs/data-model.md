@@ -2,7 +2,7 @@
 
 The logical relational model of what report-service stores: the reports it generated, their
 files until they expire, and the consumers that requested them. Derived from
-`docs/domain-model.md`, the register (FR-01..FR-19 with CR-001) and SRC-01@v1, SRC-05@v1 and
+`docs/domain-model.md`, the register (FR-01..FR-20 with CR-001 and CR-002) and SRC-01@v1, SRC-05@v1 and
 SRC-06@v1. The inputs of a report (formulas, configurations) are never stored (BR-09); the
 consistency checks of the inputs (BR-10, BR-11) and the rendering-only rule (BR-12) apply to
 requests, not to stored data, and their cases are the invariant vectors in `tests/vectors/`.
@@ -57,7 +57,7 @@ Kind: technical · Subject areas: Reports
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
 |---|---|---|---|---|---|---|---|---|
 | report_key | Surrogate Key | no | PK, FK | – | – | – | The report this file belongs to. | FR-03 |
-| file_bin | Binary | no | – | – | rule: deleted when the report expires (BR-08) | confidential | Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. | FR-03; BR-08; BR-09; BR-13; SRC-02@v1 §3.3 |
+| file_bin | Binary | no | – | – | rule: deleted when the report expires (BR-08) | personal | Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 30 days; the class is personal, the stricter of the two, and the file stays a business secret. | FR-03; FR-20; BR-08; BR-09; BR-13; SRC-02@v1 §3.3; GLOSSARY approver |
 
 ## Validation rules
 
