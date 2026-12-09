@@ -2,7 +2,7 @@
 
 | Term | Meaning | Source terms |
 |---|---|---|
-| API key | The secret a consumer sends with every request to identify itself; each consumer has its own, and two may be active while one replaces the other. | X-Api-Key (SRC-01@v1), klucz API (SRC-02@v1) |
+| API key | Use *client ID* and *role*: consumers authenticate with client credentials of the identity provider (CR-001). | X-Api-Key (SRC-01@v1), klucz API (SRC-02@v1) |
 | bill of materials (BOM) | The report that lists the parts of a razor configuration with their quantities and costs. | BOM (SRC-01@v1), zestawienie materiałowe (SRC-02@v1), bom (SRC-04@v1) |
 | consumer | A product that requests reports from the service through its API. | konsument (SRC-02@v1) |
 | recipe card | The report that shows one version of a formula: its header, its composition by phase and its declared allergens. | recipe card (SRC-01@v1), karta receptury (SRC-02@v1) |
@@ -16,3 +16,5 @@
 | consistency check | A check the service makes on received values without applying a consumer's business rule, such as shares summing to 100 or a total equal to the sum of its lines. | – |
 | phase | A group of ingredients of a formula added together (A, B, C). | phase (SRC-03@v1), faza (SRC-05@v1) |
 | report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | template (SRC-01@v1), typ raportu (grilling 2026-12-09) |
+| client ID | The identifier of a consumer's application in the identity provider; the service records it as the owner of each report. | – |
+| role | A permission in a consumer's token that names what it may do, such as creating recipe cards (RecipeCard.Writer) or reading reports (Report.Reader). | – |

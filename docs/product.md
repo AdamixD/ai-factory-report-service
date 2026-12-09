@@ -42,13 +42,15 @@ The users are API consumers; the product has no user interface.
 - Creating a report returns its ID; the file is downloaded with a separate request.
 - A template registry maintained by the service team; a new template version applies to new
   reports.
-- One API key per consumer for every operation, with request limits per consumer.
+- One credential per consumer for every operation: OAuth2 client credentials of the identity
+  provider, with a role per report type and request limits per consumer (CR-001).
 
 ## Non-goals
 - A user interface, for consumers or for template management: the team manages templates in
   the service.
 - A compatibility layer for DocGen 1.x requests: consumers migrate to the new API.
-- OAuth or SSO: consumers authenticate with API keys only (SRC-02@v1 §3.1).
+- Sign-in of people (SSO): only applications call the service (SRC-02@v1 §3.1); API keys are
+  not used either, as core guardrails GR-AUTH-003 and GR-AUTH-004 require (CR-001).
 - Business calculations of the consumers' domains: batch masses, quantum satis, BOM values
   and totals, the selection of allergens by threshold.
 - Reports in other languages: the first release is Polish only.

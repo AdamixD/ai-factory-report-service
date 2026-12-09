@@ -33,6 +33,8 @@ Rules:
 | FR-15 | API key rotation | Must | P4 | WHILE a consumer has two active keys THE SYSTEM SHALL accept both; an API key SHALL expire 90 days after it is issued, and the service team issues and revokes keys outside the consumer API. | SRC-02@v1 §3.2; grilling 2026-12-09; G-2; accepted 2026-12-09 by the PO (coordinator, vault decision 0031) | accepted |
 | FR-16 | Template versions | Must | P4 | WHEN the system creates a report THE SYSTEM SHALL render it once with the current version of its template and record that version; a later template version SHALL NOT change an existing report. | SRC-05@v1; grilling 2026-12-09; G-2; accepted 2026-12-09 by the PO (coordinator, vault decision 0031) | accepted |
 | FR-17 | Bill of materials in XLSX | Could | later | WHEN a consumer allowed the bill of materials in XLSX submits a valid input THE SYSTEM SHALL render it as an XLSX workbook. | SRC-02@v1 §7.1; SRC-01@v1; grilling 2026-12-09; G-2; accepted 2026-12-09 by the PO (coordinator, vault decision 0031) | accepted |
+| FR-18 | OAuth2 client-credentials authentication | Must | P4 | IF a request has no bearer token, or a token that the identity provider did not issue for this API or that has expired THEN THE SYSTEM SHALL refuse it with 401. | CR-001; replaces FR-14; SRC-02@v1 §3.1; core GR-AUTH-003; G-2 | proposed |
+| FR-19 | Roles per report type | Must | P4 | IF a consumer's token lacks the role an operation requires (RecipeCard.Writer to create a recipe card, BillOfMaterials.Writer to create a bill of materials, Report.Reader to read a report's metadata or file) THEN THE SYSTEM SHALL refuse it with 403 and create no report. | CR-001; replaces FR-11; core GR-AUTH-004; G-2 | proposed |
 
 ## Non-functional requirements
 
