@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "core": {
-    "tag": "v0.3.0",
-    "commit": "0f5708dff5c79ee13ab4fda8c318ff3f228449fa"
+    "tag": "v0.3.1",
+    "commit": "a64bafd9c41286bb838f2e495f54842f9ceca8d5"
   },
   "files": {
     ".claude/agents/af-reviewer.md": "7cb4c088c8f1accd948f463ab9dc6194acd9d0deb39b8cbc1e78eeaafb1e49c8",
@@ -85,7 +85,7 @@
     "api/scripts/dev_token.py": "ddbdc4002682fee0eb1d562ed2868cffee7587d9011e8f1df535517b58ba845d",
     "api/scripts/gates.py": "b6bc91572656d072bf7829c14c0315621b70824e57049a1fdc330a6d64c2d95b",
     "api/scripts/http_probe.py": "15493c4cf162073447c1a4dc06cba30019086699a618410a5342e7fbae457170",
-    "api/scripts/image_smoke.py": "e9790ca47c70f9afc29ca788552193281d21bed2525b064797324b4429b3d194",
+    "api/scripts/image_smoke.py": "78d3dd24c759ea653c913daab7a274f5cc86322688729db000ef5c0ef6a51fee",
     "api/scripts/migrate.py": "a1983cdc14518512efec0106f57b98ae21219e826309c5c8b6dedd17f120cbc5",
     "api/scripts/schema_compare.py": "328c4eb3f6c967f759f1985ed388e1292b7c3ac21686df6e1e652c81f6d6cbdb",
     "api/scripts/serve.py": "001c63649899f9d7d9458179b326d2d02d325560ef4ca02c207639c659125935",
