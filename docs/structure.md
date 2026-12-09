@@ -83,8 +83,9 @@ api/
 │   │                        formats.py (Polish numbers, dates, Europe/Warsaw)
 │   ├── templates/<report type>/v<n>/   versioned HTML/CSS templates (recipe_card/v1: card.html,
 │   │                        card.css, the layout of SRC-05@v1); a released version is never edited
-│   ├── reports/             models (consumer, report, report_file), repository, schemas (Report):
-│   │                        the tables every report type shares
+│   ├── reports/             GET /v1/reports/{reportId} and its file: router, service, repository,
+│   │                        schemas (Report), retention (expiry and record deletion, BR-08) and the
+│   │                        models (consumer, report, report_file) every report type shares
 │   ├── recipe_cards/        POST /v1/recipe-cards: router, service, schemas (RecipeCardInput)
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
@@ -95,7 +96,8 @@ api/
 │                            the schema comparison), baseline_migration (and the system user's seed),
 │                            db_checks, dev_token (a persona's token from the local issuer); managed:
 │                            serve (the production server), migrate (the migration step),
-│                            image_smoke, system_packages, http_probe
+│                            image_smoke, system_packages, http_probe; the product's purge_reports
+│                            (report retention, run by the platform's scheduler from E5)
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)

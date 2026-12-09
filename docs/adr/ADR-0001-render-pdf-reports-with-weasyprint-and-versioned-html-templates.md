@@ -73,3 +73,5 @@ like any document, and CSS paged media gives the footer and page numbers of SRC-
 - Related: FR-01, FR-05, FR-07, FR-16, NFR-01, BR-05; roadmap US-02 (#17), E3 (#16).
 - Decided by the product owner (coordinator) on 2026-12-09 as option 1a of the US-02 grilling;
   the status changes only on the maintainer's instruction.
+- Accepted by the maintainer on 2026-12-09 in the US-02 session (recorded in #23; this note
+  follows from the deferred review finding R4-2 of #17, #26).
