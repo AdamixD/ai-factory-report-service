@@ -54,3 +54,20 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | standards | docs/requirements/changes.md:15 | – | CR-001 travels in this `feat` pull request instead of a `docs` one; kept on purpose, so that the product owner accepts CR-001 together with the contract it shapes. | open |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-09 – `dc44379`
+
+Kind: technical – base merge: merging develop after #13 (product grilling with CR-001 accepted) conflicted in five docs; develop's versions were taken and this branch's additions re-applied.
+
+Scope: narrow
+
+Axes: spec, standards, data
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | spec | docs/requirements/changes.md:15 | SC-003; FR-005 (spec) | After the merge CR-001, FR-18 and FR-19 come from develop; SC-003, FR-005 and plan.md still describe recording CR-001 in this change, and R3-1 is moot. | deferred: #14 |
+| R4-2 | P3 | standards | docs/requirements/changes.md:15 | – | The resolution adds "role" to the Impact of the accepted CR-001 row without a note of who changed it. | open |
+
+Verdict: pass with remarks
