@@ -9,16 +9,12 @@
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | E1 | in-progress | #16 | – |
-| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, FR-20 | T-01 | done | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker); built the card layout of FR-05, which FR-20 replaces (CR-002); US-05 adds FR-20's optional details |
-| US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | done | #27 | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file, canon 0.2.0; folded in #26 (deferred findings of #17); merged in #31 |
-| US-05 | Accept and print the optional recipe card fields rawMaterialCode, approverName, deviations and supersededBy (E3) | FR-20 | US-03 | ready | #29 | CR-002 and FR-20 accepted (#33); formula-maker's US-14 depends on it; contract: RecipeCardInput, a non-breaking change; field shapes and placement are settled in its feature grilling |
+| E4 | Backend: bill of materials reports | FR-02, FR-06, FR-07, FR-08, FR-10 | E3 | ready | #37 | – |
+| US-04 | Create a bill of materials in CSV from a bill of materials input (E4) | FR-02, FR-06, FR-07, FR-08, FR-10 | US-03 | ready | #38 | contract: POST /v1/bills-of-materials |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E4 | Backend: bill of materials reports | FR-02, FR-06, FR-07, FR-08, FR-10 | E3 | planned | – | – |
-| US-04 | Create a bill of materials in CSV from a bill of materials input (E4) | FR-02, FR-06, FR-07, FR-08, FR-10 | US-03 | planned | – | contract: POST /v1/bills-of-materials |
 
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
@@ -29,6 +25,10 @@
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
+| E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | E1 | done | #16 | – |
+| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, FR-20 | T-01 | done | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker); built the card layout of FR-05, which FR-20 replaces (CR-002); US-05 adds FR-20's optional details |
+| US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | done | #27 | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file, canon 0.2.0; folded in #26 (deferred findings of #17); merged in #31 |
+| US-05 | Accept and print the optional recipe card fields rawMaterialCode, approverName, deviations and supersededBy (E3) | FR-20 | US-03 | done | #29 | CR-002 and FR-20 accepted (#33); formula-maker's US-14 depends on it; contract: RecipeCardInput, canon 0.3.0, a non-breaking change; template recipe-card v2; merged in #36 |
 | E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | – | done | #8 | derived for FR-05, which FR-20 replaces (CR-002) |
 | T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | – | done | #9 | af-derive-model; merged in #15; derived for FR-05, which FR-20 replaces (CR-002) |
 | E2 | Backend: authentication, roles and report access | – | E1 | dropped | – | merged into US-02 of E3: US-01 has no operation of its own (product owner 2026-12-09) |
