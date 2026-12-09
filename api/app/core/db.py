@@ -21,7 +21,7 @@ DRIVER = "postgresql+pg8000"
 # `data-model.user-table` of .factory/factory.yaml, core ADR-0068). `app.core.audit` reads them;
 # tests/test_audit.py fails when they differ from docs/generated/data-model/model.json.
 AUDIT_PREFIX = "audit"
-USER_TABLE = "app_user"
+USER_TABLE = "consumer"
 
 
 class Base(DeclarativeBase):

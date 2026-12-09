@@ -14,7 +14,7 @@ description: "Tasks of T-01: data model and contract 0.x"
 ## Phase 2: User Story 2 – the data model (P2)
 
 - [x] T003 [US2] Add the Count domain and the data-model block (docs/data-model-domains.csv, docs/data-model-abbreviations.csv, .factory/factory.yaml)
-- [x] T004 [US2] Write docs/data-model.md (app_user, report, report_file, three validation rules)
+- [x] T004 [US2] Write docs/data-model.md (consumer, report, report_file, three validation rules)
 - [x] T005 [US2] Generate docs/generated/schema.sql, docs/generated/data-model/ and the diagrams; run the three --check and look at both diagrams
 
 ## Phase 3: User Story 3 – the vectors (P3)
@@ -30,8 +30,12 @@ description: "Tasks of T-01: data model and contract 0.x"
 
 ## Phase 5: Backend vector runner
 
-- [x] T011 [US3] Add `IngredientShares` (api/app/recipe_cards/schemas.py) and `BomTotals` (api/app/bills_of_materials/schemas.py) and register both vectors in api/app/invariants.py; run the backend checks
+- [x] T011 [US3] Add `IngredientShares` (api/app/recipe_cards/schemas.py) and `BomTotal` (api/app/bills_of_materials/schemas.py, canon field names) and register both vectors in api/app/invariants.py; run the backend checks
+
+## Phase 6: Review round 1 fixes and coverage
+
+- [x] T012 [US1] Check SC-002 and AC US1/2: every FR that is not deprecated is named by an operation's `x-fr`, a column's Origin or a roadmap item. Result (2026-12-09): FR-01..FR-10, FR-12, FR-13, FR-16, FR-18 and FR-19 are in `x-fr` and the roadmap; FR-11, FR-14 and FR-15 (replaced or withdrawn by CR-001) and FR-17 (Could, E6) only in the roadmap; every operation names its role and its `x-planned` item.
 
 ## Dependencies
 
-T001 → T002 → T004; T003 → T005; T006, T007 → T009; T008 → T009 → T010; T006, T007 → T011.
+T001 → T002 → T004; T003 → T005; T006, T007 → T009; T008 → T009 → T010; T006, T007 → T011; T010, T011 → T012.

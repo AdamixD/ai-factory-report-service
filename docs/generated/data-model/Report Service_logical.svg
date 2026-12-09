@@ -1,31 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="496" height="464" viewBox="0 0 496 464" font-family="Calibri, Carlito, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="464" height="464" viewBox="0 0 464 464" font-family="Calibri, Carlito, sans-serif">
 <title>Report Service - logical (report_service)</title>
-<rect x="0" y="0" width="496" height="464" fill="#fff"/>
+<rect x="0" y="0" width="464" height="464" fill="#fff"/>
 <g fill="none" stroke="#000" stroke-width="1">
-<path d="M 184 112 L 184 216 L 264 216" stroke-dasharray="15,3"/>
-<path d="M 189 120 L 179 120"/>
-<path d="M 264 221 L 253 216"/>
-<path d="M 264 211 L 253 216"/>
-<circle cx="248" cy="216" r="3" fill="#fff"/>
+<path d="M 176 112 L 176 216 L 256 216" stroke-dasharray="15,3"/>
+<path d="M 181 120 L 171 120"/>
+<path d="M 256 221 L 245 216"/>
+<path d="M 256 211 L 245 216"/>
+<circle cx="240" cy="216" r="3" fill="#fff"/>
 </g>
-<text x="34" y="50" font-size="16.08" font-weight="bold">App User</text>
-<rect x="32" y="56" width="168" height="56" fill="#fff" stroke="#000"/>
-<text x="40" y="74" font-size="13.4">App User Key</text>
-<path d="M 32 83 L 200 83" stroke="#000"/>
-<text x="40" y="101" font-size="13.4">Subject Identifier (AK1.1)</text>
-<text x="266" y="194" font-size="16.08" font-weight="bold">Report</text>
-<rect x="264" y="200" width="200" height="232" fill="#fff" stroke="#000"/>
-<text x="272" y="218" font-size="13.4">Report Key</text>
-<path d="M 264 227 L 464 227" stroke="#000"/>
-<text x="272" y="245" font-size="13.4">Report UID (AK1.1)</text>
-<text x="272" y="262" font-size="13.4" fill="#0048be">Consumer App User Key (FK)</text>
-<text x="272" y="279" font-size="13.4">Report Type Code</text>
-<text x="272" y="296" font-size="13.4">Format Code</text>
-<text x="272" y="313" font-size="13.4">Template Version Number</text>
-<text x="272" y="330" font-size="13.4">Report Status Code</text>
-<text x="272" y="347" font-size="13.4">Generation Timestamp</text>
-<text x="272" y="364" font-size="13.4">Expiry Timestamp</text>
-<text x="272" y="381" font-size="13.4">Page Count</text>
-<text x="272" y="398" font-size="13.4">File Name</text>
-<text x="272" y="415" font-size="13.4">File Size Count</text>
+<text x="34" y="50" font-size="16.08" font-weight="bold">Consumer</text>
+<rect x="32" y="56" width="160" height="56" fill="#fff" stroke="#000"/>
+<text x="40" y="74" font-size="13.4">Consumer Key</text>
+<path d="M 32 83 L 192 83" stroke="#000"/>
+<text x="40" y="101" font-size="13.4">Client Identifier (AK1.1)</text>
+<text x="258" y="194" font-size="16.08" font-weight="bold">Report</text>
+<rect x="256" y="200" width="176" height="232" fill="#fff" stroke="#000"/>
+<text x="264" y="218" font-size="13.4">Report Key</text>
+<path d="M 256 227 L 432 227" stroke="#000"/>
+<text x="264" y="245" font-size="13.4">Report UID (AK1.1)</text>
+<text x="264" y="262" font-size="13.4" fill="#0048be">Consumer Key (FK)</text>
+<text x="264" y="279" font-size="13.4">Report Type Code</text>
+<text x="264" y="296" font-size="13.4">Format Code</text>
+<text x="264" y="313" font-size="13.4">Template Version Number</text>
+<text x="264" y="330" font-size="13.4">Report Status Code</text>
+<text x="264" y="347" font-size="13.4">Generation Timestamp</text>
+<text x="264" y="364" font-size="13.4">Expiry Timestamp</text>
+<text x="264" y="381" font-size="13.4">Page Count</text>
+<text x="264" y="398" font-size="13.4">File Name</text>
+<text x="264" y="415" font-size="13.4">File Size Count</text>
 </svg>

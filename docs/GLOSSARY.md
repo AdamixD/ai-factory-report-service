@@ -18,3 +18,4 @@
 | report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | template (SRC-01@v1), typ raportu (grilling 2026-12-09) |
 | client ID | The identifier of a consumer's application in the identity provider; the service records it as the owner of each report. | – |
 | role | A permission in a consumer's token that names what it may do, such as creating recipe cards (RecipeCard.Writer) or reading reports (Report.Reader). | – |
+| report file | The rendered PDF or CSV file of a report, kept until the report expires. | – |

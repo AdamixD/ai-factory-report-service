@@ -1,11 +1,84 @@
 {
   "invariant": "bom-total-equals-lines",
   "description": "The total value of a bill of materials, as received, equals the sum of its line values.",
-  "rules": ["BR-11", "FR-10"],
+  "rules": [
+    "BR-11",
+    "FR-10"
+  ],
   "cases": [
-    { "name": "reference bill of materials", "input": { "lineValues": ["3.10", "0.91", "0.47", "0.36", "0.12"], "totalValue": "4.96" }, "valid": true },
-    { "name": "one line", "input": { "lineValues": ["12.5"], "totalValue": "12.50" }, "valid": true },
-    { "name": "total one cent short", "input": { "lineValues": ["3.10", "0.91", "0.47", "0.36", "0.12"], "totalValue": "4.95" }, "valid": false, "errorCode": "total-not-sum-of-lines" },
-    { "name": "total one cent over", "input": { "lineValues": ["12.50"], "totalValue": "12.51" }, "valid": false, "errorCode": "total-not-sum-of-lines" }
+    {
+      "name": "reference bill of materials",
+      "input": {
+        "lines": [
+          {
+            "lineValue": "3.10"
+          },
+          {
+            "lineValue": "0.91"
+          },
+          {
+            "lineValue": "0.47"
+          },
+          {
+            "lineValue": "0.36"
+          },
+          {
+            "lineValue": "0.12"
+          }
+        ],
+        "totalValue": "4.96"
+      },
+      "valid": true
+    },
+    {
+      "name": "one line",
+      "input": {
+        "lines": [
+          {
+            "lineValue": "12.5"
+          }
+        ],
+        "totalValue": "12.50"
+      },
+      "valid": true
+    },
+    {
+      "name": "total one cent short",
+      "input": {
+        "lines": [
+          {
+            "lineValue": "3.10"
+          },
+          {
+            "lineValue": "0.91"
+          },
+          {
+            "lineValue": "0.47"
+          },
+          {
+            "lineValue": "0.36"
+          },
+          {
+            "lineValue": "0.12"
+          }
+        ],
+        "totalValue": "4.95"
+      },
+      "valid": false,
+      "errorCode": "total-not-sum-of-lines"
+    },
+    {
+      "name": "total one cent over",
+      "input": {
+        "lines": [
+          {
+            "lineValue": "12.50"
+          }
+        ],
+        "totalValue": "12.51"
+      },
+      "valid": false,
+      "errorCode": "total-not-sum-of-lines"
+    }
   ]
 }

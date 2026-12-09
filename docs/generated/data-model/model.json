@@ -4,7 +4,7 @@
     "name": "Report Service",
     "schema": "report_service",
     "audit_prefix": "audit",
-    "user_table": "app_user",
+    "user_table": "consumer",
     "subject_areas": [
       "Consumers",
       "Reports"
@@ -385,8 +385,8 @@
   ],
   "tables": [
     {
-      "physical": "app_user",
-      "name": "App User",
+      "physical": "consumer",
+      "name": "Consumer",
       "kind": "master",
       "definition": "A product that requests reports from the service through its API.",
       "concept": "consumer",
@@ -399,8 +399,8 @@
       "discriminator": null,
       "columns": [
         {
-          "physical": "app_user_key",
-          "name": "App User Key",
+          "physical": "consumer_key",
+          "name": "Consumer Key",
           "position": 1,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -417,8 +417,8 @@
           "generated": "identity"
         },
         {
-          "physical": "subject_id",
-          "name": "Subject Identifier",
+          "physical": "client_id",
+          "name": "Client Identifier",
           "position": 2,
           "domain": "Identifier",
           "nullable": false,
@@ -460,8 +460,8 @@
           "generated": "now"
         },
         {
-          "physical": "audit_create_by_app_user_key",
-          "name": "Audit Create By App User Key",
+          "physical": "audit_create_by_consumer_key",
+          "name": "Audit Create By Consumer Key",
           "position": 4,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -500,8 +500,8 @@
           "generated": "now"
         },
         {
-          "physical": "audit_update_by_app_user_key",
-          "name": "Audit Update By App User Key",
+          "physical": "audit_update_by_consumer_key",
+          "name": "Audit Update By Consumer Key",
           "position": 6,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -579,8 +579,8 @@
           "generated": "uuid"
         },
         {
-          "physical": "consumer_app_user_key",
-          "name": "Consumer App User Key",
+          "physical": "consumer_key",
+          "name": "Consumer Key",
           "position": 3,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -615,8 +615,8 @@
           "rule": "Report Type",
           "constraints": [],
           "data_class": "–",
-          "definition": "Kind of report, which fixes its template and its format.",
-          "origin": "FR-01; FR-02; GLOSSARY report type",
+          "definition": "Kind of report, which fixes its template, its format, the role that creates it and the consistency check of its input.",
+          "origin": "FR-01; FR-02; FR-19; BR-03; GLOSSARY report type",
           "audit": false,
           "generated": null
         },
@@ -631,7 +631,9 @@
           "fk": [],
           "if": [],
           "rule": "Report Format",
-          "constraints": [],
+          "constraints": [
+            "rule: pdf for recipe_card and csv for bill_of_materials (BR-07)"
+          ],
           "data_class": "–",
           "definition": "Format of the report's file, the one format of its report type.",
           "origin": "FR-01; FR-02; BR-07",
@@ -650,7 +652,7 @@
           "if": [],
           "rule": null,
           "constraints": [
-            "pattern ^[1-9][0-9]{0,5}$"
+            "pattern ^[1-9][0-9]*$"
           ],
           "data_class": "–",
           "definition": "Number of the template version the report was rendered with, printed in its footer; versions start at 1.",
@@ -671,8 +673,8 @@
           "rule": "Report Status",
           "constraints": [],
           "data_class": "–",
-          "definition": "Stage of the report in its lifecycle: available until it expires.",
-          "origin": "FR-13; GLOSSARY report",
+          "definition": "Stage of the report in its lifecycle: available until it expires; a report exists only once generated, so there is no pending or failed state.",
+          "origin": "FR-13; BR-06; GLOSSARY report",
           "audit": false,
           "generated": null
         },
@@ -727,7 +729,8 @@
           "if": [],
           "rule": null,
           "constraints": [
-            ">= 1"
+            ">= 1",
+            "rule: null exactly when format_code is csv (BR-07)"
           ],
           "data_class": "–",
           "definition": "Number of pages of a PDF report; null for a CSV report, which has no pages.",
@@ -770,8 +773,8 @@
             "range 1..10485760"
           ],
           "data_class": "–",
-          "definition": "Size of the report's file in bytes, at most 10 MB.",
-          "origin": "FR-04; T-01 decision 3",
+          "definition": "Size of the report file in bytes, at most 10 MB, checked before the file is stored.",
+          "origin": "BR-13; GLOSSARY report file",
           "audit": false,
           "generated": null
         },
@@ -794,8 +797,8 @@
           "generated": "now"
         },
         {
-          "physical": "audit_create_by_app_user_key",
-          "name": "Audit Create By App User Key",
+          "physical": "audit_create_by_consumer_key",
+          "name": "Audit Create By Consumer Key",
           "position": 14,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -834,8 +837,8 @@
           "generated": "now"
         },
         {
-          "physical": "audit_update_by_app_user_key",
-          "name": "Audit Update By App User Key",
+          "physical": "audit_update_by_consumer_key",
+          "name": "Audit Update By Consumer Key",
           "position": 16,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -861,8 +864,8 @@
       "physical": "report_file",
       "name": "Report File",
       "kind": "technical",
-      "definition": "The rendered file of a report, kept in the database until the report expires and then deleted.",
-      "concept": "report",
+      "definition": "The rendered PDF or CSV file of a report, kept until the report expires.",
+      "concept": "report file",
       "system_of_record": "report-service",
       "subject_areas": [
         "Reports"
@@ -908,8 +911,8 @@
             "rule: deleted when the report expires (BR-08)"
           ],
           "data_class": "confidential",
-          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets.",
-          "origin": "FR-03; BR-08; SRC-02@v1 §3.3",
+          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps.",
+          "origin": "FR-03; BR-08; BR-09; BR-13; SRC-02@v1 §3.3",
           "audit": false,
           "generated": null
         },
@@ -932,8 +935,8 @@
           "generated": "now"
         },
         {
-          "physical": "audit_create_by_app_user_key",
-          "name": "Audit Create By App User Key",
+          "physical": "audit_create_by_consumer_key",
+          "name": "Audit Create By Consumer Key",
           "position": 4,
           "domain": "Surrogate Key",
           "nullable": false,
@@ -960,8 +963,8 @@
     {
       "id": 1,
       "name": "R/1",
-      "physical": "fk_app_user_report_consumer",
-      "parent": "app_user",
+      "physical": "fk_consumer_report",
+      "parent": "consumer",
       "child": "report",
       "type": "Non-Identifying",
       "cardinality": {
@@ -971,16 +974,16 @@
       },
       "null_option": "Nulls Not Allowed",
       "on_delete": "restrict",
-      "role": "consumer",
+      "role": null,
       "phrases": {
         "parent_to_child": "requests",
         "child_to_parent": "is requested by"
       },
-      "definition": "App User requests Report.",
+      "definition": "Consumer requests Report.",
       "columns": [
         {
-          "parent": "app_user_key",
-          "child": "consumer_app_user_key"
+          "parent": "consumer_key",
+          "child": "consumer_key"
         }
       ],
       "audit": false
@@ -1016,9 +1019,9 @@
     {
       "id": 3,
       "name": "R/3",
-      "physical": "fk_app_user_app_user_audit_create_by",
-      "parent": "app_user",
-      "child": "app_user",
+      "physical": "fk_consumer_consumer_audit_create_by",
+      "parent": "consumer",
+      "child": "consumer",
       "type": "Non-Identifying",
       "cardinality": {
         "parents_per_child": "1",
@@ -1032,11 +1035,11 @@
         "parent_to_child": "creates",
         "child_to_parent": "is created by"
       },
-      "definition": "App User creates App User.",
+      "definition": "Consumer creates Consumer.",
       "columns": [
         {
-          "parent": "app_user_key",
-          "child": "audit_create_by_app_user_key"
+          "parent": "consumer_key",
+          "child": "audit_create_by_consumer_key"
         }
       ],
       "audit": true
@@ -1044,9 +1047,9 @@
     {
       "id": 4,
       "name": "R/4",
-      "physical": "fk_app_user_app_user_audit_update_by",
-      "parent": "app_user",
-      "child": "app_user",
+      "physical": "fk_consumer_consumer_audit_update_by",
+      "parent": "consumer",
+      "child": "consumer",
       "type": "Non-Identifying",
       "cardinality": {
         "parents_per_child": "1",
@@ -1060,11 +1063,11 @@
         "parent_to_child": "last updates",
         "child_to_parent": "is last updated by"
       },
-      "definition": "App User last updates App User.",
+      "definition": "Consumer last updates Consumer.",
       "columns": [
         {
-          "parent": "app_user_key",
-          "child": "audit_update_by_app_user_key"
+          "parent": "consumer_key",
+          "child": "audit_update_by_consumer_key"
         }
       ],
       "audit": true
@@ -1072,8 +1075,8 @@
     {
       "id": 5,
       "name": "R/5",
-      "physical": "fk_app_user_report_audit_create_by",
-      "parent": "app_user",
+      "physical": "fk_consumer_report_audit_create_by",
+      "parent": "consumer",
       "child": "report",
       "type": "Non-Identifying",
       "cardinality": {
@@ -1088,11 +1091,11 @@
         "parent_to_child": "creates",
         "child_to_parent": "is created by"
       },
-      "definition": "App User creates Report.",
+      "definition": "Consumer creates Report.",
       "columns": [
         {
-          "parent": "app_user_key",
-          "child": "audit_create_by_app_user_key"
+          "parent": "consumer_key",
+          "child": "audit_create_by_consumer_key"
         }
       ],
       "audit": true
@@ -1100,8 +1103,8 @@
     {
       "id": 6,
       "name": "R/6",
-      "physical": "fk_app_user_report_audit_update_by",
-      "parent": "app_user",
+      "physical": "fk_consumer_report_audit_update_by",
+      "parent": "consumer",
       "child": "report",
       "type": "Non-Identifying",
       "cardinality": {
@@ -1116,11 +1119,11 @@
         "parent_to_child": "last updates",
         "child_to_parent": "is last updated by"
       },
-      "definition": "App User last updates Report.",
+      "definition": "Consumer last updates Report.",
       "columns": [
         {
-          "parent": "app_user_key",
-          "child": "audit_update_by_app_user_key"
+          "parent": "consumer_key",
+          "child": "audit_update_by_consumer_key"
         }
       ],
       "audit": true
@@ -1128,8 +1131,8 @@
     {
       "id": 7,
       "name": "R/7",
-      "physical": "fk_app_user_report_file_audit_create_by",
-      "parent": "app_user",
+      "physical": "fk_consumer_report_file_audit_create_by",
+      "parent": "consumer",
       "child": "report_file",
       "type": "Non-Identifying",
       "cardinality": {
@@ -1144,11 +1147,11 @@
         "parent_to_child": "creates",
         "child_to_parent": "is created by"
       },
-      "definition": "App User creates Report File.",
+      "definition": "Consumer creates Report File.",
       "columns": [
         {
-          "parent": "app_user_key",
-          "child": "audit_create_by_app_user_key"
+          "parent": "consumer_key",
+          "child": "audit_create_by_consumer_key"
         }
       ],
       "audit": true
@@ -1156,42 +1159,42 @@
   ],
   "indexes": [
     {
-      "table": "app_user",
-      "name": "XPKApp User",
-      "physical": "pk_app_user",
+      "table": "consumer",
+      "name": "XPKConsumer",
+      "physical": "pk_consumer",
       "type": "PK",
       "columns": [
-        "app_user_key"
+        "consumer_key"
       ],
       "relationship": null
     },
     {
-      "table": "app_user",
-      "name": "XAK1App User",
-      "physical": "ak1_app_user",
+      "table": "consumer",
+      "name": "XAK1Consumer",
+      "physical": "ak1_consumer",
       "type": "AK1",
       "columns": [
-        "subject_id"
+        "client_id"
       ],
       "relationship": null
     },
     {
-      "table": "app_user",
-      "name": "XIF1App User",
-      "physical": "if1_app_user",
+      "table": "consumer",
+      "name": "XIF1Consumer",
+      "physical": "if1_consumer",
       "type": "IF1",
       "columns": [
-        "audit_create_by_app_user_key"
+        "audit_create_by_consumer_key"
       ],
       "relationship": 3
     },
     {
-      "table": "app_user",
-      "name": "XIF2App User",
-      "physical": "if2_app_user",
+      "table": "consumer",
+      "name": "XIF2Consumer",
+      "physical": "if2_consumer",
       "type": "IF2",
       "columns": [
-        "audit_update_by_app_user_key"
+        "audit_update_by_consumer_key"
       ],
       "relationship": 4
     },
@@ -1221,7 +1224,7 @@
       "physical": "if1_report",
       "type": "IF1",
       "columns": [
-        "consumer_app_user_key"
+        "consumer_key"
       ],
       "relationship": 1
     },
@@ -1231,7 +1234,7 @@
       "physical": "if2_report",
       "type": "IF2",
       "columns": [
-        "audit_create_by_app_user_key"
+        "audit_create_by_consumer_key"
       ],
       "relationship": 5
     },
@@ -1241,7 +1244,7 @@
       "physical": "if3_report",
       "type": "IF3",
       "columns": [
-        "audit_update_by_app_user_key"
+        "audit_update_by_consumer_key"
       ],
       "relationship": 6
     },
@@ -1271,7 +1274,7 @@
       "physical": "if2_report_file",
       "type": "IF2",
       "columns": [
-        "audit_create_by_app_user_key"
+        "audit_create_by_consumer_key"
       ],
       "relationship": 7
     }
@@ -1355,10 +1358,9 @@
     }
   ],
   "surrogate_key_columns": [
-    "app_user_key",
-    "audit_create_by_app_user_key",
-    "audit_update_by_app_user_key",
-    "consumer_app_user_key",
+    "audit_create_by_consumer_key",
+    "audit_update_by_consumer_key",
+    "consumer_key",
     "report_key"
   ]
 }

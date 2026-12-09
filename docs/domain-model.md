@@ -13,17 +13,19 @@ erDiagram
   REPORT_TYPE ||--|| TEMPLATE : "is laid out by"
   TEMPLATE ||--|{ TEMPLATE_VERSION : has
   TEMPLATE_VERSION ||--o{ REPORT : renders
+  REPORT ||--o| REPORT_FILE : "is stored as"
 ```
 
 ## Concepts
 
 | Concept | Definition | System of record | Stored by this product | Lifecycle |
 |---|---|---|---|---|
-| consumer | A product that requests reports from the service through its API. | identity provider (an application with client credentials, CR-001) | no, referenced by client ID | – |
+| consumer | A product that requests reports from the service through its API. | identity provider (an application with client credentials, CR-001) | yes, only its client ID, recorded on its first request | – |
 | report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | report-service (its repository) | no, referenced by report type code | – |
 | template | The layout of one report type in one or more formats, maintained by the service team. | report-service (its repository) | no, part of the released service | – |
 | template version | One numbered state of a template; a new version applies to reports created after it. | report-service (its repository) | no, referenced by template version number | [template version](#template-version) |
 | report | One generated document of one report type, created at a consumer's request and kept for a limited time. | report-service | yes | [report](#report) |
+| report file | The rendered PDF or CSV file of a report, kept until the report expires. | report-service | yes | – |
 
 ## Relationships
 
@@ -34,6 +36,7 @@ erDiagram
 | report type | is laid out by | template | lays out | 1 | 1 | grilling 2026-12-09 |
 | template | has | template version | is a version of | 1..n | 1 | grilling 2026-12-09 |
 | template version | renders | report | is rendered with | 0..n | 1 | SRC-05@v1; grilling 2026-12-09 |
+| report | is stored as | report file | stores | 0..1 | 1 | FR-03; BR-08 |
 
 Read a row as: each consumer requests 0..n reports; each report is requested by 1 consumer.
 
@@ -53,6 +56,7 @@ Read a row as: each consumer requests 0..n reports; each report is requested by 
 | BR-10 | The shares of all ingredients of a recipe card sum to exactly 100. | grilling 2026-12-09 |
 | BR-11 | The total of a bill of materials equals the sum of its line values. | SRC-06@v1; grilling 2026-12-09 |
 | BR-12 | The service computes no business value of a consumer's domain; it checks consistency and formats what it received. | grilling 2026-12-09 |
+| BR-13 | A report file is at most 10 MB; it is kept in the service's database until the platform brings object storage (roadmap E5). | grilling 2026-12-09 (T-01, #9) |
 
 ## Lifecycles
 

@@ -20,7 +20,7 @@ paths:
       operationId: createRecipeCard
       summary: Create a recipe card report in PDF
       tags: [Recipe cards]
-      x-fr: [FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19]
+      x-fr: [FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, NFR-03]
       x-planned: US-02
       security:
         - oauth2: [RecipeCard.Writer]
@@ -45,6 +45,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/InvalidInput"
         "429":
@@ -54,7 +56,7 @@ paths:
       operationId: createBillOfMaterials
       summary: Create a bill of materials report in CSV
       tags: [Bills of materials]
-      x-fr: [FR-02, FR-06, FR-07, FR-08, FR-10, FR-16, FR-18, FR-19]
+      x-fr: [FR-02, FR-06, FR-07, FR-08, FR-10, FR-16, FR-18, FR-19, NFR-03]
       x-planned: US-04
       security:
         - oauth2: [BillOfMaterials.Writer]
@@ -79,6 +81,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "422":
           $ref: "#/components/responses/InvalidInput"
         "429":
@@ -191,6 +195,12 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+    PayloadTooLarge:
+      description: The request body is larger than 1 MB (NFR-03); no report is created.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     InvalidInput:
       description: >-
         The input breaks the schema or a consistency check; errors[] names each field (FR-08),
@@ -214,7 +224,7 @@ components:
     Report:
       type: object
       description: A report (table report in docs/data-model.md).
-      required: [id, reportTypeCode, formatCode, templateVersionNum, reportStatusCode, generationTs, expiryTs, pageCnt, fileName, fileSizeCnt]
+      required: [id, reportTypeCode, formatCode, templateVersionNum, reportStatusCode, generationTs, expiryTs, pageCnt, fileName]
       additionalProperties: false
       properties:
         id:
@@ -230,7 +240,7 @@ components:
           enum: [pdf, csv]
         templateVersionNum:
           type: string
-          pattern: "^[1-9][0-9]{0,5}$"
+          pattern: "^[1-9][0-9]*$"
           description: Number of the template version the report was rendered with.
         reportStatusCode:
           type: string
@@ -250,11 +260,6 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-        fileSizeCnt:
-          type: integer
-          minimum: 1
-          maximum: 10485760
-          description: Size of the file in bytes.
     RecipeCardInput:
       type: object
       description: >-
@@ -299,7 +304,7 @@ components:
         value:
           type: string
           format: decimal
-          pattern: "^(?!0+(\\.0+)?$)[0-9]{1,6}(\\.[0-9]{1,3})?$"
+          pattern: "^(?!0+(\\.0+)?$)[0-9]+(\\.[0-9]{1,3})?$"
           description: Size of the batch, greater than 0, up to three decimals.
         unit:
           type: string
@@ -332,7 +337,7 @@ components:
         massGrams:
           type: string
           format: decimal
-          pattern: "^(?!0+(\\.0+)?$)[0-9]{1,9}(\\.[0-9]{1,2})?$"
+          pattern: "^(?!0+(\\.0+)?$)[0-9]+(\\.[0-9]{1,2})?$"
           description: Mass for the batch in grams, greater than 0, up to two decimals.
     Allergen:
       type: object
@@ -381,7 +386,6 @@ components:
         qty:
           type: integer
           minimum: 1
-          maximum: 1000000
         unitCost:
           $ref: "#/components/schemas/Money"
         lineValue:
@@ -389,7 +393,7 @@ components:
     Money:
       type: string
       format: decimal
-      pattern: "^[0-9]{1,12}(\\.[0-9]{1,2})?$"
+      pattern: "^[0-9]+(\\.[0-9]{1,2})?$"
       description: An amount in the bill's currency, 0 or more, up to two decimals.
     Problem:
       type: object

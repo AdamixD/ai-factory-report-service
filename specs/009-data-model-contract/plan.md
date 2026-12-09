@@ -20,7 +20,7 @@ US-02..US-04; write two invariant vectors; record CR-001 and its impact.
 **Project Type**: web-service contract and model
 **Performance Goals**: N/A
 **Constraints**: GR-DATA, GR-API-001, GR-AUTH-003, GR-AUTH-004
-**Scale/Scope**: 3 tables, 4 operations, 2 vectors
+**Scale/Scope**: 3 tables (consumer, report, report_file), 4 operations, 2 vectors
 
 ## Constitution Check
 
@@ -56,8 +56,9 @@ tests/vectors/recipe-card-shares-sum.json
 tests/vectors/bom-total-equals-lines.json
 .factory/factory.yaml                # data-model: block
 api/app/recipe_cards/schemas.py      # IngredientShares (BR-10)
-api/app/bills_of_materials/schemas.py  # BomTotals (BR-11)
+api/app/bills_of_materials/schemas.py  # BomTotal (BR-11)
 api/app/invariants.py                # registry entries of both vectors
+api/app/core/db.py                   # USER_TABLE = consumer (the model's user table)
 ```
 
 **Structure Decision**: documents, plus the two schema types of the vectors in `api/app/`; the rest of the backend comes with E2..E4.
@@ -66,7 +67,7 @@ api/app/invariants.py                # registry entries of both vectors
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| GR-DATA-018 (SHOULD): a binary in the database | the product owner chose PostgreSQL for files up to 10 MB until the platform is chosen (T-01 decision 3) | object storage needs a platform that is not chosen yet (E5) |
+| GR-DATA-018 (SHOULD): a binary in the database | the product owner chose PostgreSQL for files up to 10 MB until the platform is chosen (BR-13; recorded in `docs/data-model.md`) | object storage needs a platform that is not chosen yet (E5) |
 | GR-DATA-019 WARN: line crossings in the physical diagram | the generated audit relationships of three tables to `app_user` cross | pinning cannot remove crossings of three audit lines per table; the diagram stays readable |
 
 ## Stack fastapi (`api/`)
@@ -75,8 +76,9 @@ api/app/invariants.py                # registry entries of both vectors
   US-04) and the backend builds them in E2..E4.
 - **Domain slice**: only the schema types the two invariant vectors need, so the backend's
   vector runner (`api/tests/test_invariants.py`, CI `API test`) passes: `IngredientShares` in
-  `api/app/recipe_cards/schemas.py` (BR-10) and `BomTotals` in
-  `api/app/bills_of_materials/schemas.py` (BR-11), registered in `api/app/invariants.py`.
+  `api/app/recipe_cards/schemas.py` (BR-10) and `BomTotal` in
+  `api/app/bills_of_materials/schemas.py` (BR-11), registered in `api/app/invariants.py`;
+  `USER_TABLE` in `api/app/core/db.py` follows the model's user table `consumer`.
   US-02 and US-04 complete these slices.
 - **Data**: no migration yet; `scripts/schema_compare.py` passes a model ahead of the code before
   P5, and the first P4 story writes the baseline migration from `docs/generated/schema.sql`.

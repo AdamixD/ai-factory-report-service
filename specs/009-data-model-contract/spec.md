@@ -14,7 +14,7 @@
 
 - Q: API keys (FR-14, FR-15, SRC-02@v1 §3.1) break core guardrails GR-AUTH-003 and GR-AUTH-004. How do consumers authenticate? → A: Change request CR-001: OAuth2 client credentials of the identity provider, one application per consumer; a role per report type (RecipeCard.Writer, BillOfMaterials.Writer, Report.Reader); FR-18 replaces FR-14, FR-19 replaces FR-11, FR-15 is withdrawn; secret rotation and the 90-day lifetime move to the identity provider's configuration; request limits stay per client ID.
 - Q: Are consumer, report type and template tables? → A: No. A report stores its consumer (as the user table keyed by client ID), its report type code and its template version number; templates and their versions live in the released code.
-- Q: Where is a report's file stored? → A: In PostgreSQL behind a storage port, at most 10 MB per file; object storage returns with the choice of the platform at P5 (roadmap E5).
+- Q: Where is a report's file stored? → A: In PostgreSQL behind a storage port, at most 10 MB per file (BR-13); object storage returns with the choice of the platform at P5 (roadmap E5).
 - Q: What are the API resources? → A: One creation per report type, `POST /v1/recipe-cards` and `POST /v1/bills-of-materials` (201 with the report's metadata and `Location`); shared reads `GET /v1/reports/{reportId}` (metadata) and `GET /v1/reports/{reportId}/file` (download); identifiers are UUIDs.
 - Q: Which fields does a recipe card input have? → A: `code`, `name`, `version`, `productType` (leave_on, rinse_off), `approvedAt`, `batchSize` {`value`, `unit` kg}, `phases[]` {`phase`, `name`, `items[]` {`inci`, `tradeName`, `percent`, `massGrams`}}, `allergens[]` {`inci`, `percentInProduct`} at the card level, optional `allergenHeading`; no `documentType`, `locale` or `approvedBy` (a strict schema refuses them).
 - Q: Which decimal precision does the input take? → A: `percent` 0–100 with up to 3 decimals, `massGrams` > 0 with up to 2, `percentInProduct` 0–100 with up to 4, `batchSize.value` > 0 with up to 3, `qty` an integer of at least 1, `unitCost`, `lineValue` and `totalValue` 0 or more with up to 2; the report rounds half-up to FR-07's precision.
@@ -82,7 +82,7 @@ The backend runs the same cases for the two consistency checks the product owner
 
 ### Functional Requirements
 
-- **FR-001**: The data model MUST hold the consumer (user table keyed by client ID), the report with its metadata and its file until expiry, and no input data (BR-09).
+- **FR-001**: The data model MUST hold the consumer (the user table `consumer`, keyed by client ID), the report with its metadata, its report file until expiry (at most 10 MB, BR-13), and no input data (BR-09).
 - **FR-002**: The canon MUST describe the four operations above with roles, Problem Details errors (401, 403, 404, 410, 422, 429) and `x-planned` P4 items, for FR-01..FR-10, FR-12, FR-13, FR-16, FR-18 and FR-19.
 - **FR-003**: Every fixed-precision decimal of the canon MUST be a string with a pattern (GR-API-001).
 - **FR-004**: The vectors `recipe-card-shares-sum` (BR-10, FR-09) and `bom-total-equals-lines` (BR-11, FR-10) MUST exist and be named by the canon's `x-invariants`.
@@ -92,9 +92,9 @@ This feature changes these files of `contracts/`: `contracts/openapi.yaml`.
 
 ### Key Entities
 
-- **app_user**: a consumer, keyed by the client ID of its application in the identity provider.
+- **consumer**: a consumer, keyed by the client ID of its application in the identity provider.
 - **report**: one generated report, its metadata and lifecycle status.
-- **report_file**: the rendered file of a report until it expires.
+- **report_file**: the report file, the rendered file of a report until it expires.
 
 ## Success Criteria *(mandatory)*
 
