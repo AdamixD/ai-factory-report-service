@@ -80,6 +80,57 @@
             ],
             "ver": "2.0"
           }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "formula-maker",
+          "claims": {
+            "sub": "pairwise-formula-maker",
+            "oid": "00000000-0000-0000-0000-000000000017",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "formula-maker",
+            "roles": [
+              "RecipeCard.Writer",
+              "Report.Reader"
+            ],
+            "ver": "2.0"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "blade-maker",
+          "claims": {
+            "sub": "pairwise-blade-maker",
+            "oid": "00000000-0000-0000-0000-000000000018",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "blade-maker",
+            "roles": [
+              "BillOfMaterials.Writer",
+              "Report.Reader"
+            ],
+            "ver": "2.0"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "no-roles",
+          "claims": {
+            "sub": "pairwise-no-roles",
+            "oid": "00000000-0000-0000-0000-000000000019",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "no-roles",
+            "roles": [],
+            "ver": "2.0"
+          }
         }
       ]
     },
@@ -146,6 +197,48 @@
             "roles": [
               "Example.Reader"
             ]
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "formula-maker",
+          "claims": {
+            "sub": "formula-maker",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "formula-maker",
+            "roles": [
+              "RecipeCard.Writer",
+              "Report.Reader"
+            ]
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "blade-maker",
+          "claims": {
+            "sub": "blade-maker",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "blade-maker",
+            "roles": [
+              "BillOfMaterials.Writer",
+              "Report.Reader"
+            ]
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "no-roles",
+          "claims": {
+            "sub": "no-roles",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "no-roles",
+            "roles": []
           }
         }
       ]

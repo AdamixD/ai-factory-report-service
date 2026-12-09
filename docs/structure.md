@@ -75,8 +75,17 @@ api/
 │   │                        upstream (managed: the client factory), adapters (fail-fast source records), migrations,
 │   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
 │   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
-│   │                        readiness (managed: /ready, the database and the migration state)
+│   │                        readiness (managed: /ready, the database and the migration state),
+│   │                        rate_limit (the product's: 20 requests per second per consumer, NFR-02)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
+│   ├── limits.py            limits of the requirements: the request body (NFR-03), the report file (BR-13)
+│   ├── rendering/           pdf.py (WeasyPrint adapter: template lookup by version, no URL fetching),
+│   │                        formats.py (Polish numbers, dates, Europe/Warsaw)
+│   ├── templates/<report type>/v<n>/   versioned HTML/CSS templates (recipe_card/v1: card.html,
+│   │                        card.css, the layout of SRC-05@v1); a released version is never edited
+│   ├── reports/             models (consumer, report, report_file), repository, schemas (Report):
+│   │                        the tables every report type shares
+│   ├── recipe_cards/        POST /v1/recipe-cards: router, service, schemas (RecipeCardInput)
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the

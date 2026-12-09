@@ -11,3 +11,11 @@ reason = "Mozilla's CA bundle, required by requests of the OTLP exporter and use
 evidence = "https://github.com/certifi/python-certifi/blob/2026.11.20/LICENSE"
 accepted-by = "ai-factory-core maintainer (stack template)"
 accepted-on = 2026-12-06
+
+[[exception]]
+package = "pyphen==0.19.0"
+licence = "MPL-1.1"
+reason = "Hyphenation dictionaries WeasyPrint imports unconditionally (ADR-0001, US-02 #17); used unmodified, and MPL-1.1 is file-level copyleft"
+evidence = "https://github.com/Kozea/Pyphen/blob/0.19.0/LICENSE"
+accepted-by = "pending: the maintainer (US-02 #17)"
+accepted-on = 2026-12-09
