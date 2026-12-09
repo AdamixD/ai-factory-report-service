@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # The request body limit in bytes (core T-30): the application answers an oversize body with a
     # 413 problem; a server or proxy in front may only have a higher limit.
     max_body_size: int = 10 * 1024 * 1024
+    # Requests per second per consumer, counted by the token's subject (NFR-02, app/core/rate_limit.py).
+    rate_limit_per_second: int = 20
 
     db_host: str = "localhost"
     db_port: int = 5432

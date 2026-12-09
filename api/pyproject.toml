@@ -20,6 +20,9 @@ dependencies = [
     # OTEL_EXPORTER_OTLP_ENDPOINT turn the exporters on (sections/tech.md).
     "opentelemetry-sdk==1.46.1",
     "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "weasyprint==70.0",  # BSD-3-Clause; renders recipe cards to PDF (ADR-0001, proposed)
+    "tzdata==2026.6",  # Apache-2.0; Europe/Warsaw of the printed generation time without system zoneinfo
+    "jinja2==3.1.6",  # BSD-3-Clause; versioned HTML templates of the reports (ADR-0001)
 ]
 
 [dependency-groups]
@@ -34,6 +37,7 @@ dev = [
     "squawk-cli==2.74.0",
     "jsonschema==4.26.0",
     "pip-audit==2.10.1",
+    "pypdf==7.3.1",  # BSD-3-Clause; reads the text of rendered PDFs in tests (SC-003)
 ]
 
 [tool.uv]
@@ -98,7 +102,7 @@ files = ["app", "scripts", "migrations", "tests"]
 exclude = ["^tests/rules/fixtures/"]
 
 [[tool.mypy.overrides]]
-module = ["schemathesis.*", "yaml.*", "jsonschema.*", "pg8000.*"]
+module = ["schemathesis.*", "yaml.*", "jsonschema.*", "pg8000.*", "weasyprint.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

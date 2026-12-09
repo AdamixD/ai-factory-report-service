@@ -13,3 +13,7 @@
 # apt pulls in with them are not listed here.
 # macOS development: install the libraries with Homebrew and export
 # DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib in the shell (docs/tech.md).
+libpango-1.0-0  # LGPL-2.1-or-later – text layout of the PDF reports (WeasyPrint, ADR-0001)
+libpangoft2-1.0-0  # LGPL-2.1-or-later – font loading through FreeType and Fontconfig (WeasyPrint, ADR-0001)
+libharfbuzz-subset0  # MIT – font subsetting of the embedded fonts (WeasyPrint, ADR-0001)
+fonts-dejavu-core  # Bitstream-Vera AND LicenseRef-DejaVu-public-domain – DejaVu Sans of the recipe card (ADR-0001)

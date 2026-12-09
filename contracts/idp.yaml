@@ -1,0 +1,20 @@
+# What report-service needs from its identity provider (core US-27, schema .factory/schemas/idp.schema.json).
+# The identity team applies it by hand. Each consumer product is one application of the provider
+# with client credentials (CR-001); its roles come from the token's roles claim (FR-18, FR-19).
+# The production provider is chosen with the platform (E5); development and CI use the local
+# issuer of api/compose.yaml (profile local-entra, personas in api/idp/local.json).
+schema: 1
+application:
+  name: report-service
+  description: Renders recipe cards (PDF) and bills of materials (CSV) for the consumer products.
+  audience: api://report-service
+roles:
+  - name: RecipeCard.Writer
+    description: Create recipe card reports (POST /v1/recipe-cards); assigned to the application formula-maker.
+    members: [applications]
+  - name: BillOfMaterials.Writer
+    description: Create bill of materials reports (POST /v1/bills-of-materials); assigned to the application blade-maker.
+    members: [applications]
+  - name: Report.Reader
+    description: Read the consumer's own reports and download their files; assigned to the applications formula-maker and blade-maker.
+    members: [applications]

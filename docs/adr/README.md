@@ -10,3 +10,4 @@ skill writes them.
 
 | ADR | Title | Status |
 |---|---|---|
+| [ADR-0001](ADR-0001-render-pdf-reports-with-weasyprint-and-versioned-html-templates.md) | Render PDF reports with WeasyPrint and versioned HTML templates | accepted |

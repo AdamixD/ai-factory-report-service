@@ -12,6 +12,7 @@ from fastapi.routing import APIRoute
 
 from app.core import auth, problems, readiness
 from app.core.logging import configure_logging, trace_id_from, trace_id_var
+from app.core.rate_limit import RateLimiter
 from app.core.settings import get_settings
 from app.routes import v1
 
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
         generate_unique_id_function=operation_id,
     )
     problems.install(app)
+    app.state.rate_limiter = RateLimiter(settings.rate_limit_per_second)  # per instance (NFR-02)
     auth.configure(app)  # refuses a missing or forbidden OIDC configuration (GR-AUTH-005)
 
     @app.middleware("http")
