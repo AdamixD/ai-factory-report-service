@@ -33,8 +33,8 @@ description: "Tasks of US-02: create a recipe card in PDF, with authentication, 
 ## Phase 5: Polish
 
 - [x] T013 docs/tech.md (PDF engine, request limit) and docs/structure.md (templates directory)
-- [ ] T014 Run the checks of plan.md and the image smoke
-  Blocked by contract gate 3 (ST202 on the shares invariant): fixed in core, AdamixD/ai-factory-core#403 (v0.3.4), no product workaround (product owner, 2026-12-09); every other check passes.
+- [x] T014 Run the checks of plan.md and the image smoke
+  Contract gate 3 passes since the core v0.3.4 sync (AdamixD/ai-factory-core#403); it had failed with ST202 on the shares invariant before.
 
 ## Dependencies
 
