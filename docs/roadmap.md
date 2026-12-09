@@ -22,5 +22,5 @@
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E5 | P5 delivery: target platform, availability and operations | – | E4 | needs-clarification | – | target platform not chosen yet (docs/product.md, Constraints); report files move from PostgreSQL to object storage with it (T-01); decide-at: P5 |
+| E5 | P5 delivery: target platform, availability and operations | – | E4 | needs-clarification | – | target platform not chosen yet (docs/product.md, Constraints); decide-at: P5 |
 | E6 | Bill of materials in XLSX | FR-17 | E4 | deferred | – | Could; returns when a consumer asks for it (SRC-02@v1 §7.1) |
