@@ -7,14 +7,16 @@
 #    --hotfix (ADR-0065): head hotfix/<N>-<slug>, base main, title fix: #<N> ..., a merged
 #    pull request into develop for issue N, and no develop commit that main lacks in the head
 # 2. refuse unless the tip of the base branch has green CI (an init commit with only dispatched
-#    runs counts them, #320)
+#    runs counts them, #320); a red develop takes a sync pull request that develop's
+#    scripts/ci/sync_exemption.py finds exempt, when step 4 finds Core sync (#393, ADR-0077)
 # 3. round: update the branch with the base tip if it is behind, wait for the checks
 #    of that exact head, re-read base and head; repeat if either moved.
 #    Into develop (and --hotfix) the update is local (scripts/update-pr-branch.sh), because
 #    GitHub's server-side update ignores merge=union (ADR-0003). --release never updates develop
 #    (#290, ADR-0066): main may be ahead only by commits that add nothing develop lacks.
 # 4. into develop: when the base has .github/workflows/core-sync.yml, refuse unless every
-#    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064)
+#    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064); onto a
+#    red develop (step 2) refuse without that workflow, and unless the merged head is still exempt
 # 5. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
@@ -32,7 +34,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -150,6 +152,41 @@ core_sync_source() {
   else
     echo ok
   fi
+}
+
+# The sync exemption of a red base (#393, ADR-0077): a file core manages can turn a product's develop
+# red (v0.3.0's image smoke, #382), and the fix reaches the product only through the sync pull
+# request, so refusing that pull request would lock develop. Into develop, a head branch
+# sync/<issue>-core-vX.Y.Z whose diff the helper scripts/ci/sync_exemption.py, as it is on the base,
+# finds exempt (only files sync owns, the lock at the branch's tag) may merge onto a red base; its head
+# must still be green, and step 4 then requires Core sync from the base's core-sync.yml, which proves
+# those files are core's at that tag. Prints "exempt <reason>" or "not <reason>".
+# Tested by scripts/tests/test_merge_pr_sync_red_base.sh.
+SYNC_BRANCH_RE='^sync/[1-9][0-9]*-core-v[0-9]+\.[0-9]+\.[0-9]+$'  # process_rules.py SYNC_BRANCH
+SYNC_HELPER="scripts/ci/sync_exemption.py"
+sync_exemption_of() { # sync_exemption_of <head sha>
+  local sha="$1" dir out exempt reason
+  if [ "$release" -eq 1 ] || [ "$hotfix" -eq 1 ] || [ "$base" != develop ]; then
+    echo "not only a pull request into develop can be a sync pull request"; return
+  fi
+  [[ "$head" =~ $SYNC_BRANCH_RE ]] || { echo "not $head is not sync/<issue>-core-vX.Y.Z"; return; }
+  git fetch -q "$remote" "+refs/heads/$base:refs/remotes/$remote/$base" "+refs/heads/$head:refs/remotes/$remote/$head" \
+    2>/dev/null || { echo "not cannot fetch $base and $head from $remote"; return; }
+  git cat-file -e "$sha^{commit}" 2>/dev/null || { echo "not ${sha:0:7} is not in this clone after the fetch"; return; }
+  dir="$(mktemp -d)"
+  if ! git show "$remote/$base:$SYNC_HELPER" > "$dir/sync_exemption.py" 2>/dev/null; then
+    out="no helper"
+  elif ! out="$(python3 -B "$dir/sync_exemption.py" --base "$remote/$base" --head "$sha" --head-branch "$head" 2>&1)"; then
+    out="failed: ${out//$'\n'/ }"
+  fi
+  rm -rf "$dir"
+  case "$out" in
+    "no helper") echo "not $base has no $SYNC_HELPER"; return ;;
+    failed:*) echo "not $SYNC_HELPER $out"; return ;;
+  esac
+  exempt="$(sed -n 's/^exempt=//p' <<< "$out")"
+  reason="$(sed -n 's/^reason=//p' <<< "$out")"
+  if [ "$exempt" = true ]; then echo "exempt $reason"; else echo "not ${reason:-$SYNC_HELPER gave no decision}"; fi
 }
 
 # Why `Core sync` may not have started (#307, spec 327): GitHub blocks `pull_request_target` on a
@@ -282,11 +319,31 @@ fi
 
 # --- 2. the base branch must be green -----------------------------------------------
 base_sha="$(branch_sha "$base")"
+sync_red_base=0
+red_base_exemption() { # decides the sync exemption of a red base (#393) or refuses
+  local exemption
+  if ! [[ "$head" =~ $SYNC_BRANCH_RE ]]; then die 1 "$base is not green; fix $base before merging anything"; fi
+  exemption="$(sync_exemption_of "$(pr_field headRefOid)")"
+  case "$exemption" in
+    exempt\ *) sync_red_base=1
+      log "$base is red, but #$pr is a sync pull request (${exemption#exempt }): the sync exemption takes it onto the red base when its head is green and Core sync comes from $base's $CORE_SYNC_WORKFLOW (#393, ADR-0077)" ;;
+    *) die 1 "$base is not green; fix $base before merging anything (no sync exemption: ${exemption#not })" ;;
+  esac
+}
 if [ "$dry_run" -eq 1 ]; then
-  log "dry run: $base ${base_sha:0:7}: checks $(checks_state "$base_sha" base)"
+  state="$(checks_state "$base_sha" base)"
+  log "dry run: $base ${base_sha:0:7}: checks $state"
+  case "$state" in
+    failure*) [[ ! "$head" =~ $SYNC_BRANCH_RE ]] \
+      || log "dry run: sync exemption of the red base: $(sync_exemption_of "$(pr_field headRefOid)")" ;;
+  esac
 else
   rc=0; wait_for_checks "$base_sha" "$base" base || rc=$?
-  [ "$rc" -eq 0 ] || die 1 "$base is not green; fix $base before merging anything"
+  case "$rc" in
+    0) ;;
+    2) red_base_exemption ;;
+    *) die 1 "$base is not green; fix $base before merging anything" ;;
+  esac
 fi
 
 # --- 3. rounds: update, wait, verify ------------------------------------------------
@@ -355,9 +412,17 @@ if [ "$base" = "develop" ]; then
   core_sync="$(core_sync_source "$head_sha")"
   case "$core_sync" in
     ok) log "Core sync of ${head_sha:0:7} comes from the base's $CORE_SYNC_WORKFLOW" ;;
-    absent) ;;
+    absent) [ "$sync_red_base" -eq 0 ] \
+      || die 1 "$base is red and has no $CORE_SYNC_WORKFLOW: the sync exemption needs Core sync (#393, ADR-0077); not merging" ;;
     *) die 1 "${core_sync#refused }; not merging" ;;
   esac
+  if [ "$sync_red_base" -eq 1 ]; then  # the head the train merges, after any update (#393)
+    exemption="$(sync_exemption_of "$head_sha")"
+    case "$exemption" in
+      exempt\ *) log "the sync exemption holds for ${head_sha:0:7}" ;;
+      *) die 1 "$base is not green, and the sync exemption no longer holds for ${head_sha:0:7}: ${exemption#not }; not merging" ;;
+    esac
+  fi
 fi
 
 # --- 5. confirm and merge -------------------------------------------------------------
