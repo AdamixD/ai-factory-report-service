@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from app.recipe_cards.schemas import RecipeCardInput
 from app.recipe_cards.service import context, file_name
-from app.rendering import formats, pdf
+from app.rendering import formats, pdf, versions
 from tests.recipe_card_data import DEVIATIONS, HEADING, card, full_card, long_card, text_of
 
 # SRC-05@v1 (docs/sources/SRC-05-recipe-card-reference/v1/content.md), line by line, as the card
@@ -87,9 +87,9 @@ def test_the_input_is_escaped_in_the_document() -> None:
 
 
 def test_the_current_template_is_the_highest_version() -> None:
-    assert pdf.current_version("recipe_card") == 2
-    with pytest.raises(pdf.TemplateNotFound):
-        pdf.current_version("no_such_report")
+    assert versions.current_version("recipe_card") == 2
+    with pytest.raises(versions.TemplateNotFound):
+        versions.current_version("no_such_report")
 
 
 @pytest.mark.parametrize(

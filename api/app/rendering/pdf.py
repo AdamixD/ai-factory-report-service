@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 from app.rendering import formats
-from app.rendering.versions import TEMPLATES, TemplateNotFound, current_version
+from app.rendering.versions import TEMPLATES, current_version
 
 if TYPE_CHECKING:
     from weasyprint.urls import URLFetcher
@@ -26,8 +26,6 @@ if TYPE_CHECKING:
 # WeasyPrint's own warnings may quote the document; only errors reach the log (NFR-05).
 logging.getLogger("weasyprint").setLevel(logging.ERROR)
 logging.getLogger("fontTools").setLevel(logging.ERROR)
-
-__all__ = ["TEMPLATES", "RenderedPdf", "TemplateNotFound", "current_version", "render"]
 
 
 @dataclass(frozen=True)

@@ -8,6 +8,7 @@ never the input or the file (BR-09, NFR-05). A refused file stores nothing (BR-0
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime
 from http import HTTPStatus
 
@@ -22,6 +23,12 @@ logger = logging.getLogger(__name__)
 
 FILE_TOO_LARGE = "file-too-large"
 """BR-13: the rendered file is over 10 MB."""
+UNSAFE_FILE_CHARACTERS = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def safe_file_name(stem: str, extension: str) -> str:
+    """`<stem>.<extension>` with every character of `stem` other than A-Z, a-z, 0-9, `.`, `_`, `-` as `_`."""
+    return f"{UNSAFE_FILE_CHARACTERS.sub('_', stem)}.{extension}"
 
 
 def create_report(

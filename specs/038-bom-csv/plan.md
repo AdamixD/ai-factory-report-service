@@ -48,22 +48,22 @@ labels, found by the same version lookup as the PDF templates (FR-16). The canon
 
 ## Decisions
 
-1. **Schemas** (`app/bills_of_materials/schemas.py`).
-   - `BomLine(BomLineValue)`, strict (`extra="forbid"`): `part_no` (alias `partNo`, 1–50),
-     `description` (1–200), `component_type` (alias `componentType`,
+1. **Schemas** (`app/bills_of_materials/schemas.py`), their fields in the canon's order.
+   - `BomLine`, strict (`extra="forbid"`): `part_no` (alias `partNo`, 1–50), `description`
+     (1–200), `component_type` (alias `componentType`,
      `Literal["handle", "head", "blade_set", "cartridge", "guard"]`), `qty` (`JsonInt`, `ge=1`:
-     a JSON integer only, never `"1"` or `1.0`), `unit_cost` (alias `unitCost`, `Money`),
-     `line_value` inherited.
-   - `BillOfMaterialsInput(BomTotal)`, strict: `configuration_id` (alias `configurationId`, 1–50),
+     a JSON integer only, never `"1"`, `1.5` or `true`), `unit_cost` (alias `unitCost`, `Money`),
+     `line_value` (alias `lineValue`, `Money`).
+   - `BillOfMaterialsInput`, strict: `configuration_id` (alias `configurationId`, 1–50),
      `configuration_name` (alias `configurationName`, 1–200), `currency` (pattern `^[A-Z]{3}$`),
-     `lines: list[BomLine]` (1–200), `total_value` inherited.
-   - The rule of BR-11 moves from a model validator of `BomTotal` to a field validator of
-     `total_value` (it runs after `lines`, and only when they are valid), so its error points at
-     `/totalValue` with the code `total-not-sum-of-lines`; the vector's cases keep passing through
-     the same type (`app/invariants.py` unchanged). Pydantic's own errors give the existing FR-08
-     codes through the existing problem mapping.
-   - Field order follows the canon: `configurationId`, `configurationName`, `currency`, `lines`,
-     `totalValue`.
+     `lines: list[BomLine]` (1–200), `total_value` (alias `totalValue`, `Money`).
+   - The rule of BR-11 becomes one function, a field validator of `total_value` on both T-01's
+     `BomTotal` (the vector's type) and `BillOfMaterialsInput` (it runs after `lines`, and only
+     when they are valid), so its error points at `/totalValue` with the code
+     `total-not-sum-of-lines`; the vector's cases keep passing (`app/invariants.py` unchanged).
+     Pydantic's own errors give the existing FR-08 codes through the existing problem mapping.
+   - `Money` is a type alias (`type Money = …`), so the API description names it as the canon's
+     `components.schemas.Money` (gate 1).
 2. **Template bom v1** (`app/templates/bill_of_materials/v1/bom.toml`): the header cells with a
    `{currency}` placeholder, the total label `RAZEM`, the three footer lines
    (`Konfiguracja: {configuration_id} {configuration_name}`, `Wygenerowano: {date}`,
@@ -95,7 +95,8 @@ labels, found by the same version lookup as the PDF templates (FR-16). The canon
    service to `app/reports/creation.py` (`create_report(session, *, report_type, format_code,
    template_version, content, page_cnt, file_name, render_ms)`), which both services call. The
    recipe card's behaviour, codes and logs do not change; its test that lowers the file limit
-   patches the new module.
+   patches the new module. The file-name rule (`[^A-Za-z0-9._-]` → `_`) moves there too
+   (`safe_file_name`), for both report types.
 7. **Router** (`app/bills_of_materials/router.py`): `createBillOfMaterials`, `require_role(
    "BillOfMaterials.Writer")`, `max_body_size=REQUEST_BODY_LIMIT` (NFR-03), responses 201 (with
    `Location`), 401, 403, 413, 422, 429 as the canon; included in `app/routes.py`.

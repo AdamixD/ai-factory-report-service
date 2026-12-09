@@ -9,7 +9,6 @@ input itself is never stored or logged (BR-09, NFR-05).
 
 from __future__ import annotations
 
-import re
 import time
 from datetime import UTC, datetime
 
@@ -18,7 +17,7 @@ from app.core.audit import AuditedSession
 from app.rendering import csv_report
 from app.rendering.csv_report import CsvTemplate
 from app.rendering.formats import day_iso, decimal_pl
-from app.reports.creation import create_report
+from app.reports.creation import create_report, safe_file_name
 from app.reports.models import Report
 
 REPORT_TYPE = "bill_of_materials"
@@ -27,12 +26,10 @@ DOCUMENT = "bom"
 AMOUNT_PLACES = 2
 """FR-07: prices and values with two decimals."""
 
-UNSAFE_FILE_CHARACTERS = re.compile(r"[^A-Za-z0-9._-]")
-
 
 def file_name(configuration_id: str) -> str:
     """`<configurationId>.csv` (`cfg-0042.csv`); other characters become `_` (PO 2026-12-09)."""
-    return UNSAFE_FILE_CHARACTERS.sub("_", configuration_id) + ".csv"
+    return safe_file_name(configuration_id, FORMAT)
 
 
 def rows(bom: BillOfMaterialsInput, template: CsvTemplate, generated_at: datetime) -> list[list[str]]:

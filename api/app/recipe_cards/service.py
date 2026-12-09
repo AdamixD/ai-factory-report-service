@@ -7,7 +7,6 @@ nothing (BR-06).
 
 from __future__ import annotations
 
-import re
 import time
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -16,7 +15,7 @@ from app.core.audit import AuditedSession
 from app.recipe_cards.schemas import RecipeCardInput
 from app.rendering import pdf
 from app.rendering.formats import quantity_pl
-from app.reports.creation import create_report
+from app.reports.creation import create_report, safe_file_name
 from app.reports.models import Report
 
 REPORT_TYPE = "recipe_card"
@@ -25,12 +24,11 @@ DOCUMENT = "card"
 
 PRODUCT_TYPES = {"leave_on": "leave-on", "rinse_off": "rinse-off"}
 """How the product type is printed (SRC-05@v1)."""
-UNSAFE_FILE_CHARACTERS = re.compile(r"[^A-Za-z0-9._-]")
 
 
 def file_name(code: str, version: str) -> str:
     """`<code>_v<version>.pdf` as in SRC-01@v1 (`KN-07_v3.pdf`); other characters become `_`."""
-    return UNSAFE_FILE_CHARACTERS.sub("_", f"{code}_v{version}") + ".pdf"
+    return safe_file_name(f"{code}_v{version}", FORMAT)
 
 
 def context(card: RecipeCardInput, generated_at: datetime) -> dict[str, object]:

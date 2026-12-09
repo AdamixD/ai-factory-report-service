@@ -133,7 +133,7 @@ def test_the_file_name_is_the_configuration_id(configuration_id: str, name: str)
     assert file_name(configuration_id) == name
 
 
-# User story 4: text in the file is safe to open (FR-006, FR-007, SC-003).
+# User story 4: text in the file is safe to open (FR-06; PO 2026-12-09, Q2 and Q3).
 
 
 @pytest.mark.parametrize(
@@ -171,6 +171,14 @@ def test_the_footer_cells_start_with_their_label() -> None:
     assert found[-3] == ["Konfiguracja: -1 =cmd; x", "", "", "", "", "", ""]
 
 
+@pytest.mark.parametrize("text", ["   ", " Handle Pro Grip", "Handle Pro Grip  "])
+def test_a_text_is_written_as_sent_without_trimming(text: str) -> None:
+    data = bom(configurationName=text, lines=[line(partNo=text, description=text)], totalValue="3.10")
+    found = read(written(data))
+    assert found[1][1:3] == [text, text]
+    assert found[-3][0] == f"Konfiguracja: cfg-0042 {text}"
+
+
 def test_amounts_never_get_an_apostrophe() -> None:
     assert csv_report.text("0,91") == "0,91"
     assert read(written(bom()))[1][5] == "3,10"
@@ -192,7 +200,7 @@ def test_a_row_wider_than_the_template_is_refused() -> None:
         csv_report.write([["x"] * 8], 7)
 
 
-# User story 2: inconsistent or invalid inputs are refused (FR-008, FR-009).
+# User story 2: inconsistent or invalid inputs are refused (FR-08, FR-10).
 
 
 def codes(data: dict[str, Any]) -> set[tuple[str, str]]:

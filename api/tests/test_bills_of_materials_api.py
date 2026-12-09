@@ -114,7 +114,7 @@ def test_two_hundred_lines_are_written_within_the_generation_time(
     assert answer.status_code == 201, answer.text
     logged = " ".join(f"{record.getMessage()} {record.__dict__}" for record in caplog.records)
     assert "report_created" in logged
-    assert "Ostrze" not in logged  # FR-013: no text, part number or amount of the input
+    assert "Ostrze" not in logged  # BR-09, NFR-05: no text, part number or amount of the input
     assert "HN-200" not in logged
     assert "Premium 5" not in logged
     assert "620.00" not in logged
