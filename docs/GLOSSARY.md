@@ -15,3 +15,4 @@
 | configuration | One razor variant of the razor configurator, whose parts the bill of materials lists. | configurationId (SRC-04@v1), konfiguracja (SRC-06@v1) |
 | consistency check | A check the service makes on received values without applying a consumer's business rule, such as shares summing to 100 or a total equal to the sum of its lines. | – |
 | phase | A group of ingredients of a formula added together (A, B, C). | phase (SRC-03@v1), faza (SRC-05@v1) |
+| report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | template (SRC-01@v1), typ raportu (grilling 2026-12-09) |
