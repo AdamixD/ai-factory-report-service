@@ -59,8 +59,9 @@ The users are API consumers; the product has no user interface.
 ## Constraints
 - Repository visibility: public (pilot, fictitious data only; core ADR-0046).
 - Data: formula compositions are trade secrets: the service never logs request contents or
-  report data (SRC-02@v1 §3.3). Reports carry no approver's name: the recipe card leaves a
-  line for a signature (SRC-05@v1).
+  report data (SRC-02@v1 §3.3). A recipe card may carry the approver's name when the consumer
+  sends it (CR-002), so a stored report file may hold an employee's personal data for its 30
+  days; without it the card leaves the approver line for a signature (SRC-05@v1).
 - Platform: a FastAPI backend (stack `fastapi`); hosting is open.
 
 ## Links

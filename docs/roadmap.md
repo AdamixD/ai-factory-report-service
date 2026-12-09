@@ -9,8 +9,8 @@
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-05, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | E1 | in-progress | #16 | – |
-| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19 | T-01 | done | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker) |
+| E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-07, FR-08, FR-09, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | E1 | in-progress | #16 | – |
+| US-02 | Create a recipe card in PDF, with authentication, roles and the request limit (E3) | FR-01, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, FR-20 | T-01 | done | #17 | contract: POST /v1/recipe-cards; also NFR-02, the baseline migration and contracts/idp.yaml (formula-maker, blade-maker); built the card layout of FR-05, which FR-20 replaces (CR-002); US-05 adds FR-20's optional details |
 | US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | ready | #27 | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file; folds in #26 (deferred findings of #17) |
 | US-05 | Accept and print the optional recipe card fields rawMaterialCode, approverName, deviations and supersededBy (E3) | FR-20 | US-03 | planned | #29 | CR-002 (formula-maker's US-14 depends on it); contract: RecipeCardInput, a non-breaking change; field shapes and placement decide-at: P4 |
 
@@ -29,7 +29,7 @@
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19 | – | done | #8 | – |
-| T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19 | – | done | #9 | af-derive-model; merged in #15 |
+| E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | – | done | #8 | derived for FR-05, which FR-20 replaces (CR-002) |
+| T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19, FR-20 | – | done | #9 | af-derive-model; merged in #15; derived for FR-05, which FR-20 replaces (CR-002) |
 | E2 | Backend: authentication, roles and report access | – | E1 | dropped | – | merged into US-02 of E3: US-01 has no operation of its own (product owner 2026-12-09) |
 | US-01 | Authenticate consumers with client credentials and enforce a role per operation (E2) | – | E1 | dropped | – | merged into US-02 (product owner 2026-12-09) |
