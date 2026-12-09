@@ -8,7 +8,7 @@
 | bill of materials (BOM) | The report that lists the parts of a razor configuration with their quantities and costs. | BOM (SRC-01@v1), zestawienie materiałowe (SRC-02@v1), bom (SRC-04@v1) |
 | client ID | The identifier of a consumer's application in the identity provider; the service records it as the owner of each report. | – |
 | component type | The kind of part in a razor configuration, from a closed list with Polish labels (handle – rączka, head – głowica, blade_set – ostrza, cartridge – wkład, guard – osłona). | componentType (SRC-04@v1), typ (SRC-06@v1) |
-| configuration | One razor variant of the razor configurator, whose parts the bill of materials lists. | configurationId (SRC-04@v1), konfiguracja (SRC-06@v1) |
+| configuration | One razor variant of the blade-maker product's razor configurator, whose parts the bill of materials lists. | configurationId (SRC-04@v1), konfiguracja (SRC-06@v1) |
 | consistency check | A check the service makes on received values without applying a consumer's business rule, such as shares summing to 100 or a total equal to the sum of its lines. | – |
 | consumer | A product that requests reports from the service through its API. | konsument (SRC-02@v1) |
 | phase | A group of ingredients of a formula added together (A, B, C). | phase (SRC-03@v1), faza (SRC-05@v1) |
