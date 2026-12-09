@@ -56,7 +56,7 @@ Read a row as: each consumer requests 0..n reports; each report is requested by 
 | BR-10 | The shares of all ingredients of a recipe card sum to exactly 100. | grilling 2026-12-09 |
 | BR-11 | The total of a bill of materials equals the sum of its line values. | SRC-06@v1; grilling 2026-12-09 |
 | BR-12 | The service computes no business value of a consumer's domain; it checks consistency and formats what it received. | grilling 2026-12-09 |
-| BR-13 | A report file is at most 10 MB; it is kept in the service's database until the platform brings object storage (roadmap E5). | grilling 2026-12-09 (T-01, #9) |
+| BR-13 | A report file is at most 10 MB. | grilling 2026-12-09 (T-01, #9) |
 
 ## Lifecycles
 

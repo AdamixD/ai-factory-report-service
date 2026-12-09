@@ -83,7 +83,7 @@ The backend runs the same cases for the two consistency checks the product owner
 ### Functional Requirements
 
 - **FR-001**: The data model MUST hold the consumer (the user table `consumer`, keyed by client ID), the report with its metadata, its report file until expiry (at most 10 MB, BR-13), and no input data (BR-09).
-- **FR-002**: The canon MUST describe the four operations above with roles, Problem Details errors (401, 403, 404, 410, 422, 429) and `x-planned` P4 items, for FR-01..FR-10, FR-12, FR-13, FR-16, FR-18 and FR-19.
+- **FR-002**: The canon MUST describe the four operations above with roles, Problem Details errors (401, 403, 404, 410, 413, 422, 429) and `x-planned` P4 items, for FR-01..FR-10, FR-12, FR-13, FR-16, FR-18 and FR-19.
 - **FR-003**: Every fixed-precision decimal of the canon MUST be a string with a pattern (GR-API-001).
 - **FR-004**: The vectors `recipe-card-shares-sum` (BR-10, FR-09) and `bom-total-equals-lines` (BR-11, FR-10) MUST exist and be named by the canon's `x-invariants`.
 - **FR-005**: The requirements MUST carry CR-001 with FR-18 and FR-19, and the glossary, domain model, product description and roadmap MUST follow it.
@@ -107,7 +107,7 @@ This feature changes these files of `contracts/`: `contracts/openapi.yaml`.
 ## Assumptions
 
 - The identity provider is not chosen yet; the token URL is a placeholder until P5 (E5).
-- Rate limiting (NFR-02), the request size limit (NFR-03) and logging (NFR-05, NFR-06) are behaviour of the backend stack, not of the model.
+- Rate limiting (NFR-02), the request size limit (NFR-03) and logging (NFR-05, NFR-06) are behaviour of the backend stack, not of the model; the canon declares their 429 and 413 responses.
 
 ## Sources *(mandatory)*
 

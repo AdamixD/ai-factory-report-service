@@ -4,18 +4,18 @@
 
 CREATE TABLE consumer (
     consumer_key bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    client_id varchar(100) NOT NULL,
+    subject_id varchar(100) NOT NULL,
     audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_create_by_consumer_key bigint NOT NULL,
     audit_update_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_update_by_consumer_key bigint NOT NULL,
     CONSTRAINT pk_consumer PRIMARY KEY (consumer_key),
-    CONSTRAINT ak1_consumer UNIQUE (client_id),
-    CONSTRAINT ck_consumer_client_id CHECK (char_length(client_id) BETWEEN 1 AND 100)
+    CONSTRAINT ak1_consumer UNIQUE (subject_id),
+    CONSTRAINT ck_consumer_subject_id CHECK (char_length(subject_id) BETWEEN 1 AND 100)
 );
 COMMENT ON TABLE consumer IS 'Consumer: A product that requests reports from the service through its API.';
 COMMENT ON COLUMN consumer.consumer_key IS 'Consumer Key: Surrogate key of the consumer.';
-COMMENT ON COLUMN consumer.client_id IS 'Client Identifier: Client ID of the consumer''s application in the identity provider, taken from the subject of its token; recorded on its first request.';
+COMMENT ON COLUMN consumer.subject_id IS 'Subject Identifier: Client ID of the consumer''s application in the identity provider, the subject of its token; recorded on its first request.';
 COMMENT ON COLUMN consumer.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN consumer.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.';
 COMMENT ON COLUMN consumer.audit_update_ts IS 'Audit Update Timestamp: When this row was last changed; the application sets it on every update.';

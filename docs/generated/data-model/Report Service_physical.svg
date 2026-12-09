@@ -41,7 +41,7 @@
 <rect x="64" y="64" width="240" height="128" fill="#fff" stroke="#000"/>
 <text x="72" y="82" font-size="13.4">consumer_key</text>
 <path d="M 64 91 L 304 91" stroke="#000"/>
-<text x="72" y="109" font-size="13.4">client_id</text>
+<text x="72" y="109" font-size="13.4">subject_id</text>
 <text x="72" y="126" font-size="13.4">audit_create_ts</text>
 <text x="72" y="143" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
 <text x="72" y="160" font-size="13.4">audit_update_ts</text>

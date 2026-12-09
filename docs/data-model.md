@@ -27,7 +27,7 @@ Kind: master · Subject areas: Consumers
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
 |---|---|---|---|---|---|---|---|---|
 | consumer_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the consumer. | – |
-| client_id | Identifier | no | AK1 | – | length 1..100 | – | Client ID of the consumer's application in the identity provider, taken from the subject of its token; recorded on its first request. | FR-18; GLOSSARY client ID |
+| subject_id | Identifier | no | AK1 | – | length 1..100 | – | Client ID of the consumer's application in the identity provider, the subject of its token; recorded on its first request. | FR-18; GLOSSARY client ID |
 
 ## report
 **Report** – One generated document of one report type, created at a consumer's request and kept for a limited time.
@@ -39,7 +39,7 @@ Kind: transaction · Subject areas: Reports · Exposed: yes
 | report_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the report. | – |
 | report_uid | Public Identifier | no | AK1 | – | – | – | Identifier of the report in the API. | – |
 | consumer_key | Surrogate Key | no | FK | – | rule: only this consumer reads the report (BR-04) | – | The consumer that requested the report and alone may read it. | FR-12; BR-04 |
-| report_type_code | Code | no | – | Report Type | – | – | Kind of report, which fixes its template, its format, the role that creates it and the consistency check of its input. | FR-01; FR-02; FR-19; BR-03; GLOSSARY report type |
+| report_type_code | Code | no | – | Report Type | – | – | Kind of report, which fixes its template, its format, the role that creates it and the consistency check of its input. | FR-01; FR-02; FR-19; BR-03; BR-10; BR-11; BR-12; GLOSSARY report type |
 | format_code | Code | no | – | Report Format | rule: pdf for recipe_card and csv for bill_of_materials (BR-07) | – | Format of the report's file, the one format of its report type. | FR-01; FR-02; BR-07 |
 | template_version_num | Entity Number | no | – | – | pattern ^[1-9][0-9]*$ | – | Number of the template version the report was rendered with, printed in its footer; versions start at 1. | FR-16; BR-05; SRC-05@v1 |
 | report_status_code | Code | no | – | Report Status | – | – | Stage of the report in its lifecycle: available until it expires; a report exists only once generated, so there is no pending or failed state. | FR-13; BR-06; GLOSSARY report |

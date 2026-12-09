@@ -417,8 +417,8 @@
           "generated": "identity"
         },
         {
-          "physical": "client_id",
-          "name": "Client Identifier",
+          "physical": "subject_id",
+          "name": "Subject Identifier",
           "position": 2,
           "domain": "Identifier",
           "nullable": false,
@@ -436,7 +436,7 @@
             "length 1..100"
           ],
           "data_class": "–",
-          "definition": "Client ID of the consumer's application in the identity provider, taken from the subject of its token; recorded on its first request.",
+          "definition": "Client ID of the consumer's application in the identity provider, the subject of its token; recorded on its first request.",
           "origin": "FR-18; GLOSSARY client ID",
           "audit": false,
           "generated": null
@@ -616,7 +616,7 @@
           "constraints": [],
           "data_class": "–",
           "definition": "Kind of report, which fixes its template, its format, the role that creates it and the consistency check of its input.",
-          "origin": "FR-01; FR-02; FR-19; BR-03; GLOSSARY report type",
+          "origin": "FR-01; FR-02; FR-19; BR-03; BR-10; BR-11; BR-12; GLOSSARY report type",
           "audit": false,
           "generated": null
         },
@@ -1174,7 +1174,7 @@
       "physical": "ak1_consumer",
       "type": "AK1",
       "columns": [
-        "client_id"
+        "subject_id"
       ],
       "relationship": null
     },
