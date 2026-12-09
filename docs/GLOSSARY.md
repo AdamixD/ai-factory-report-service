@@ -9,3 +9,9 @@
 | report | One generated document of one report type, created at a consumer's request and kept for a limited time. | report (SRC-01@v1), raport (SRC-02@v1) |
 | template | The layout of one report type in one or more formats, maintained by the service team. | template (SRC-01@v1), szablon (SRC-02@v1) |
 | template version | One numbered state of a template; a new version applies to reports created after it. | version (SRC-01@v1), szablon recipe-card v4 (SRC-05@v1) |
+| allergen | A fragrance substance the recipe card declares with its share in the product; the consumer chooses which ones to declare. | allergens (SRC-03@v1), alergen (SRC-05@v1) |
+| batch | The amount of product one production run makes; the recipe card shows each ingredient's mass for it. | batchSize (SRC-03@v1), wielkość szarży (SRC-05@v1) |
+| component type | The kind of part in a razor configuration, from a closed list with Polish labels (handle – rączka, head – głowica, blade_set – ostrza, cartridge – wkład, guard – osłona). | componentType (SRC-04@v1), typ (SRC-06@v1) |
+| configuration | One razor variant of the razor configurator, whose parts the bill of materials lists. | configurationId (SRC-04@v1), konfiguracja (SRC-06@v1) |
+| consistency check | A check the service makes on received values without applying a consumer's business rule, such as shares summing to 100 or a total equal to the sum of its lines. | – |
+| phase | A group of ingredients of a formula added together (A, B, C). | phase (SRC-03@v1), faza (SRC-05@v1) |
