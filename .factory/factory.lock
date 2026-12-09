@@ -2,7 +2,7 @@
   "schema": 1,
   "core": {
     "repository": "AdamixD/ai-factory-core",
-    "tag": "v0.3.3",
-    "commit": "d1e8700c90f9e316b014e46249f474b64ef8ff72"
+    "tag": "v0.3.4",
+    "commit": "7fe029cfca4a2a94272548ee4639d00051c47a50"
   }
 }
