@@ -17,15 +17,24 @@
   every FR/NFR named in a change request's Requirements column is in the register
   (ai-factory-core ADR-0028). Other files (ADRs, specs, skills) may use CR IDs as examples.
 - Every FR, NFR, ADR and CR ID in the `## Sources` table of specs/*/spec.md exists (FR-06,
-  ADR-0027, #354); spec-local IDs (`FR-001`) and IDs prefixed `core ` or `vault:` are skipped.
-  The rest of a spec is not checked.
+  ADR-0027, #354); spec-local IDs (`FR-001`) and another repository's IDs (`core ADR-0044`,
+  `ADR-0044 (ai-factory-core)`, `vault:ADR-0003`; #388) are skipped. The rest of a spec is not
+  checked. With `--base REV`, only the specs whose spec.md is new or differs from the merge base
+  of REV and HEAD (committed, uncommitted or untracked) are judged: a merged spec is immutable
+  (NFR-10), so a pull request cannot correct it (#388). Without `--base`, or with an empty or
+  all-zero REV, every spec is judged. CI passes the base branch of a pull request, and HEAD
+  (no spec judged) for the release pull request and pushes.
 
-Exit code 0 = ok, 1 = problems found. Standard library only.
+Usage: check_doc_ids.py [ROOT] [--base REV]
+Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only; `--base`
+imports process_rules.py beside this file (git paths, #203 E-3).
 """
 
 from __future__ import annotations
 
+import argparse
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -45,6 +54,7 @@ REQ_STATUS = re.compile(r"^(?:proposed|accepted|implemented|verified|deprecated(
 SPECS = Path("specs")
 SOURCE_ID = re.compile(r"(?<![\w:/-])((?:FR|NFR|ADR|CR)-(\d+))\b")
 PREFIXED = ("core ",)  # `vault:ADR-…` is excluded by the lookbehind of SOURCE_ID
+SUFFIXED = re.compile(r" \(ai-factory-core\)")  # `ADR-0037 (ai-factory-core)`, as products write it (#388)
 REQ_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d{2,})\s*\|")
 CR_ROW = re.compile(r"^\|\s*(CR-\d{3,})\s*\|")
 CR_REF = re.compile(r"\bCR-\d{3,}\b")
@@ -213,9 +223,28 @@ def change_request_ids(root: Path) -> set[str]:
     return {m.group(1) for line in path.read_text(encoding="utf-8").splitlines() if (m := CR_ROW.match(line))}
 
 
-def check_specs(root: Path) -> list[str]:
-    """IDs in the `## Sources` table of every spec must exist (FR-06, #354)."""
+def changed_specs(root: Path, base: str) -> set[str] | None:
+    """`specs/<name>/spec.md` paths new or changed against the merge base of `base` and HEAD, in the
+    working tree (committed, uncommitted or untracked); None (every spec) for an empty or all-zero
+    `base` (#388). Raises subprocess.CalledProcessError or process_rules.QuotedPath."""
+    if not base.strip("0"):
+        return None
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import process_rules  # managed beside this file; imported here so register_rows' importers need nothing new
+
+    merge_base = process_rules.git_text("merge-base", base, "HEAD", cwd=root).strip()
+    paths = process_rules.git_paths("diff", "--name-only", "--no-renames", merge_base, "--", SPECS.as_posix(), cwd=root)
+    paths += process_rules.git_paths("ls-files", "--others", "--exclude-standard", "--", SPECS.as_posix(), cwd=root)
+    return {path for path in paths if re.fullmatch(r"specs/[^/]+/spec\.md", path)}
+
+
+def check_specs(root: Path, only: set[str] | None = None) -> list[str]:
+    """IDs in the `## Sources` table of every spec, or of the specs in `only`, must exist (FR-06, #354, #388)."""
     specs = sorted((root / SPECS).glob("*/spec.md")) if (root / SPECS).is_dir() else []
+    if only is not None:
+        specs = [spec for spec in specs if spec.relative_to(root).as_posix() in only]
     if not specs:
         return []
     known = requirement_ids(root) | change_request_ids(root) | adr_ids(root)
@@ -233,8 +262,8 @@ def check_specs(root: Path) -> list[str]:
                 ident, digits = match.groups()
                 if ident.startswith(("FR-", "NFR-")) and len(digits) >= 3 and digits.startswith("0"):
                     continue  # spec-local (FR-001)
-                if line[:match.start()].endswith(PREFIXED):
-                    continue  # another repository (core ADR-0044, vault:ADR-0003)
+                if line[:match.start()].endswith(PREFIXED) or SUFFIXED.match(line, match.end()):
+                    continue  # another repository (core ADR-0044, ADR-0044 (ai-factory-core), vault:ADR-0003)
                 if ident not in known:
                     errors.append(f"{rel}:{number} cites {ident} in Sources, which does not exist")
     return errors
@@ -273,11 +302,25 @@ def check_changes(root: Path) -> list[str]:
     return errors
 
 
-def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Document ID checks (ai-factory-core ADR-0007).")
+    parser.add_argument("root", nargs="?", default=".", type=Path, help="repository root (default: .)")
+    parser.add_argument("--base", help="judge only the specs new or changed against the merge base of BASE and HEAD")
+    args = parser.parse_args(argv)
+    root = args.root
+    only: set[str] | None = None
+    if args.base is not None:
+        try:
+            only = changed_specs(root, args.base)
+        except subprocess.CalledProcessError as exc:
+            print(f"Document IDs: git {' '.join(exc.cmd[1:])} failed: {(exc.stderr or '').strip()}", file=sys.stderr)
+            return 2
+        except ValueError as exc:  # process_rules.QuotedPath: no decision on an escaped name
+            print(f"Document IDs: {exc}", file=sys.stderr)
+            return 2
     failed = False
     for name, check in (("adr", check_adrs), ("requirements", check_requirements),
-                        ("changes", check_changes), ("specs", check_specs)):
+                        ("changes", check_changes), ("specs", lambda r: check_specs(r, only))):
         errors = check(root)
         print(f"[{'FAIL' if errors else 'ok'}] {name}")
         for error in errors:

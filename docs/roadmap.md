@@ -9,8 +9,8 @@
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-18, FR-19 | – | ready | #8 | – |
-| T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-18, FR-19 | – | ready | #9 | af-derive-model; inputs docs/domain-model.md, SRC-01@v1, SRC-03@v1, SRC-04@v1 |
+| E1 | P3 data model and contract 0.x | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19 | – | ready | #8 | – |
+| T-01 | Derive the data model and contract 0.x from the domain model, the requirements and the sources | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-16, FR-18, FR-19 | – | ready | #9 | af-derive-model; inputs docs/domain-model.md, SRC-01@v1, SRC-03@v1, SRC-04@v1 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -26,5 +26,5 @@
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E5 | P5 delivery: target platform, availability and operations | – | E4 | needs-clarification | – | target platform not chosen yet (docs/product.md, Constraints); report files move from PostgreSQL to object storage with it (T-01); decide-at: P5 |
+| E5 | P5 delivery: target platform, availability and operations | – | E4 | needs-clarification | – | target platform not chosen yet (docs/product.md, Constraints); report files move from PostgreSQL to object storage with it (BR-13, docs/data-model.md); decide-at: P5 |
 | E6 | Bill of materials in XLSX | FR-17 | E4 | deferred | – | Could; returns when a consumer asks for it (SRC-02@v1 §7.1) |

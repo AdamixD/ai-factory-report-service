@@ -22,7 +22,7 @@ erDiagram
 |---|---|---|---|---|
 | consumer | A product that requests reports from the service through its API. | identity provider (an application with client credentials, CR-001) | yes, only its client ID, recorded on its first request | – |
 | report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | report-service (its repository) | no, referenced by report type code | – |
-| template | The layout of one report type in one or more formats, maintained by the service team. | report-service (its repository) | no, part of the released service | – |
+| template | The layout of one report type in its one format, maintained by the service team. | report-service (its repository) | no, part of the released service | – |
 | template version | One numbered state of a template; a new version applies to reports created after it. | report-service (its repository) | no, referenced by template version number | [template version](#template-version) |
 | report | One generated document of one report type, created at a consumer's request and kept for a limited time. | report-service | yes | [report](#report) |
 | report file | The rendered PDF or CSV file of a report, kept until the report expires. | report-service | yes | – |
@@ -52,7 +52,7 @@ Read a row as: each consumer requests 0..n reports; each report is requested by 
 | BR-06 | A report exists only after it was generated successfully. | grilling 2026-12-09 |
 | BR-07 | A report is one file in the one format of its report type. | grilling 2026-12-09 |
 | BR-08 | A report is kept for 30 days after its creation, then its file is deleted; its record is kept for one more year, then deleted. | SRC-02@v1 §4.1; FR-13 |
-| BR-09 | The service keeps no input data of a report and never logs request or report contents. | SRC-02@v1 §3.3; grilling 2026-12-09 |
+| BR-09 | The service keeps no input data of a report other than the rendered report itself, and never logs request or report contents. | SRC-02@v1 §3.3; grilling 2026-12-09 |
 | BR-10 | The shares of all ingredients of a recipe card sum to exactly 100. | grilling 2026-12-09 |
 | BR-11 | The total of a bill of materials equals the sum of its line values. | SRC-06@v1; grilling 2026-12-09 |
 | BR-12 | The service computes no business value of a consumer's domain; it checks consistency and formats what it received. | grilling 2026-12-09 |
