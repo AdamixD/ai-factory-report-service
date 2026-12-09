@@ -7,6 +7,7 @@ application or oasdiff here: the export and oasdiff are replaced, the documents 
 from __future__ import annotations
 
 import copy
+import json
 import subprocess
 import sys
 import types
@@ -411,3 +412,124 @@ def test_gate_3_reports_a_broken_import_inside_the_overrides(monkeypatch: pytest
 def test_gate_3_runs_without_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, contract.OVERRIDES, None)
     contract.apply_overrides(FastAPI())  # a missing module is no error
+
+
+# Gate 3 and invariant refusals (core #403): a 422 with an invariant's errorCode is the canon's answer
+
+
+def invariant_canon() -> dict[str, Any]:
+    """`createCard` refuses a card whose shares do not sum to 100 (an invariant on the schema,
+    reached through two `$ref`s); `createNote` declares no invariant; `Line` refers to itself."""
+    document = canon_document(
+        _v1_cards={
+            "post": operation(
+                "Thing.Author",
+                operationId="createCard",
+                requestBody={"$ref": "#/components/requestBodies/CardCreate"},
+                responses={"201": {"description": "ok"}, "422": {"description": "no"}},
+            )
+        },
+        _v1_notes={
+            "post": operation(
+                "Thing.Author",
+                operationId="createNote",
+                requestBody={
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Line"}}}
+                },
+                responses={
+                    "201": {
+                        "description": "ok",
+                        "content": {"application/json": {"schema": {"x-invariants": ["shares-sum"]}}},
+                    }
+                },
+            )
+        },
+    )
+    document["components"]["requestBodies"] = {
+        "CardCreate": {
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CardCreate"}}}
+        }
+    }
+    document["components"]["schemas"].update(
+        {
+            "CardCreate": {
+                "type": "object",
+                "x-invariants": ["shares-sum"],
+                "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/Line"}}},
+            },
+            "Line": {
+                "type": "object",
+                "properties": {
+                    "percent": {"type": "string", "x-invariants": ["share"]},
+                    "next": {"$ref": "#/components/schemas/Line"},
+                },
+            },
+        }
+    )
+    return document
+
+
+@pytest.fixture
+def vectors(tmp_path: Path) -> Path:
+    for name, codes in (("shares-sum", ["shares-not-100"]), ("share", ["share-format", "share-type"])):
+        cases = [{"name": "ok", "input": "1", "valid": True}] + [
+            {"name": code, "input": "x", "valid": False, "errorCode": code} for code in codes
+        ]
+        (tmp_path / f"{name}.json").write_text(
+            json.dumps({"invariant": name, "rules": ["BR-01"], "cases": cases}), encoding="utf-8"
+        )
+    return tmp_path
+
+
+def problem(*codes: str) -> dict[str, Any]:
+    errors = [{"pointer": "", "code": code, "detail": "no"} for code in codes]
+    return {"type": "about:blank", "title": "Unprocessable Content", "status": 422, "errors": errors}
+
+
+def refusal(path: str, status: int, body: object, vectors: Path) -> bool:
+    document = invariant_canon()
+    return contract.invariant_refusal(document["paths"][path]["post"], document, status, body, vectors)
+
+
+def test_gate_3_reads_the_invariants_of_the_request_body_through_refs() -> None:
+    document = invariant_canon()
+    card, note = document["paths"]["/v1/cards"]["post"], document["paths"]["/v1/notes"]["post"]
+    assert contract.declared_invariants(card["requestBody"], document) == {"shares-sum", "share"}
+    # a response schema's invariant is not the request's; a $ref to itself is followed once
+    assert contract.declared_invariants(note["requestBody"], document) == {"share"}
+
+
+@pytest.mark.parametrize("codes", [("shares-not-100",), ("share-format", "shares-not-100"), ("share-type",)])
+def test_gate_3_accepts_a_422_with_the_invariants_error_codes(vectors: Path, codes: tuple[str, ...]) -> None:
+    assert refusal("/v1/cards", 422, problem(*codes), vectors)
+
+
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [
+        pytest.param(422, problem("string_too_short"), id="another code"),
+        pytest.param(422, problem("shares-not-100", "string_too_short"), id="one code of many"),
+        pytest.param(422, problem(), id="no errors"),
+        pytest.param(
+            422, {"type": "about:blank", "status": 422, "code": "shares-not-100"}, id="code outside errors"
+        ),
+        pytest.param(422, [problem("shares-not-100")], id="not a problem"),
+        pytest.param(422, problem("ok"), id="a valid case's name"),
+        pytest.param(400, problem("shares-not-100"), id="another status"),
+    ],
+)
+def test_gate_3_rejects_every_other_refusal(vectors: Path, status: int, body: object) -> None:
+    assert not refusal("/v1/cards", status, body, vectors)
+
+
+def test_gate_3_rejects_a_refusal_the_operation_does_not_declare(vectors: Path) -> None:
+    # createNote reaches only `share` (through `Line`); `shares-sum` is on its response
+    assert not refusal("/v1/notes", 422, problem("shares-not-100"), vectors)
+    assert refusal("/v1/notes", 422, problem("share-format"), vectors)
+
+
+def test_gate_3_rejects_an_invariant_without_its_vector_file(vectors: Path) -> None:
+    (vectors / "shares-sum.json").unlink()
+    (vectors / "share.json").write_text("not json", encoding="utf-8")
+    assert not refusal("/v1/cards", 422, problem("shares-not-100"), vectors)
+    assert not refusal("/v1/cards", 422, problem("share-format"), vectors)

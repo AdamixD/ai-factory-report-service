@@ -389,6 +389,7 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 | "stage P5: … is still planned", schema comparison at P5 | an operation or the migrations never arrived | build it, or remove it from the canon through a spec |
 | gate 2 (breaking) | the canon breaks its 1.0.0+ version | an additive change, or a new major served beside the old one (a decision) |
 | gate 3 (behaviour) | Schemathesis found a response the canon does not allow | the code path that returned it |
+| gate 3: `ST202 Schema-valid request rejected` with a 422 | a valid body was refused; gate 3 accepts a 422 only for an invariant the request body names in `x-invariants`, with every `errors[].code` an `errorCode` of its vector (core #403) | the code path: raise the rule as a Pydantic error whose type is the vector's `errorCode` (a model validator for a rule across fields); never weaken the gate or the canon |
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
 | schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
