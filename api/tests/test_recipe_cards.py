@@ -173,6 +173,8 @@ def test_a_full_card_prints_every_detail() -> None:
     assert "(imię, nazwisko, podpis)" not in text
     assert "Wersja nieaktualna \N{EN DASH} zastąpiona wersją 4" in text
     assert "Zastąpiona przez wersja 4" in text
+    order = [text.index(marker) for marker in ["Karta receptury", "Wersja nieaktualna", "Nr receptury"]]
+    assert order == sorted(order)  # the banner stands under the title, above the header
 
 
 def test_the_deviations_follow_the_allergens_in_input_order() -> None:
@@ -200,12 +202,22 @@ def test_the_banner_and_row_need_a_superseding_version() -> None:
     assert "Kod surowca" in text
 
 
+def null_details() -> dict[str, Any]:
+    """The SRC-03@v1 card with each of the four optional details sent as null, on every item too."""
+    data = card(approverName=None, supersededBy=None, deviations=None)
+    for phase in data["phases"]:
+        for item in phase["items"]:
+            item["rawMaterialCode"] = None
+    return data
+
+
 @pytest.mark.parametrize(
     "data",
     [
         card(),
         card(approverName=None, supersededBy=None, deviations=None),
         card(deviations=[]),
+        null_details(),
     ],
 )
 def test_without_the_details_the_card_is_laid_out_as_src05(data: dict[str, Any]) -> None:
@@ -216,28 +228,34 @@ def test_without_the_details_the_card_is_laid_out_as_src05(data: dict[str, Any])
     assert result.template_version == 2
 
 
-def test_an_empty_list_of_deviations_prints_no_section() -> None:
+def test_the_context_defaults_the_optional_details() -> None:
     assert context(RecipeCardInput.model_validate(card(deviations=[])), GENERATED)["deviations"] == []
     assert context(RecipeCardInput.model_validate(card()), GENERATED)["has_codes"] is False
 
 
-def words(length: int) -> str:
-    """A text of exactly `length` characters made of words, so a wrapped line keeps every word."""
-    return ("abcd " * length)[: length - 1] + "z"
+def words(length: int, word: str = "abcd") -> str:
+    """A text of exactly `length` characters made of `word`s, so a wrapped line keeps every word."""
+    return (f"{word} " * length)[: length - 1] + "z"
 
 
 def test_texts_at_their_limits_print_in_full() -> None:
-    deviations = [
-        {"subject": f"Dotyczy {number:02d} " + words(185), "description": words(500)} for number in range(50)
-    ]
-    data = full_card(approverName=words(200), supersededBy="9" * 50, deviations=deviations)
+    subject, description, approver = words(200, "subj"), words(500, "desc"), words(200, "appr")
+    deviations = [{"subject": subject, "description": "-"}, {"subject": "-", "description": description}]
+    deviations += [{"subject": f"Dotyczy {number:02d}", "description": words(500)} for number in range(2, 50)]
+    data = full_card(approverName=approver, supersededBy="9" * 50, deviations=deviations)
     data["phases"][0]["items"][0]["rawMaterialCode"] = "X" * 50
     result = rendered(data)
     text = text_of(result.content)
+    # A wrapped cell's lines interleave with its row's other cell, so the texts are compared without
+    # spaces, and the subject without its row's "-".
+    joined = text.replace(" ", "")
     assert result.page_cnt > 1
-    assert all(f"Dotyczy {number:02d}" in text for number in range(50))
-    assert "9" * 50 in text.replace(" ", "")
-    assert "X" * 50 in text.replace(" ", "")
+    assert all(f"Dotyczy {number:02d}" in text for number in range(2, 50))
+    assert approver.replace(" ", "") in joined
+    assert description.replace(" ", "") in joined
+    assert subject.replace(" ", "") in joined.replace("-", "")
+    assert "9" * 50 in joined
+    assert "X" * 50 in joined
     for page in range(1, result.page_cnt + 1):
         assert f"strona {page} z {result.page_cnt}" in text
 
@@ -245,12 +263,15 @@ def test_texts_at_their_limits_print_in_full() -> None:
 def test_the_details_are_escaped_in_the_document() -> None:
     markup = "<b>Anna</b> & <img src='http://example.invalid/x'>"
     data = full_card(
-        approverName=markup, supersededBy="<i>4</i>", deviations=[{"subject": markup, "description": markup}]
+        approverName=markup,
+        supersededBy="<i>4</i>",
+        deviations=[{"subject": "<b>S</b>", "description": "<i>D</i> & <br>"}],
     )
     data["phases"][0]["items"][0]["rawMaterialCode"] = "<u>RM</u>"
     text = text_of(rendered(data).content)
     assert "Zatwierdził: <b>Anna</b> & <img src=" in text
     assert "zastąpiona wersją <i>4</i>" in text
+    assert "Dotyczy Opis <b>S</b> <i>D</i> & <br>" in text
     assert "<u>RM</u>" in text.replace(" ", "")  # the narrow code column may wrap it
 
 
@@ -289,6 +310,12 @@ def with_code(value: object) -> dict[str, Any]:
         (card(deviations=[{"description": "d"}]), "/deviations/0/subject", "missing"),
         (card(deviations=[{"subject": "s"}]), "/deviations/0/description", "missing"),
         (card(deviations=[{"subject": "", "description": "d"}]), "/deviations/0/subject", "string_too_short"),
+        (
+            card(deviations=[{"subject": "s", "description": ""}]),
+            "/deviations/0/description",
+            "string_too_short",
+        ),
+        (card(deviations=[{"subject": "s", "description": 1}]), "/deviations/0/description", "string_type"),
         (
             card(deviations=[{"subject": "s" * 201, "description": "d"}]),
             "/deviations/0/subject",
