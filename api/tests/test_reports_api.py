@@ -151,11 +151,14 @@ def test_another_consumers_report_answers_like_an_unknown_one(
 
 
 @pytest.mark.parametrize("suffix", ["", "/file"])
-@pytest.mark.parametrize(("who", "status"), [("none", 401), ("writer-only", 403), ("no-roles", 403)])
+@pytest.mark.parametrize(
+    ("who", "status"), [("none", 401), ("invalid", 401), ("writer-only", 403), ("no-roles", 403)]
+)
 def test_only_a_reader_reads(api: TestClient, issuer: Issuer, suffix: str, who: str, status: int) -> None:
     created = create(api, issuer)
     headers = {
         "none": {},
+        "invalid": {"Authorization": "Bearer not-a-token"},
         "writer-only": token(issuer, "formula-maker", ["RecipeCard.Writer"]),
         "no-roles": token(issuer, "formula-maker", []),
     }[who]
@@ -208,10 +211,14 @@ def test_a_read_writes_nothing(api: TestClient, issuer: Issuer, sessions: sessio
         assert session.get(ReportFile, report.report_key) is not None
 
 
-def test_a_report_id_that_is_no_uuid_is_refused(api: TestClient, issuer: Issuer) -> None:
-    answer = api.get("/v1/reports/not-a-uuid", headers=token(issuer, "formula-maker", ["Report.Reader"]))
+@pytest.mark.parametrize("suffix", ["", "/file"])
+def test_a_report_id_that_is_no_uuid_is_refused(api: TestClient, issuer: Issuer, suffix: str) -> None:
+    answer = api.get(
+        f"/v1/reports/not-a-uuid{suffix}", headers=token(issuer, "formula-maker", ["Report.Reader"])
+    )
     assert answer.status_code == 422
     assert answer.headers["content-type"].startswith(PROBLEM)
+    assert [error["pointer"] for error in answer.json()["errors"]] == ["/reportId"]
 
 
 def test_each_read_logs_its_outcome_and_no_contents(

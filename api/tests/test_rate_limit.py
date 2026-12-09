@@ -84,6 +84,7 @@ def test_reads_count_against_the_same_limit(client: TestClient, issuer: Issuer) 
     )
     for path in ["/v1/reports/not-a-uuid"] * 10 + ["/v1/reports/not-a-uuid/file"] * 10:
         assert client.get(path, headers=reader).status_code == 422
-    limited = client.get("/v1/reports/not-a-uuid/file", headers=reader)
-    assert limited.status_code == 429
-    assert limited.headers["Retry-After"] == "1"
+    for path in ["/v1/reports/not-a-uuid", "/v1/reports/not-a-uuid/file"]:
+        limited = client.get(path, headers=reader)
+        assert limited.status_code == 429
+        assert limited.headers["Retry-After"] == "1"

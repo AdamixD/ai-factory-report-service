@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: report-service API
-  version: 0.1.2
+  version: 0.2.0
   description: >-
     Renders finished, versioned reports for consumer products: the recipe card in PDF and the
     bill of materials in CSV, in Polish. The service checks the consistency of what it receives
@@ -198,7 +198,7 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     Gone:
-      description: The report expired and its file was deleted (FR-13).
+      description: The report is past its expiry time; its file is no longer served (FR-13).
       content:
         application/problem+json:
           schema:

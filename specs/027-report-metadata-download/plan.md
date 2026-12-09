@@ -13,7 +13,7 @@ its public ID, applies the ownership rule through `authorize()` (another consume
 `expiry_ts` on; deleted, so 404, one year after it), and returns the metadata or the file with
 `Cache-Control: no-store`. An idempotent purge command marks expired reports, deletes their files
 and deletes records one year past expiry under the system user. The canon loses both
-`x-planned: US-03` markers, documents `Cache-Control` on both 200 answers and 422 for a `reportId` that is not a UUID, and goes to 0.1.2. #26
+`x-planned: US-03` markers, documents `Cache-Control` on both 200 answers and 422 for a `reportId` that is not a UUID, and goes to 0.2.0. #26
 is folded in: ADR-0001's acceptance note and two stale comments.
 
 ## Technical Context
@@ -35,7 +35,7 @@ is folded in: ADR-0001's acceptance note and two stale comments.
 - III Stable IDs: no new ID. Pass.
 - IV Sources: retention cites SRC-02@v1 §4.1 through FR-13 and BR-08. Pass.
 - V Stages: US-03 of E3 at P4. Pass.
-- VI One canon: `contracts/openapi.yaml` only (markers, `Cache-Control`, 0.1.2); no draft under `specs/`. Pass.
+- VI One canon: `contracts/openapi.yaml` only (markers, `Cache-Control`, 0.2.0); no draft under `specs/`. Pass.
 
 ## Decisions
 
@@ -44,7 +44,7 @@ is folded in: ADR-0001's acceptance note and two stale comments.
 3. **One year** is `timedelta(days=365)`, next to `RETENTION` (30 days) in `app/reports/retention.py`, which both the recipe card service and the reports service import.
 4. **The file is read only for a download**: the report query never loads `file_bin` (`raiseload`); the download reads the bytes in a second query.
 5. **Purge** (`app/reports/service.py`, `purge(session, now)`; the statements in the repository): in one transaction under `system_session`, delete reports past expiry + 1 year (their files cascade), delete the files of reports past expiry, and mark those reports expired through the unit of work, so the audit columns record the system user. A second run finds nothing. `scripts/purge_reports.py` configures logging, opens a session, runs it, commits and logs `reports_purged` with the three counts; exit 0.
-6. **Problems**: 404 `report-not-found`, 410 `report-expired`, as `DomainError` codes (kebab-case like US-02's `file-too-large`). A `reportId` that is not a UUID is the framework's 422 before any lookup; gate 1 showed the canon lacked it, so the canon declares 422 `InvalidReportId` on both operations (an addition, not breaking).
+6. **Problems**: 404 `report-not-found`, 410 `report-expired`, as `DomainError` codes (kebab-case like US-02's `file-too-large`). A `reportId` that is not a UUID is the framework's 422 before any lookup; gate 1 showed the canon lacked it, so the canon declares 422 `InvalidReportId` on both operations (an addition, not breaking, so the canon's minor version rises: 0.2.0).
 7. **Log**: `report_read` and `report_file_read` with `report_uid` and `outcome` (200, 404, 410); a 404 logs the requested ID only.
 
 ## Project Structure
@@ -62,10 +62,11 @@ specs/027-report-metadata-download/
 ### Source Code (repository root)
 
 ```text
-contracts/openapi.yaml                  # remove x-planned of getReport, downloadReportFile; Cache-Control on both 200s; 0.1.2
+contracts/openapi.yaml                  # remove x-planned of getReport, downloadReportFile; Cache-Control on both 200s; 0.2.0
 api/app/reports/retention.py            # RETENTION, RECORD_RETENTION, effective status
 api/app/reports/repository.py           # find by uid with owner subject; file bytes; purge statements
 api/app/reports/service.py              # ReportService.get, .file; purge()
+api/app/reports/schemas.py              # Report.from_row takes the status a read computes
 api/app/reports/router.py               # GET /v1/reports/{reportId}, /file; require_role("Report.Reader")
 api/app/authz.py                        # rule report.read: owner only
 api/app/recipe_cards/service.py         # RETENTION from app/reports/retention.py

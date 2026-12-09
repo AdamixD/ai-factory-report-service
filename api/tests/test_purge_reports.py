@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -98,3 +99,12 @@ def test_the_command_purges_and_exits_0(sessions: sessionmaker[Session], databas
     uid = add(sessions, NOW - timedelta(days=1))
     assert purge_reports.run(database_url(get_settings(), database)) == 0
     assert found(sessions, uid) == ("expired", False)
+
+
+def test_the_command_logs_a_failure_and_exits_1(caplog: pytest.LogCaptureFixture) -> None:
+    unreachable = database_url(get_settings()).set(host="127.0.0.1", port=1, database="none")
+    with caplog.at_level(logging.ERROR, logger="scripts.purge_reports"):
+        assert purge_reports.run(unreachable) == 1
+    assert [r.getMessage() for r in caplog.records if r.name == "scripts.purge_reports"] == [
+        "reports_purge_failed"
+    ]

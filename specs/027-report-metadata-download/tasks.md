@@ -20,7 +20,7 @@ description: "Tasks of US-03: read a report's metadata and download its file unt
 
 - [x] T005 [US1] Service api/app/reports/service.py: ReportService.get and .file with 404 report-not-found and 410 report-expired, one log entry per read (FR-001, FR-002, FR-007)
 - [x] T006 [US1] Router api/app/reports/router.py: getReport and downloadReportFile with require_role("Report.Reader"), problem_responses, Cache-Control: no-store, Content-Disposition and the format's media type; include in api/app/routes.py (FR-006)
-- [x] T007 [US1] contracts/openapi.yaml: remove x-planned of getReport and downloadReportFile, Cache-Control on both 200 answers, 422 InvalidReportId for a reportId that is not a UUID, info.version 0.1.2 (FR-008)
+- [x] T007 [US1] contracts/openapi.yaml: remove x-planned of getReport and downloadReportFile, Cache-Control on both 200 answers, 422 InvalidReportId for a reportId that is not a UUID, info.version 0.2.0 (FR-008)
 - [x] T008 [US1] End-to-end tests (db) in api/tests/test_reports_api.py: create a card, read its metadata (same fields as the creation), download the same bytes with the headers; a CSV report row gets text/csv
 
 ## Phase 4: User Stories 2–4
