@@ -31,7 +31,14 @@ The users are API consumers; the product has no user interface.
 - G-3 Report output matches the agreed reference layouts (SRC-05@v1, SRC-06@v1).
 
 ## Scope
-- The recipe card in PDF and the bill of materials in CSV.
+- Overriding principle: the service renders reports and holds no domain rules of its
+  consumers. The consumer that owns a rule computes its business values (masses, shares,
+  BOM values and totals, the allergens to declare); the service only checks that what it
+  received is consistent and formats the result. Rules then live in one product only, and the
+  service stays shared by all (grilling session 2026-12-09).
+- The recipe card in PDF and the bill of materials in CSV, in Polish, laid out by the service
+  to match the reference layouts; one input schema per report type, based on the consumers'
+  documents (SRC-03@v1, SRC-04@v1).
 - Creating a report returns its ID; the file is downloaded with a separate request.
 - A template registry maintained by the service team; a new template version applies to new
   reports.
@@ -42,12 +49,16 @@ The users are API consumers; the product has no user interface.
   the service.
 - A compatibility layer for DocGen 1.x requests: consumers migrate to the new API.
 - OAuth or SSO: consumers authenticate with API keys only (SRC-02@v1 §3.1).
+- Business calculations of the consumers' domains: batch masses, quantum satis, BOM values
+  and totals, the selection of allergens by threshold.
+- Reports in other languages: the first release is Polish only.
 - XLSX in the first release: it is a later, low-priority requirement (SRC-02@v1 §7.1).
 
 ## Constraints
 - Repository visibility: public (pilot, fictitious data only; core ADR-0046).
 - Data: formula compositions are trade secrets: the service never logs request contents or
-  report data (SRC-02@v1 §3.3). Formula sheets name their approver (SRC-03@v1).
+  report data (SRC-02@v1 §3.3). Reports carry no approver's name: the recipe card leaves a
+  line for a signature (SRC-05@v1).
 - Platform: a FastAPI backend (stack `fastapi`); hosting is open.
 
 ## Links
