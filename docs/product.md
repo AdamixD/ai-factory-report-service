@@ -1,0 +1,60 @@
+# Report Service
+
+One API that turns a consumer product's data into a finished, versioned report (PDF or CSV),
+so that no product needs reporting code of its own.
+
+## Problem
+The legacy DocGen 1.x service is switched off on 31.03.2027, and its consumers must migrate to a
+new API by then (SRC-02@v1 §6.1). DocGen generates synchronously and slowly: a 12-page recipe
+card takes 8–12 s (SRC-01@v1). Today each product that needs a report either calls DocGen or
+builds the report itself (grilling session 2026-12-09).
+
+## Users
+| User | Goal | Their words |
+|---|---|---|
+| Formula creator (formula-maker), used by R&D | gets the recipe card of a formula version | "karta receptury" (SRC-02@v1), "recipe card" (SRC-01@v1) |
+| Razor configurator, used by Product Engineering | gets the bill of materials of a configuration | "zestawienie materiałowe" (SRC-02@v1), "BOM" (SRC-01@v1) |
+| Report service team | maintains the report templates and their versions | – |
+
+The users are API consumers; the product has no user interface.
+
+## North Star and input metrics
+- North Star: the share of report requests served by this service instead of DocGen, measured
+  weekly until 31.03.2027.
+- Inputs: p95 generation time; share of requests completed without an error; number of
+  connected consumers.
+
+## Goals
+- G-1 Every consumer of DocGen 1.x has migrated to this service before 31.03.2027.
+- G-2 Every product gets a finished, versioned report (PDF or CSV) through one API, without
+  reporting code of its own.
+- G-3 Report output matches the agreed reference layouts (SRC-05@v1, SRC-06@v1).
+
+## Scope
+- The recipe card in PDF and the bill of materials in CSV.
+- Creating a report returns its ID; the file is downloaded with a separate request.
+- A template registry maintained by the service team; a new template version applies to new
+  reports.
+- One API key per consumer for every operation, with request limits per consumer.
+
+## Non-goals
+- A user interface, for consumers or for template management: the team manages templates in
+  the service.
+- A compatibility layer for DocGen 1.x requests: consumers migrate to the new API.
+- OAuth or SSO: consumers authenticate with API keys only (SRC-02@v1 §3.1).
+- XLSX in the first release: it is a later, low-priority requirement (SRC-02@v1 §7.1).
+
+## Constraints
+- Repository visibility: public (pilot, fictitious data only; core ADR-0046).
+- Data: formula compositions are trade secrets: the service never logs request contents or
+  report data (SRC-02@v1 §3.3). Formula sheets name their approver (SRC-03@v1).
+- Platform: a FastAPI backend (stack `fastapi`); hosting is open.
+
+## Links
+- Requirements: `docs/requirements/requirements.md` (an FR may cite its goal G-n in its Source).
+- Roadmap: `docs/roadmap.md`. Glossary: `docs/GLOSSARY.md`.
+
+## Sources
+- SRC-01@v1 – Legacy reports (DocGen 1.x); SRC-02@v1 – Wymagania niefunkcjonalne – serwis
+  raportów; SRC-03@v1 – formula-sheet.sample.json; SRC-04@v1 – bom.sample.json;
+  SRC-05@v1 – WZÓR – karta receptury; SRC-06@v1 – BOM – wzór; grilling session 2026-12-09.
