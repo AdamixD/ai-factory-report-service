@@ -18,8 +18,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the Sources IDs of specs are judged against the merge base (#388)
       - name: Check ADR and requirement IDs
-        run: python3 scripts/ci/check_doc_ids.py
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        # A spec's Sources IDs are judged by the pull request that writes the spec (#388): against its
+        # base branch. The release pull request (head develop) and pushes write none of their own.
+        run: |
+          base=HEAD
+          if [ "$EVENT" = pull_request ] && [ "$HEAD_REF" != develop ]; then base="origin/$BASE_REF"; fi
+          python3 scripts/ci/check_doc_ids.py --base "$base"
 
   secrets:
     name: Secrets

@@ -15,7 +15,7 @@ Source: `policies/api/POLICY.md` version 0.1.0. Applies: file classes `contract`
 Rationale: a JSON number loses precision across languages and parsers; a string with a pattern gives the same value and the same validation in TypeScript, Python and the invariant vectors (ADR-0051). Money, when a product first carries amounts, becomes a separate rule: an integer in the currency's minor unit with an ISO 4217 currency.
 
 Checks:
-- contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013) – `.github/workflows/ci.yml:190`
+- contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013) – `.github/workflows/ci.yml:201`
 - GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
 - GR-API-001 (test_GR_API_001_a_matching_string_is_accepted_and_serialised_as_a_string) – `api/tests/rules/test_api_rules.py:24`
 - GR-API-001 (test_GR_API_001_a_string_outside_the_pattern_is_refused) – `api/tests/rules/test_api_rules.py:31`
@@ -54,7 +54,7 @@ Checks:
 Rationale: long-lived shared secrets are the exception for systems without OIDC, not a shortcut around the identity provider (ADR-0049).
 
 Checks:
-- GR-AUTH-002 contracts/upstreams.yaml - basic and api-key only outside the identity provider, secrets named not given (ai-factory-core ADR-0049) – `.github/workflows/ci.yml:201`
+- GR-AUTH-002 contracts/upstreams.yaml - basic and api-key only outside the identity provider, secrets named not given (ai-factory-core ADR-0049) – `.github/workflows/ci.yml:212`
 - GR-AUTH-002 (test_GR_AUTH_002_shared_secrets_only_outside_the_identity_provider) – `api/tests/rules/test_auth_rules.py:29`
 - GR-AUTH-002 (test_GR_AUTH_002_basic_on_an_upstream_in_the_identity_provider_is_refused) – `api/tests/test_upstream.py:146`
 
@@ -135,7 +135,7 @@ Source: `policies/data-model/POLICY.md` version 0.2.0. Applies: file classes `da
 Rationale: PostgreSQL folds and truncates unquoted names, so a name that breaks these limits differs between the model, the database and the export.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-002
 
@@ -144,7 +144,7 @@ Checks:
 Rationale: one key shape makes every foreign key, index and join predictable, and keeps business numbers free to change.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-003
 
@@ -153,7 +153,7 @@ Checks:
 Rationale: the name alone tells which table a column points to and in which role, in the model, the database and the export.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-004
 
@@ -162,7 +162,7 @@ Checks:
 Rationale: the domain fixes the physical and the logical datatype, so the package, the DDL and the export never contradict each other.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-005
 
@@ -171,7 +171,7 @@ Checks:
 Rationale: one spelling per word across every model makes names searchable and the derived logical names consistent.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-006
 
@@ -180,7 +180,7 @@ Checks:
 Rationale: generated audit columns have the same names, types, position and relationships in every table and every product.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-007
 
@@ -189,7 +189,7 @@ Checks:
 Rationale: without a natural key the surrogate key lets duplicates of the same thing in, and nobody can find a row by what people call it.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-008
 
@@ -198,7 +198,7 @@ Checks:
 Rationale: a rule is an object of the export with its values and display names; an inline list is invisible to the data modelling team.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-009
 
@@ -207,7 +207,7 @@ Checks:
 Rationale: the definitions are the documentation of the export; placeholders and typographic characters make it unreadable after a round trip.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-010
 
@@ -216,7 +216,7 @@ Checks:
 Rationale: a sequential key is guessable and reveals volumes; the API needs an identifier that is neither, and a name two columns share in the API is ambiguous for every client.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-011
 
@@ -225,7 +225,7 @@ Checks:
 Rationale: without the discriminator nobody can tell from a supertype row which subtype holds its details.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
 
 ### GR-DATA-012
 
@@ -234,8 +234,8 @@ Checks:
 Rationale: the model is the one source of truth (ADR-0038, ADR-0039); an edited output silently diverges from it.
 
 Checks:
-- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:209`
-- GR-DATA-012 docs/generated/data-model/ is the model's package (11 CSV files of the erwin export and model.json) with the datatypes of schema.sql (ai-factory-core FR-42, ADR-0068) – `.github/workflows/ci.yml:211`
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+- GR-DATA-012 docs/generated/data-model/ is the model's package (11 CSV files of the erwin export and model.json) with the datatypes of schema.sql (ai-factory-core FR-42, ADR-0068) – `.github/workflows/ci.yml:222`
 
 ### GR-DATA-013
 
@@ -244,7 +244,7 @@ Checks:
 Rationale: the surrogate key is internal; once it is in the contract, clients depend on it and it leaks volumes.
 
 Checks:
-- contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013) – `.github/workflows/ci.yml:190`
+- contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013) – `.github/workflows/ci.yml:201`
 
 ### GR-DATA-014
 
@@ -293,7 +293,7 @@ Checks: none – review only.
 Rationale: a diagram that disagrees with the model, or whose lines run under boxes or on top of each other, misleads every reader who never opens the CSV files (ADR-0068 point 9).
 
 Checks:
-- GR-DATA-019 the ER diagrams in docs/generated/data-model/ are the model's and pass the geometry lint (ai-factory-core FR-42, ADR-0068) – `.github/workflows/ci.yml:213`
+- GR-DATA-019 the ER diagrams in docs/generated/data-model/ are the model's and pass the geometry lint (ai-factory-core FR-42, ADR-0068) – `.github/workflows/ci.yml:224`
 
 ### GR-DATA-020
 
@@ -371,7 +371,7 @@ Source: `policies/git/POLICY.md` version 0.3.0. Applies: always.
 Rationale: the type drives release notes and versioning; the issue number links the change to its spec; a squash merge keeps the pull request title as the subject.
 
 Checks:
-- Title and commits follow Conventional Commits with the issue number (GR-GIT-001) – `.github/workflows/ci.yml:80`
+- Title and commits follow Conventional Commits with the issue number (GR-GIT-001) – `.github/workflows/ci.yml:91`
 
 ### GR-GIT-002
 
@@ -388,7 +388,7 @@ Checks: none – review only.
 Rationale: the type picks the base branch and the number ties the branch to its issue and spec directory.
 
 Checks:
-- The branch is named <type>/<issue>-<slug> (GR-GIT-003) – `.github/workflows/ci.yml:85`
+- The branch is named <type>/<issue>-<slug> (GR-GIT-003) – `.github/workflows/ci.yml:96`
 
 ### GR-GIT-004
 
@@ -397,7 +397,7 @@ Checks:
 Rationale: the pull request is where CI, review and the merge order are enforced.
 
 Checks:
-- Every commit pushed to develop or main came from a merged pull request (GR-GIT-004) – `.github/workflows/ci.yml:132`
+- Every commit pushed to develop or main came from a merged pull request (GR-GIT-004) – `.github/workflows/ci.yml:143`
 
 ### GR-GIT-005
 
@@ -406,7 +406,7 @@ Checks:
 Rationale: green checks on an outdated head say nothing about the code that lands after merge.
 
 Checks:
-- Head contains the tip of the base branch (GR-GIT-005) – `.github/workflows/ci.yml:63`
+- Head contains the tip of the base branch (GR-GIT-005) – `.github/workflows/ci.yml:74`
 
 ### GR-GIT-006
 
@@ -439,7 +439,7 @@ Checks: none – review only.
 Rationale: `scripts/ci/check_breaking.py` (CI `Commit messages`) reads the signals a script can tell for certain – in a product a destructive change of the generated DDL, in core a DDL fixture of an unchanged model or a managed path, policy, skill, agent or capability that goes – and fails without the mark; `Not breaking:` records a false alarm for review instead of a wrong `!`.
 
 Checks:
-- A breaking change carries ! in the title (GR-GIT-009, core ADR-0074) – `.github/workflows/ci.yml:90`
+- A breaking change carries ! in the title (GR-GIT-009, core ADR-0074) – `.github/workflows/ci.yml:101`
 
 ## logging
 
@@ -501,7 +501,7 @@ Source: `policies/secrets/POLICY.md` version 0.1.0. Applies: always.
 Rationale: git history is permanent and copied to every clone; a committed secret counts as leaked.
 
 Checks:
-- No secret in the commits of this event (GR-SEC-001) – `.github/workflows/ci.yml:41`
+- No secret in the commits of this event (GR-SEC-001) – `.github/workflows/ci.yml:52`
 - GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
 - GR-SEC-001 (test_GR_SEC_001_environment_is_read_only_by_settings) – `api/tests/rules/test_lint_rules.py:43`
 - GR-SEC-001 (test_GR_SEC_001_secret_settings_are_secret_str) – `api/tests/rules/test_secret_rules.py:35`
@@ -514,7 +514,7 @@ Checks:
 Rationale: `.env` files hold real values by design; the example file documents the names without them.
 
 Checks:
-- Only .env.example is committed (GR-SEC-002) – `.github/workflows/ci.yml:49`
+- Only .env.example is committed (GR-SEC-002) – `.github/workflows/ci.yml:60`
 - GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
 - GR-SEC-002 (test_GR_SEC_002_env_files_are_ignored) – `api/tests/rules/test_secret_rules.py:26`
 - GR-SEC-002 (test_GR_SEC_002_env_example_is_committed) – `api/tests/rules/test_secret_rules.py:30`
