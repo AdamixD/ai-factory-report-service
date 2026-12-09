@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "core": {
-    "tag": "v0.3.0",
-    "commit": "0f5708dff5c79ee13ab4fda8c318ff3f228449fa"
+    "tag": "v0.3.2",
+    "commit": "4b66d067079727aba109d71be2dcc5af2ed62f46"
   },
   "files": {
     ".claude/agents/af-reviewer.md": "7cb4c088c8f1accd948f463ab9dc6194acd9d0deb39b8cbc1e78eeaafb1e49c8",
@@ -56,7 +56,7 @@
     ".claude/skills/af-triage/references/defect-spec.md": "105f75ca2b30a40dfccfe02fba5fcfc89a5369c91265d7aa103ef6b0df8a3b29",
     ".factory/capabilities.json": "c51b16e668bcf77b2ee970d203bf94dd9df1ac257f7c86540427123a380972da",
     ".factory/file-classes.json": "a053bb03bcddda45887acd6ae58d51b209e8d52bf8b608623ed3f35c4c6ea869",
-    ".factory/policies.md": "ab4fb498f8566434cc37d7f0f2615f210211820d3bbfc66de4edf8625c046901",
+    ".factory/policies.md": "e442a34e9b685cefb8b4c480e17be856209de99476fd9d1059f2825abe170ed6",
     ".factory/policies/logging/log-entry.schema.json": "a8fb9143992665ac7fb05d4ff417700ddcf31cda3e52097ba4045d046cc9a86a",
     ".factory/schemas/data-model.schema.json": "2fae893adf373ae51fc229dba08ed0576668a629f2602138f03ffad1945b5067",
     ".factory/schemas/idp.schema.json": "00145250b71eafa7aeaa5129ef9db2d66c512ad15341311fa3952aa8f563c310",
@@ -64,7 +64,7 @@
     ".factory/schemas/upstreams.schema.json": "0efa423a3197ec26a8ba6384d35a3688fdf61f947c9f77fcbf257aff4c59345e",
     ".factory/speckit.lock.json": "d7ae7f3edb107cd7aa3311c0a80389423fac3a5b8fc23d293b641ce57537a531",
     ".gitattributes": "b999844a508ace265209450b9e2b7d23d4c79a783b3f90db3848571b9c72840c",
-    ".github/workflows/ci.yml": "6f67f946f77998e7789bb029dc35bd30f73d706e81a97d0273453734f8dbf447",
+    ".github/workflows/ci.yml": "fdba1e5501538608384cac46f25895722b3c2a7105b7f0f7dd03d78a2e6befd1",
     ".github/workflows/core-sync.yml": "9bad72fb4633f70e87eead0ba612e2bd241702ce64c5e21ffd34ea8b80e9acd8",
     ".github/workflows/fastapi.yml": "50075c5ef46cf238832be4e37b0d9b3da5e2227165025885af2854f3f9220d24",
     ".github/workflows/review.yml": "6b85eff731aff5b8886e65c53eba47438f7f9081225d6a2031f5d18b89a33263",
@@ -85,7 +85,7 @@
     "api/scripts/dev_token.py": "ddbdc4002682fee0eb1d562ed2868cffee7587d9011e8f1df535517b58ba845d",
     "api/scripts/gates.py": "b6bc91572656d072bf7829c14c0315621b70824e57049a1fdc330a6d64c2d95b",
     "api/scripts/http_probe.py": "15493c4cf162073447c1a4dc06cba30019086699a618410a5342e7fbae457170",
-    "api/scripts/image_smoke.py": "e9790ca47c70f9afc29ca788552193281d21bed2525b064797324b4429b3d194",
+    "api/scripts/image_smoke.py": "78d3dd24c759ea653c913daab7a274f5cc86322688729db000ef5c0ef6a51fee",
     "api/scripts/migrate.py": "a1983cdc14518512efec0106f57b98ae21219e826309c5c8b6dedd17f120cbc5",
     "api/scripts/schema_compare.py": "328c4eb3f6c967f759f1985ed388e1292b7c3ac21686df6e1e652c81f6d6cbdb",
     "api/scripts/serve.py": "001c63649899f9d7d9458179b326d2d02d325560ef4ca02c207639c659125935",
@@ -119,7 +119,7 @@
     "scripts/ci/check_breaking.py": "ad506ab4b156440d75f8956f89b4245f004a72d48847f17987db414a00e85f44",
     "scripts/ci/check_commits.py": "d807cfde59f66da66f29480b5c6c824055a6b9b381d60ea7ac278c42b489dbef",
     "scripts/ci/check_contract.py": "4a2d068bf2b233ed0934cb5cbb4f491d8caf093b90e409b4975608616ad1919f",
-    "scripts/ci/check_doc_ids.py": "096fb18d48281a7b70203170eba015bed0fe387038ef3f3147d94cb6f629d863",
+    "scripts/ci/check_doc_ids.py": "86844ad7b0c07d9935ed9b69c9f86b248eb2918140cbffe29338595cc3baaea2",
     "scripts/ci/check_env_files.py": "456a243d9bca542e6509c08685d4fdd342cb60139a9363eb8070bab8c482635f",
     "scripts/ci/check_issue_type.py": "874ebbbbcb8399662a79aaba6cf287494b35b6a77f55d72499cb182b95db7a02",
     "scripts/ci/check_pushed_via_pr.py": "3683ed499441c31ca4facb808a2687471e8b1c8ee0b7b0c281296228a2cd32c2",
