@@ -9,3 +9,7 @@ branches:
   integration: develop
   production: main
   template: "{type}/{number}-{slug}"  # number = GitHub issue, not padded
+data-model:
+  name: Report Service
+  domains: docs/data-model-domains.csv
+  abbreviations: docs/data-model-abbreviations.csv

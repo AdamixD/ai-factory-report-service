@@ -1,0 +1,4 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Entity.Logical.Dimension SCD Type,Entity.Logical.Data Refresh Period,Entity.Logical.Entity Released On Production
+Report Service,Report Service,Model,App User,app_user,A product that requests reports from the service through its API.,A product that requests reports from the service through its API.,Not SCD,Monthly,No
+Report Service,Report Service,Model,Report,report,"One generated document of one report type, created at a consumer's request and kept for a limited time.","One generated document of one report type, created at a consumer's request and kept for a limited time.",Not SCD,Monthly,No
+Report Service,Report Service,Model,Report File,report_file,"The rendered file of a report, kept in the database until the report expires and then deleted.","The rendered file of a report, kept in the database until the report expires and then deleted.",Not SCD,Monthly,No

@@ -1,0 +1,2 @@
+Domain,Replaces,Physical Name,Suffix,PostgreSQL Type,Logical Datatype,Logical Datatype Length,Logical Datatype Scale,Definition
+Count,,,_cnt,bigint,HUGE,N/A,N/A,A whole number of things counted: zero or more.

@@ -1,0 +1,13 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Generate As Constraint,Index Type
+App User,app_user,Table,XPKApp User,,,,true,PK
+App User,app_user,Table,XAK1App User,,,,true,AK1
+App User,app_user,Table,XIF1App User,,,,true,IF1
+App User,app_user,Table,XIF2App User,,,,true,IF2
+Report,report,Table,XPKReport,,,,true,PK
+Report,report,Table,XAK1Report,,,,true,AK1
+Report,report,Table,XIF1Report,,,,true,IF1
+Report,report,Table,XIF2Report,,,,true,IF2
+Report,report,Table,XIF3Report,,,,true,IF3
+Report File,report_file,Table,XPKReport File,,,,true,PK
+Report File,report_file,Table,XIF1Report File,,,,true,IF1
+Report File,report_file,Table,XIF2Report File,,,,true,IF2

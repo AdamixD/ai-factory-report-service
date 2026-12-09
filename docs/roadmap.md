@@ -18,6 +18,10 @@
 | E2 | Backend: authentication, roles and report access | FR-12, FR-18, FR-19 | E1 | planned | – | CR-001 replaces FR-11, FR-14 and withdraws FR-15 |
 | E3 | Backend: recipe card reports, download, metadata and retention | FR-01, FR-03, FR-04, FR-05, FR-07, FR-08, FR-09, FR-13, FR-16 | E2 | planned | – | – |
 | E4 | Backend: bill of materials reports | FR-02, FR-06, FR-07, FR-08, FR-10 | E3 | planned | – | – |
+| US-01 | Authenticate consumers with client credentials and enforce a role per operation (E2) | FR-12, FR-18, FR-19 | E1 | planned | – | – |
+| US-02 | Create a recipe card in PDF from a recipe card input (E3) | FR-01, FR-05, FR-07, FR-08, FR-09, FR-16 | US-01 | planned | – | contract: POST /v1/recipe-cards |
+| US-03 | Read a report's metadata and download its file until it expires (E3) | FR-03, FR-04, FR-12, FR-13 | US-02 | planned | – | contract: GET /v1/reports/{reportId}, GET /v1/reports/{reportId}/file |
+| US-04 | Create a bill of materials in CSV from a bill of materials input (E4) | FR-02, FR-06, FR-07, FR-08, FR-10 | US-03 | planned | – | contract: POST /v1/bills-of-materials |
 
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |

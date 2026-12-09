@@ -1,0 +1,7 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Display Name
+Report Format,Report_Format,Validation Rule,pdf,pdf,,,PDF
+Report Format,Report_Format,Validation Rule,csv,csv,,,CSV
+Report Status,Report_Status,Validation Rule,available,available,,,Available
+Report Status,Report_Status,Validation Rule,expired,expired,,,Expired
+Report Type,Report_Type,Validation Rule,recipe_card,recipe_card,,,Recipe card
+Report Type,Report_Type,Validation Rule,bill_of_materials,bill_of_materials,,,Bill of materials
