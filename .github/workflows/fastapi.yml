@@ -150,7 +150,7 @@ jobs:
         run: uv sync --locked
       - name: GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules)
         if: needs.scope.outputs.api != 'skip'
-        run: uv run pytest -m "not db"
+        run: uv run pytest -m 'not db and not contract'   # a step's -m replaces addopts; contract tests run in the gates (#396)
 
   db:
     name: API database
@@ -198,7 +198,7 @@ jobs:
         run: uv sync --locked
       - name: Repository and integration tests on PostgreSQL 16 (ADR-0055)
         if: needs.scope.outputs.api != 'skip'
-        run: uv run pytest -m db
+        run: uv run pytest -m 'db and not contract'   # gate 3 runs the canon test and skips a fully planned canon (#396)
       - name: One Alembic head, alembic check, Squawk, migrations equal docs/generated/schema.sql (ADR-0039)
         if: needs.scope.outputs.api != 'skip'
         run: uv run python -m scripts.db_checks
