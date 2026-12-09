@@ -1,0 +1,102 @@
+/* Recipe card, template version 2: the layout of SRC-05@v1 with the optional details of FR-20
+   (CR-002): raw material codes, deviations, the approver's name, the superseding version. */
+@page {
+  size: A4;
+  margin: 22mm 18mm 24mm 18mm;
+  @bottom-left {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7pt;
+    color: #8a8a8a;
+    white-space: pre;
+    vertical-align: bottom;
+    padding-bottom: 8mm;
+  }
+  @bottom-right {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7pt;
+    color: #8a8a8a;
+    vertical-align: bottom;
+    padding-bottom: 8mm;
+  }
+}
+
+html {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 8.5pt;
+  color: #000;
+}
+
+h1 {
+  font-size: 16pt;
+  text-align: center;
+  margin: 0 0 4mm;
+}
+
+h2 {
+  font-size: 11pt;
+  margin: 8mm 0 2mm 2mm;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border: 0.6pt solid #8a8a8a;
+  padding: 1.2mm 2mm;
+  text-align: left;
+  vertical-align: top;
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+table.header th,
+table.header td {
+  width: 25%;
+}
+
+table.composition thead th,
+section.allergens thead th,
+section.deviations thead th {
+  background: #e9edf4;
+}
+
+table.composition .phase {
+  width: 7%;
+}
+
+table.composition .code {
+  width: 12%;
+}
+
+table.composition tr,
+section.deviations tr {
+  page-break-inside: avoid;
+}
+
+p.superseded {
+  margin: 0 0 4mm;
+  padding: 2mm 3mm;
+  border: 1.2pt solid #000;
+  font-size: 11pt;
+  font-weight: bold;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+section.deviations .subject {
+  width: 30%;
+}
+
+section.allergens table {
+  width: 70%;
+  margin: 0 auto;
+}
+
+p.approval {
+  margin-top: 14mm;
+  font-size: 10pt;
+  overflow-wrap: anywhere;
+}

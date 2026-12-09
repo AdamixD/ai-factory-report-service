@@ -42,7 +42,7 @@ def file_name(code: str, version: str) -> str:
 
 
 def context(card: RecipeCardInput, generated_at: datetime) -> dict[str, object]:
-    """What template recipe-card prints: the input, its labels and the totals of the composition."""
+    """What template recipe-card prints: the input, its labels, the totals and the optional details (FR-20)."""
     items = [item for phase in card.phases for item in phase.items]
     batch = f"{quantity_pl(card.batch_size.value)} {card.batch_size.unit}"
     return {
@@ -52,6 +52,8 @@ def context(card: RecipeCardInput, generated_at: datetime) -> dict[str, object]:
         "batch": batch,
         "total_percent": sum((item.percent for item in items), Decimal(0)),
         "total_mass": sum((item.mass_grams for item in items), Decimal(0)),
+        "has_codes": any(item.raw_material_code is not None for item in items),
+        "deviations": card.deviations or [],
     }
 
 
