@@ -1,0 +1,44 @@
+{
+  "type": "bom",
+  "configurationId": "cfg-0042",
+  "configurationName": "Premium 5 / Pro Grip",
+  "currency": "EUR",
+  "lines": [
+    {
+      "partNo": "HN-200",
+      "description": "Handle Pro Grip",
+      "componentType": "handle",
+      "qty": 1,
+      "unitCost": 3.1
+    },
+    {
+      "partNo": "HD-P02",
+      "description": "Pivot head M2",
+      "componentType": "head",
+      "qty": 1,
+      "unitCost": 0.91,
+      "width": "1.65 in"
+    },
+    {
+      "partNo": "BL-5",
+      "description": "Blade set 5",
+      "componentType": "blade_set",
+      "quantity": 1,
+      "unitCost": 0.47
+    },
+    {
+      "partNo": "CR-5P",
+      "description": "Wkład 5 Premium",
+      "componentType": "cartridge",
+      "qty": 1,
+      "unitCost": 0.36
+    },
+    {
+      "partNo": "GD-CX",
+      "description": "Comb guard CX",
+      "componentType": "guard",
+      "qty": 1,
+      "unitCost": 0.12
+    }
+  ]
+}
