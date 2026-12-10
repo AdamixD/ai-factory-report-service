@@ -5,8 +5,9 @@ so that no product needs reporting code of its own.
 
 ## Problem
 The legacy DocGen 1.x service is switched off on 31.03.2027, and its consumers must migrate to a
-new API by then (SRC-02@v1 §6.1). DocGen generates synchronously and slowly: a 12-page recipe
-card takes 8–12 s (SRC-01@v1). Today each product that needs a report either calls DocGen or
+new API by then (SRC-02@v2 §6.1). DocGen generates synchronously and slowly: a 12-page recipe
+card takes 8–12 s (SRC-01@v1), and recipe cards with a stability annex run to 10–15 pages, too
+long to wait for in one request (SRC-02@v2). Today each product that needs a report either calls DocGen or
 builds the report itself (grilling session 2026-12-09).
 
 ## Users
@@ -39,7 +40,9 @@ The users are API consumers; the product has no user interface.
 - The recipe card in PDF and the bill of materials in CSV, in Polish, laid out by the service
   to match the reference layouts; one input schema per report type, based on the consumers'
   documents (SRC-03@v1, SRC-04@v1).
-- Creating a report returns its ID; the file is downloaded with a separate request.
+- Creating a report accepts it and returns its ID at once; the service renders it asynchronously,
+  and the consumer reads its state and downloads the file once it is available (SRC-02@v2 §1.1,
+  CR-003).
 - A template registry maintained by the service team; a new template version applies to new
   reports.
 - One credential per consumer for every operation: OAuth2 client credentials of the identity
@@ -59,9 +62,10 @@ The users are API consumers; the product has no user interface.
 ## Constraints
 - Repository visibility: public (pilot, fictitious data only; core ADR-0046).
 - Data: formula compositions are trade secrets: the service never logs request contents or
-  report data (SRC-02@v1 §3.3). A recipe card may carry the approver's name when the consumer
-  sends it (CR-002), so a stored report file may hold an employee's personal data for its 30
-  days; without it the card leaves the approver line for a signature (SRC-05@v1).
+  report data (SRC-02@v2 §3.3); it keeps a report's input only until the report is rendered or
+  fails (CR-003). A recipe card may carry the approver's name when the consumer
+  sends it (CR-002), so a stored report file may hold an employee's personal data for its 7
+  days (CR-003); without it the card leaves the approver line for a signature (SRC-05@v1).
 - Platform: a FastAPI backend (stack `fastapi`); hosting is open.
 
 ## Links
@@ -69,6 +73,7 @@ The users are API consumers; the product has no user interface.
 - Roadmap: `docs/roadmap.md`. Glossary: `docs/GLOSSARY.md`.
 
 ## Sources
-- SRC-01@v1 – Legacy reports (DocGen 1.x); SRC-02@v1 – Wymagania niefunkcjonalne – serwis
+- SRC-01@v1 – Legacy reports (DocGen 1.x); SRC-02@v2 (supersedes v1) – Wymagania niefunkcjonalne – serwis
   raportów; SRC-03@v1 – formula-sheet.sample.json; SRC-04@v1 – bom.sample.json;
-  SRC-05@v1 – WZÓR – karta receptury; SRC-06@v1 – BOM – wzór; grilling session 2026-12-09.
+  SRC-05@v1 – WZÓR – karta receptury; SRC-06@v1 – BOM – wzór; grilling sessions 2026-12-09 and
+  2026-12-10 (CR-003).
