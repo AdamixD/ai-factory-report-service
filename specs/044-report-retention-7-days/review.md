@@ -26,8 +26,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/044-report-retention-7-days/plan.md:54 | plan Decision 3 (T009) | The migration now records the system user in the audit columns (R1-1), but plan Decision 3 still says the audit columns are not touched and T009 does not mention them. | open |
-| R2-2 | P2 | standards | api/migrations/versions/0003_retention_7_days.py:32 | – | The downgrade also sets the audit columns to the system user, but no test covers it; removing those assignments from the downgrade would fail no test. | open |
-| R2-3 | P3 | data | docs/data-model.md:45 | US-06 (#45) | `report_status_code` cites FR-24 next to the dropped BR-06, and its definition still says a report has no pending or failed state; US-06 plans the states, so not a defect of this change. | open |
+| R2-1 | P2 | spec | specs/044-report-retention-7-days/plan.md:54 | plan Decision 3 (T009) | The migration now records the system user in the audit columns (R1-1), but plan Decision 3 still says the audit columns are not touched and T009 does not mention them. | fixed in `2fc91f7` |
+| R2-2 | P2 | standards | api/migrations/versions/0003_retention_7_days.py:32 | – | The downgrade also sets the audit columns to the system user, but no test covers it; removing those assignments from the downgrade would fail no test. | fixed in `2fc91f7` |
+| R2-3 | P3 | data | docs/data-model.md:45 | US-06 (#45) | `report_status_code` cites FR-24 next to the dropped BR-06, and its definition still says a report has no pending or failed state; US-06 plans the states, so not a defect of this change. | carried: R3-1 |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `2fc91f7`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | data | docs/data-model.md:45 | US-06 (#45) | `report_status_code` cites FR-24 next to the dropped BR-06, and its definition still says a report has no pending or failed state; US-06 plans the states, so not a defect of this change. | open |
 
 Verdict: pass with remarks
