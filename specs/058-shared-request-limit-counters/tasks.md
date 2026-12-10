@@ -40,4 +40,4 @@ ADR-0003's confirmation; each story's tests are listed with it.
 - [x] T012 045 R3-3 and R3-4 in api/tests/test_generation.py (plan 8)
 - [x] T013 docs/tech.md: Request limit, Report retention (purge), Asynchronous generation (045 R3-1); docs/structure.md: `app/request_limit/` (FR-008, plan 9)
 - [x] T014 Checks in api/: ruff, ruff format, mypy, lint-imports, pytest with `db`, `scripts.db_checks`, `scripts.gates all`; repository checks of AGENTS.md
-- [ ] T015 specs/045-async-report-generation/review.md: R3-1..R3-4 `fixed in <sha>`; docs/roadmap.md T-02 `done` (plan 8, 9)
+- [ ] T015 R3-1..R3-4 of 045 recorded `fixed in <sha>` in this feature's review.md and the pull request description (045's directory is immutable); docs/roadmap.md T-02 `done` (plan 8, 9)

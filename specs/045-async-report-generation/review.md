@@ -51,9 +51,9 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | spec | specs/045-async-report-generation/spec.md:117 | FR-010 | The amended FR-010 names null times only for a report that timed out while generating, but `log_timeouts` (api/app/reports/creation.py:134) also logs `generation_ms` null for one that timed out while queued; plan.md:87-88 and docs/tech.md:54 describe the null only for `queue_ms`. | fixed in `3c10536` (T-02, #58) |
-| R3-2 | P3 | standards | api/scripts/purge_reports.py:7 | – | The rewrapped docstring line 7 is now 159 characters, over the line length of 110 (R2-5). | fixed in `3c10536` (T-02, #58) |
-| R3-3 | P3 | standards | api/tests/test_generation.py:353 | – | The f-string in `Everything.emit` is 140 characters, over the line length of 110; build the exception text in a local variable first. | fixed in `3c10536` (T-02, #58) |
-| R3-4 | P3 | standards | api/tests/test_generation.py:345 | – | The comment says `ck_report_file_name` refuses the long file name, but the column is `varchar(200)`, so PostgreSQL refuses it as too long before the check runs. | fixed in `3c10536` (T-02, #58) |
+| R3-1 | P3 | spec | specs/045-async-report-generation/spec.md:117 | FR-010 | The amended FR-010 names null times only for a report that timed out while generating, but `log_timeouts` (api/app/reports/creation.py:134) also logs `generation_ms` null for one that timed out while queued; plan.md:87-88 and docs/tech.md:54 describe the null only for `queue_ms`. | open |
+| R3-2 | P3 | standards | api/scripts/purge_reports.py:7 | – | The rewrapped docstring line 7 is now 159 characters, over the line length of 110 (R2-5). | open |
+| R3-3 | P3 | standards | api/tests/test_generation.py:353 | – | The f-string in `Everything.emit` is 140 characters, over the line length of 110; build the exception text in a local variable first. | open |
+| R3-4 | P3 | standards | api/tests/test_generation.py:345 | – | The comment says `ck_report_file_name` refuses the long file name, but the column is `varchar(200)`, so PostgreSQL refuses it as too long before the check runs. | open |
 
 Verdict: pass with remarks

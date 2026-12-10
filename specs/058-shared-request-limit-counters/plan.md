@@ -100,8 +100,9 @@ than a minute. The open P3 remarks R3-1..R3-4 of 045 are fixed in the files touc
 8. **045 remarks**: R3-1 in `docs/tech.md` (Asynchronous generation: `queue_ms` is null for a report that
    timed out while generating, `generation_ms` for one that timed out while queued); R3-3 and R3-4 in
    `api/tests/test_generation.py` (the f-string built in a local variable; the comment names
-   `varchar(200)`); R3-2 with decision 6. Each recorded `fixed in <sha>` in
-   `specs/045-async-report-generation/review.md`; 045's spec and plan stay unchanged.
+   `varchar(200)`); R3-2 with decision 6. `specs/045-async-report-generation/` is immutable
+   (constitution II, CI `Spec artefacts`): each remark is recorded `fixed in <sha>` in this feature's
+   `review.md` (round 1, "Folded-in remarks") and in the pull request description.
 9. **Docs**: `docs/tech.md` Request limit (shared counter, statement, commit before the operation, no
    fail-open, unlogged, purge clean-up; "one instance until E5" goes), Report retention (the purge also
    deletes old counters); `docs/structure.md` (`app/request_limit/`); roadmap T-02 `done` before the
