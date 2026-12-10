@@ -159,8 +159,28 @@ def test_the_downgrade_gives_30_days_back_only_to_reports_still_available(
     young = stored_30_days(api, issuer, database, timedelta(days=2))
     expired = stored_30_days(api, issuer, database, timedelta(days=40))
     database.migrate("0003")
+    with database.sessions() as session:  # the updater as before 0003, so the downgrade's shows
+        session.execute(
+            update(Report).values(
+                audit_update_by_consumer_key=Report.audit_create_by_consumer_key,
+                audit_update_ts=Report.audit_create_ts,
+            )
+        )
+        session.commit()
+    before = datetime.now(UTC)
 
     database.migrate("0002", down=True)
 
     assert stored(database, young) == (THIRTY_DAYS, "available", True)
     assert stored(database, expired) == (SEVEN_DAYS, "expired", False)
+    with database.sessions() as session:
+        system_session(session)
+        system = user_key(session)
+        rows = {
+            r.report_uid: r
+            for r in session.scalars(select(Report).where(Report.report_uid.in_([young, expired])))
+        }
+        assert rows[young].audit_update_by_consumer_key == system
+        assert rows[young].audit_update_ts >= before
+        assert rows[expired].audit_update_by_consumer_key != system
+        assert rows[expired].audit_update_ts < before

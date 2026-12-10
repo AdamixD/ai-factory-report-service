@@ -30,7 +30,7 @@ description: "Tasks of US-07: keep a report's file for 7 days after it became av
 
 ## Phase 5: User Story 3 – reports stored before the change follow the same rule (P2)
 
-- [x] T009 [US3] Migration api/migrations/versions/0003_retention_7_days.py: `expiry_ts = generation_ts + 7 days` for every report, the comments of `report.generation_ts`, `report.expiry_ts`, `report_file.file_bin` as docs/generated/schema.sql states them; downgrade: the comments of 0002 and `generation_ts + 30 days` only for reports stored as `available` (FR-005, plan 3)
+- [x] T009 [US3] Migration api/migrations/versions/0003_retention_7_days.py: `expiry_ts = generation_ts + 7 days` for every report, the comments of `report.generation_ts`, `report.expiry_ts`, `report_file.file_bin` as docs/generated/schema.sql states them, the system user and the time in the audit columns of every changed row; downgrade: the comments of 0002 and `generation_ts + 30 days` only for reports stored as `available`, with the same audit columns (FR-005, plan 3)
 - [x] T010 [US3] Tests (db) in api/tests/test_retention_migration.py on a throwaway database migrated to 0002: reports generated 2 days ago, 10 days ago (available, with its file) and 40 days ago (expired by the purge, no file) with 30-day expiries; after the upgrade every expiry is generation + 7 days, nothing is deleted, no status changes; the 10-day one reads expired with 410 until the purge deletes its file; the downgrade restores 30 days only for the available ones (FR-005, SC-004)
 
 ## Phase 6: Polish
