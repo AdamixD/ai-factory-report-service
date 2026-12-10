@@ -4,8 +4,9 @@ Every stored report expires 7 days after its generation time, the moment it beca
 instead of 30 days; the comments of report.generation_ts, report.expiry_ts and report_file.file_bin
 follow docs/generated/schema.sql. The upgrade deletes nothing and changes no stored status: a report
 whose new expiry time is already past is answered as expired (410) from now on, and the next purge
-deletes its file (scripts/purge_reports.py). No column, key or constraint changes; the check
-expiry_ts > generation_ts holds before and after.
+deletes its file (scripts/purge_reports.py). A changed row records the system user and the time of
+the migration in its audit columns, as the purge does (app/core/audit.py). No column, key or
+constraint changes; the check expiry_ts > generation_ts holds before and after.
 
 Revision ID: 0003
 Revises: 0002
@@ -21,13 +22,15 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 SEVEN_DAYS = (
-    "UPDATE report SET expiry_ts = generation_ts + interval '7 days' "
+    "UPDATE report SET expiry_ts = generation_ts + interval '7 days', audit_update_ts = now(), "
+    "audit_update_by_consumer_key = (SELECT consumer_key FROM consumer WHERE subject_id = 'system') "
     "WHERE expiry_ts <> generation_ts + interval '7 days'"
 )
 # Only a report still stored as available gets its 30 days back: an expired one may have lost its
 # file to the purge and must not look available again.
 THIRTY_DAYS = (
-    "UPDATE report SET expiry_ts = generation_ts + interval '30 days' "
+    "UPDATE report SET expiry_ts = generation_ts + interval '30 days', audit_update_ts = now(), "
+    "audit_update_by_consumer_key = (SELECT consumer_key FROM consumer WHERE subject_id = 'system') "
     "WHERE report_status_code = 'available' AND expiry_ts <> generation_ts + interval '30 days'"
 )
 

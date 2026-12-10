@@ -8,7 +8,6 @@ import logging
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -17,17 +16,14 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session
-from app.core.auth import get_validator
-from app.core.db import get_session
 from app.reports.models import Report, ReportFile
 from app.reports.retention import RECORD_RETENTION, RETENTION
 from app.reports.service import purge
 from tests.oidc_issuer import Issuer
-from tests.recipe_card_data import card
+from tests.report_requests import client, create, token
 
 pytestmark = pytest.mark.db
 
-WRITER = ["RecipeCard.Writer", "Report.Reader"]  # formula-maker (contracts/idp.yaml)
 BLADE_MAKER = ["BillOfMaterials.Writer", "Report.Reader"]
 PROBLEM = "application/problem+json"
 
@@ -44,27 +40,8 @@ def sessions(db_engine: Engine) -> sessionmaker[Session]:
 
 @pytest.fixture
 def api(app: FastAPI, sessions: sessionmaker[Session], issuer: Issuer) -> Iterator[TestClient]:
-    def session() -> Iterator[Session]:
-        with sessions() as value:
-            yield value
-
-    validator = issuer.validator()
-    app.dependency_overrides[get_session] = session
-    app.dependency_overrides[get_validator] = lambda: validator
-    with TestClient(app, raise_server_exceptions=False) as client:
-        yield client
-
-
-def token(issuer: Issuer, subject: str, roles: list[str]) -> dict[str, str]:
-    profile = issuer.profile
-    return issuer.bearer(**{profile.subject: subject, profile.roles: roles})
-
-
-def create(api: TestClient, issuer: Issuer, subject: str = "formula-maker") -> dict[str, Any]:
-    answer = api.post("/v1/recipe-cards", json=card(), headers=token(issuer, subject, WRITER))
-    assert answer.status_code == 201, answer.text
-    body: dict[str, Any] = answer.json()
-    return body
+    with client(app, sessions, issuer) as test_client:
+        yield test_client
 
 
 def age(sessions: sessionmaker[Session], report_id: str, by: timedelta) -> None:

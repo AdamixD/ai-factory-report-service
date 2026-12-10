@@ -1,13 +1,14 @@
 # Data model – report-service
 
-The logical relational model of what report-service stores: the reports it generated, their
-files until they expire, and the consumers that requested them. Derived from
-`docs/domain-model.md`, the register (FR-01..FR-20 with CR-001 and CR-002; the retention of FR-24
-under CR-003) and SRC-01@v1, SRC-02@v2, SRC-05@v1 and SRC-06@v1. The inputs of a report (formulas, configurations) are never stored (BR-09); the
-consistency checks of the inputs (BR-10, BR-11) and the rendering-only rule (BR-12) apply to
-requests, not to stored data, and their cases are the invariant vectors in `tests/vectors/`.
-Report files stay in the database, up to 10 MB each (BR-13), a deliberate deviation from
-GR-DATA-018 until the platform brings object storage (roadmap E5). Terms: `docs/GLOSSARY.md`.
+The logical relational model of what report-service stores: the reports it generated, their files
+until they expire, and the consumers that requested them. Derived from `docs/domain-model.md`, the
+register (FR-01..FR-20 with CR-001 and CR-002; the retention of FR-24 under CR-003) and SRC-01@v1,
+SRC-02@v2, SRC-05@v1 and SRC-06@v1. The inputs of a report (formulas, configurations) are never
+stored (BR-09); the consistency checks of the inputs (BR-10, BR-11) and the rendering-only rule
+(BR-12) apply to requests, not to stored data, and their cases are the invariant vectors in
+`tests/vectors/`. Report files stay in the database, up to 10 MB each (BR-13), a deliberate
+deviation from GR-DATA-018 until the platform brings object storage (roadmap E5). Terms:
+`docs/GLOSSARY.md`.
 
 ![Logical ER diagram](generated/data-model/Report%20Service_logical.svg)
 ![Physical ER diagram](generated/data-model/Report%20Service_physical.svg)
@@ -57,7 +58,7 @@ Kind: technical · Subject areas: Reports
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
 |---|---|---|---|---|---|---|---|---|
 | report_key | Surrogate Key | no | PK, FK | – | – | – | The report this file belongs to. | FR-03 |
-| file_bin | Binary | no | – | – | rule: deleted when the report expires (BR-08) | personal | Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 7 days; the class is personal, the stricter of the two, and the file stays a business secret. | FR-03; FR-20; BR-08; BR-09; BR-13; SRC-02@v1 §3.3; GLOSSARY approver |
+| file_bin | Binary | no | – | – | rule: deleted when the report expires (BR-08) | personal | Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 7 days; the class is personal, the stricter of the two, and the file stays a business secret. | FR-03; FR-20; FR-24; BR-08; BR-09; BR-13; SRC-02@v2 §3.3, §4.1; GLOSSARY approver |
 
 ## Validation rules
 

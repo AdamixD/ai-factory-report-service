@@ -23,14 +23,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import URL, create_engine, delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.audit import system_session
-from app.core.auth import get_validator
-from app.core.db import get_session
+from app.core.audit import system_session, user_key
 from app.reports.models import Report, ReportFile
 from app.reports.service import purge
 from tests.databases import throwaway_database
 from tests.oidc_issuer import Issuer
-from tests.test_reports_api import create, token
+from tests.report_requests import client, create, token
 
 pytestmark = pytest.mark.db
 
@@ -70,15 +68,8 @@ def issuer() -> Issuer:
 
 @pytest.fixture
 def api(app: FastAPI, database: Database, issuer: Issuer) -> Iterator[TestClient]:
-    def session() -> Iterator[Session]:
-        with database.sessions() as value:
-            yield value
-
-    validator = issuer.validator()
-    app.dependency_overrides[get_session] = session
-    app.dependency_overrides[get_validator] = lambda: validator
-    with TestClient(app, raise_server_exceptions=False) as client:
-        yield client
+    with client(app, database.sessions, issuer) as test_client:
+        yield test_client
 
 
 def stored_30_days(api: TestClient, issuer: Issuer, database: Database, age: timedelta) -> uuid.UUID:
@@ -125,6 +116,21 @@ def test_the_upgrade_moves_every_report_to_7_days_and_deletes_nothing(
     assert stored(database, young) == (SEVEN_DAYS, "available", True)
     assert stored(database, past_new_expiry) == (SEVEN_DAYS, "available", True)
     assert stored(database, expired) == (SEVEN_DAYS, "expired", False)
+
+
+def test_the_upgrade_records_the_system_user_as_the_updater(
+    api: TestClient, issuer: Issuer, database: Database
+) -> None:
+    uid = stored_30_days(api, issuer, database, timedelta(days=2))
+    before = datetime.now(UTC)
+
+    database.migrate("0003")
+
+    with database.sessions() as session:
+        system_session(session)
+        report = session.scalars(select(Report).where(Report.report_uid == uid)).one()
+        assert report.audit_update_by_consumer_key == user_key(session)
+        assert report.audit_update_ts >= before
 
 
 def test_a_report_past_its_new_expiry_answers_expired_until_the_purge_removes_its_file(

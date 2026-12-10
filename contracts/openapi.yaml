@@ -99,7 +99,7 @@ paths:
         Answers for an available and for an expired report (status expired, no file) until its
         record is deleted one year after expiry (FR-24); then, and for another consumer's report, 404.
       tags: [Reports]
-      x-fr: [FR-04, FR-12, FR-24, FR-18, FR-19]
+      x-fr: [FR-04, FR-12, FR-18, FR-19, FR-24]
       security:
         - oauth2: [Report.Reader]
       responses:
@@ -130,7 +130,7 @@ paths:
       operationId: downloadReportFile
       summary: Download a report's file
       tags: [Reports]
-      x-fr: [FR-03, FR-12, FR-24, FR-18, FR-19]
+      x-fr: [FR-03, FR-12, FR-18, FR-19, FR-24]
       security:
         - oauth2: [Report.Reader]
       responses:
