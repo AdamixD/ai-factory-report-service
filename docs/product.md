@@ -66,7 +66,9 @@ The users are API consumers; the product has no user interface.
   fails (CR-003). A recipe card may carry the approver's name when the consumer
   sends it (CR-002), so a stored report file may hold an employee's personal data for its 7
   days (CR-003); without it the card leaves the approver line for a signature (SRC-05@v1).
-- Platform: a FastAPI backend (stack `fastapi`); hosting is open.
+- Platform: a FastAPI backend (stack `fastapi`) on Azure through ai-factory-core's deployment
+  (core US-31), with Microsoft Entra ID as the identity provider (E5 grilling, #56); no cloud
+  deployment until the maintainer lifts his constraint of 2026-12-08.
 
 ## Links
 - Requirements: `docs/requirements/requirements.md` (an FR may cite its goal G-n in its Source).
