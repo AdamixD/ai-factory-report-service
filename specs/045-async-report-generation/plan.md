@@ -84,7 +84,8 @@ with `report_input`, migration 0004.
    exception type only; past the bound → `generation_timeout`); delete `report_input`; log
    `report_generation_finished` with type, consumer subject, outcome, error code, `queue_ms`,
    `generation_ms` (NFR-13); every report recorded failed with a timeout (by the worker or the
-   purge) gets the same end entry under its accepting trace ID (review R1-1). The file expires 7
+   purge) gets the same end entry under its accepting trace ID (review R1-1), with `queue_ms`
+   of the whole bound when it was queued and null when it was generating (its start is not stored). The file expires 7
    days after it was stored, when the report became available (FR-24; review R1-2).
 6. **Worker** (`api/scripts/render_worker.py`): settings and JSON logs as the purge; the system user
    (`system_session`); a loop of steps, sleeping 1 s when nothing was done; `SIGTERM`/`SIGINT` set a

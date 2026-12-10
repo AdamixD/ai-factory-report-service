@@ -16,14 +16,17 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session
+from app.core.db import database_url
 from app.core.logging import trace_id_var
+from app.core.settings import get_settings
 from app.generation import service as generation
 from app.generation.service import Outcome, step
 from app.reports import repository
-from app.reports.creation import Rendered
+from app.reports.creation import Rendered, make_available
 from app.reports.models import Report, ReportFile, ReportInput
 from app.reports.retention import GENERATION_BOUND
 from app.reports.service import purge
+from scripts import render_worker
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card
 from tests.report_requests import WRITER, client, drop_queue, token
@@ -232,26 +235,20 @@ def test_rendering_logs_carry_the_accepting_trace_id_and_the_times_but_no_input(
     api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
 ) -> None:
     uid = accept(api, issuer, traceparent=f"00-{TRACE}-00f067aa0ba902b7-01")
-    capture = TraceCapture()
-    logger = logging.getLogger("app")
-    logger.addHandler(capture)
-    logger.setLevel(logging.INFO)
-    try:
-        assert step(sessions) is Outcome.AVAILABLE
-    finally:
-        logger.removeHandler(capture)
-        logger.setLevel(logging.NOTSET)
-    events = [event for event, _, _ in capture.entries if event.startswith("report_generation")]
+    outcomes: list[Outcome] = []
+    entries = captured(lambda: outcomes.append(step(sessions)))
+    assert outcomes == [Outcome.AVAILABLE]
+    events = [event for event, _, _ in entries if event.startswith("report_generation")]
     assert events == ["report_generation_started", "report_generation_finished"]
-    assert {trace for event, trace, _ in capture.entries if event.startswith("report_generation")} == {TRACE}
-    finished = capture.entries[-1][2]
+    assert {trace for event, trace, _ in entries if event.startswith("report_generation")} == {TRACE}
+    finished = entries[-1][2]
     assert finished["report_uid"] == str(uid)
     assert finished["report_type_code"] == "recipe_card"
     assert finished["consumer"] == "formula-maker"
     assert (finished["outcome"], finished["error_code"], finished["page_cnt"]) == ("available", None, 1)
     assert finished["queue_ms"] >= 0
     assert finished["generation_ms"] >= 0
-    logged = str(capture.entries)
+    logged = str(entries)
     assert "KN-07" not in logged
     assert "Phenoxyethanol" not in logged
     assert trace_id_var.get() is None
@@ -315,3 +312,56 @@ def test_an_overtaken_rendering_logs_no_second_end(
     ends = [fields for event, _, fields in entries if event == "report_generation_finished"]
     assert [(end["outcome"], end["error_code"]) for end in ends] == [("failed", "generation_timeout")]
     assert "report_generation_discarded" in [event for event, _, _ in entries]
+
+
+def test_the_file_expires_7_days_after_it_was_stored_not_after_the_generation_time(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
+) -> None:
+    """FR-24, BR-08: the 7 days run from availability, a few seconds after the time printed on the file."""
+    uid = accept(api, issuer)
+    started = datetime.now(UTC)
+    stored = started + timedelta(seconds=5)
+    times = iter([started, started, started, stored])
+    assert step(sessions, lambda: next(times)) is Outcome.AVAILABLE
+    report, _, _ = row(sessions, uid)
+    assert report.generation_ts == started
+    assert report.expiry_ts == stored + timedelta(days=7)
+
+
+def test_a_finish_that_fails_logs_the_report_under_its_trace_id_and_never_the_sql_values(
+    api: TestClient,
+    issuer: Issuer,
+    sessions: sessionmaker[Session],
+    database: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FR-009, NFR-11: the worker's engine hides SQL parameters, so a failing statement never quotes
+    a value of the report (here a file name the check refuses, standing in for the input or file)."""
+    uid = accept(api, issuer, traceparent=f"00-{TRACE}-00f067aa0ba902b7-01")
+    available = make_available
+
+    def refused(report: Report, *args: Any) -> None:
+        available(report, *args)
+        report.file_name = "SECRET-VALUE-" * 20  # over 200 characters: ck_report_file_name refuses it
+
+    monkeypatch.setattr(generation, "make_available", refused)
+    texts: list[str] = []
+
+    class Everything(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            texts.append(
+                f"{record.getMessage()} {record.__dict__} {logging.Formatter().formatException(record.exc_info) if record.exc_info else ''}"
+            )
+
+    handler = Everything()
+    logging.getLogger().addHandler(handler)
+    try:
+        entries = captured(lambda: render_worker.run(database_url(get_settings(), database), once=True))
+    finally:
+        logging.getLogger().removeHandler(handler)
+    aborted = [(trace, fields) for event, trace, fields in entries if event == "report_generation_aborted"]
+    assert len(aborted) == 1
+    assert aborted[0][0] == TRACE
+    assert aborted[0][1]["report_uid"] == str(uid)
+    assert "render_worker_step_failed" in " ".join(texts)
+    assert "SECRET-VALUE" not in " ".join(texts)

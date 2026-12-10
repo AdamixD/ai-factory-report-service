@@ -114,7 +114,7 @@ An operator follows a report from its acceptance to its end by the trace ID of t
 - **FR-007**: The purge MUST delete the record of a failed report one year after its failure time, as it deletes an expired one one year after expiry (FR-24, BR-08).
 - **FR-008**: The input MUST be stored only while its report is queued or generating, MUST never be logged or returned, and MUST be deleted in the same step that moves the report out of those states (NFR-11, BR-09).
 - **FR-009**: Every log entry about rendering a report MUST carry the trace ID of the request that accepted it (NFR-12).
-- **FR-010**: When a report ends available or failed, the service MUST log one entry with its report type, consumer, outcome, error code, time in the queue and generation time (NFR-13).
+- **FR-010**: When a report ends available or failed, the service MUST log one entry with its report type, consumer, outcome, error code, time in the queue and generation time (NFR-13); for a report that timed out while generating, whose rendering start is not stored, the time in the queue and the generation time are unknown and logged as null.
 - **FR-011**: A worker MUST stop gracefully on a termination signal: it takes no new report and finishes the current one.
 - **FR-012**: The worker MUST run from the same image and code as the API, started locally, in CI tests and in the image without changing a file managed by ai-factory-core.
 - **FR-013**: The API contract `contracts/openapi.yaml` MUST describe 202 for both create operations, the report's new states, acceptance time and error code, the nullable rendering fields and the 409 of downloadReportFile, as version 0.5.0, a breaking change.

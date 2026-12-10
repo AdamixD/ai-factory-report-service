@@ -3,8 +3,8 @@ as the system user.
 
 Records every report still queued or generating past its time bound as failed with a timeout and
 deletes its input (logging its end, NFR-13), marks every report past its expiry as expired and
-deletes its file, and deletes every report one year past its expiry or its failure. A second run at the same time changes nothing, so the platform's scheduler
-may run it as often as it likes (E5 schedules it; until then it runs by hand). Reads never depend
+deletes its file, and deletes every report one year past its expiry or its failure. A second run
+at the same time changes nothing, so the platform's scheduler may run it as often as it likes (E5 schedules it; until then it runs by hand). Reads never depend
 on it: they compute a report's state from the time (`app.reports.retention`). It logs one JSON
 entry, `reports_purged` with the counts, or `reports_purge_failed` with the exception; a failure
 exits 1. The database comes from `Settings` (`DB_*`).
