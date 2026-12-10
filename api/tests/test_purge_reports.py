@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session, user_key
@@ -16,6 +16,8 @@ from app.core.settings import get_settings
 from app.reports.models import Report, ReportFile, ReportInput
 from app.reports.retention import GENERATION_BOUND, RECORD_RETENTION, RETENTION
 from app.reports.service import purge
+from app.request_limit.models import RequestCount
+from app.request_limit.repository import count_call
 from scripts import purge_reports
 
 pytestmark = pytest.mark.db
@@ -195,3 +197,38 @@ def test_the_purge_deletes_a_failed_report_one_year_after_it_failed(sessions: se
     assert run(sessions, NOW) == (1, 0, 0)
     assert found(sessions, gone) is None
     assert found(sessions, last_day) == ("failed", False)
+
+
+def test_the_purge_deletes_request_counts_older_than_a_minute_and_logs_how_many(
+    sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
+) -> None:
+    """T-02 (ADR-0003): counts of seconds more than a minute before the purge's time go, the others stay."""
+    with sessions() as session:
+        count_call(session, "purge-current")
+        count_call(session, "purge-old")
+        session.commit()
+        window = session.scalar(select(RequestCount.window_ts).where(RequestCount.subject_id == "purge-old"))
+        assert window is not None
+        session.execute(
+            update(RequestCount)
+            .where(RequestCount.subject_id == "purge-old")
+            .values(window_ts=window - timedelta(minutes=2))
+        )
+        session.commit()
+        old = session.scalar(
+            select(func.count())
+            .select_from(RequestCount)
+            .where(RequestCount.window_ts < window - timedelta(minutes=1))
+        )
+    with caplog.at_level(logging.INFO, logger="app.reports.service"):
+        run(sessions, window)
+        run(sessions, window)
+    deleted = [
+        r.__dict__["request_counts_deleted"] for r in caplog.records if r.getMessage() == "reports_purged"
+    ]
+    assert deleted == [old, 0]
+    with sessions() as session:
+        left = set(
+            session.scalars(select(RequestCount.subject_id).where(RequestCount.subject_id.like("purge-%")))
+        )
+    assert left == {"purge-current"}

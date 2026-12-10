@@ -1,26 +1,28 @@
 """The request limit per consumer (NFR-02): the product's module, not core's.
 
-Every `/v1` call counts against the token's subject in a fixed one-second window held in the
-memory of this instance (one instance until the platform, E5; a shared counter store comes with
-it). Over the limit the call gets a 429 problem with `Retry-After: 1`. The probes `/health` and
-`/ready` sit outside `/v1`, so they are never limited; a call without a valid token is refused
-with 401 before it is counted.
+Every `/v1` call counts against the token's subject in a fixed window of one whole second of the
+database clock, in the table `request_cnt` that every API replica shares (ADR-0003): one atomic
+upsert per call, committed before the operation runs, so a call refused or failing later still
+counts. Over the limit (`RATE_LIMIT_PER_SECOND`, kept in `app.state.rate_limit_per_second`) the call
+gets a 429 problem with `Retry-After: 1`. If the database cannot count, the call fails like any call
+that needs it (a 500 problem): there is no path that lets calls through uncounted. The probes
+`/health` and `/ready` sit outside `/v1`, so they are never limited; a call without a valid token is
+refused with 401 before it is counted. The purge deletes counts older than a minute.
 """
 
 from __future__ import annotations
 
 import logging
-import math
-import threading
-import time
-from collections.abc import Callable
 from http import HTTPStatus
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
+from sqlalchemy.orm import Session
 
 from app.core.auth import Principal, current_principal
+from app.core.db import get_session
 from app.core.problems import problem_responses
+from app.request_limit.repository import count_call
 
 logger = logging.getLogger(__name__)
 
@@ -39,37 +41,22 @@ def limited_response() -> dict[int | str, dict[str, Any]]:
     return responses
 
 
-class RateLimiter:
-    """At most `limit` calls per subject in each whole second of `clock` (a fixed window)."""
+def rate_limit(
+    request: Request,
+    principal: Annotated[Principal, Depends(current_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> None:
+    """FastAPI dependency of the `/v1` router: count the call and refuse it over the consumer's limit (NFR-02).
 
-    def __init__(self, limit: int, clock: Callable[[], float] = time.monotonic) -> None:
-        if limit < 1:
-            raise ValueError("the request limit is at least 1 per second")
-        self.limit = limit
-        self.clock = clock
-        self._lock = threading.Lock()
-        self._window = -1
-        self._counts: dict[str, int] = {}
-
-    def allow(self, subject: str) -> bool:
-        """Count one call of `subject`; False when it is over the limit of the current window."""
-        window = math.floor(self.clock())
-        with self._lock:
-            if window != self._window:
-                self._window = window
-                self._counts = {}
-            count = self._counts.get(subject, 0) + 1
-            self._counts[subject] = count
-        return count <= self.limit
-
-
-def rate_limit(request: Request, principal: Annotated[Principal, Depends(current_principal)]) -> None:
-    """FastAPI dependency of the `/v1` router: refuse a call over the consumer's limit (NFR-02)."""
-    limiter: RateLimiter = request.app.state.rate_limiter
-    if not limiter.allow(principal.subject):
-        logger.info("rate_limited", extra={"limit": limiter.limit})
+    The session is the request's own (FastAPI gives the operation the same one); committing here
+    ends a transaction that holds only the count, and the operation starts its own."""
+    limit: int = request.app.state.rate_limit_per_second
+    count = count_call(session, principal.subject)
+    session.commit()
+    if count > limit:
+        logger.info("rate_limited", extra={"limit": limit})
         raise HTTPException(
             status_code=HTTPStatus.TOO_MANY_REQUESTS,
-            detail=f"More than {limiter.limit} requests per second.",
+            detail=f"More than {limit} requests per second.",
             headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
         )

@@ -29,6 +29,7 @@ erDiagram
 | report | One document of one report type, accepted at a consumer's request, generated asynchronously and kept for a limited time (CR-003). | report-service | yes | [report](#report) |
 | report input | The data a consumer sent to create a report, kept only until the report is rendered or fails (CR-003). | the consumer | yes, only while its report is queued or generating (BR-09, BR-15) | – |
 | report file | The rendered PDF or CSV file of a report, kept until the report expires. | report-service | yes | – |
+| request count | The number of calls one consumer made to the API in one second of the service's clock, kept only while the request limit needs it. | report-service | yes, about a minute after its second, until the purge deletes it (NFR-02, ADR-0003) | – |
 
 ## Relationships
 

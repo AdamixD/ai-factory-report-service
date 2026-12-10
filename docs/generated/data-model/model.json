@@ -1136,6 +1136,151 @@
           "generated": null
         }
       ]
+    },
+    {
+      "physical": "request_cnt",
+      "name": "Request Count",
+      "kind": "technical",
+      "definition": "The number of calls one consumer made to the API in one second of the service's clock, kept only while the request limit needs it.",
+      "concept": "request count",
+      "system_of_record": "report-service",
+      "subject_areas": [
+        "Consumers"
+      ],
+      "exposed": false,
+      "supertype": null,
+      "discriminator": null,
+      "columns": [
+        {
+          "physical": "request_cnt_key",
+          "name": "Request Count Key",
+          "position": 1,
+          "domain": "Surrogate Key",
+          "nullable": false,
+          "pk": true,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "Surrogate key of the request count.",
+          "origin": "–",
+          "audit": false,
+          "generated": "identity"
+        },
+        {
+          "physical": "subject_id",
+          "name": "Subject Identifier",
+          "position": 2,
+          "domain": "Identifier",
+          "nullable": false,
+          "pk": false,
+          "ak": [
+            {
+              "number": 1,
+              "position": 1
+            }
+          ],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [
+            "length 1..100"
+          ],
+          "data_class": "–",
+          "definition": "Client ID of the consumer's application in the identity provider, the subject of the token that made the calls; no reference to the consumer, which a consumer that only reads does not have.",
+          "origin": "NFR-02; FR-18; GLOSSARY client ID",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "window_ts",
+          "name": "Window Timestamp",
+          "position": 3,
+          "domain": "Timestamp",
+          "nullable": false,
+          "pk": false,
+          "ak": [
+            {
+              "number": 1,
+              "position": 2
+            }
+          ],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [
+            "rule: a whole second of the database clock; deleted by the purge one minute after it (ADR-0003)"
+          ],
+          "data_class": "–",
+          "definition": "Start of the second of the database clock in which the calls were made; every API replica counts in the same second.",
+          "origin": "NFR-02; ADR-0003",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "call_cnt",
+          "name": "Call Count",
+          "position": 4,
+          "domain": "Count",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [
+            ">= 1",
+            "rule: a call over 20 in its second is refused with 429 (NFR-02)"
+          ],
+          "data_class": "–",
+          "definition": "Number of calls the consumer made in the second, refused calls included; one statement per call increments it.",
+          "origin": "NFR-02; ADR-0003",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "audit_create_ts",
+          "name": "Audit Create Timestamp",
+          "position": 5,
+          "domain": "Timestamp",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "When this row was created, set by the database.",
+          "origin": "–",
+          "audit": true,
+          "generated": "now"
+        },
+        {
+          "physical": "audit_create_by_consumer_key",
+          "name": "Audit Create By Consumer Key",
+          "position": 6,
+          "domain": "Surrogate Key",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [
+            10
+          ],
+          "if": [
+            1
+          ],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "The user who created this row.",
+          "origin": "–",
+          "audit": true,
+          "generated": null
+        }
+      ]
     }
   ],
   "relationships": [
@@ -1390,6 +1535,34 @@
         }
       ],
       "audit": true
+    },
+    {
+      "id": 10,
+      "name": "R/10",
+      "physical": "fk_consumer_request_cnt_audit_create_by",
+      "parent": "consumer",
+      "child": "request_cnt",
+      "type": "Non-Identifying",
+      "cardinality": {
+        "parents_per_child": "1",
+        "children_per_parent": "0..n",
+        "export": "Zero, One or More"
+      },
+      "null_option": "Nulls Not Allowed",
+      "on_delete": "restrict",
+      "role": "audit_create_by",
+      "phrases": {
+        "parent_to_child": "creates",
+        "child_to_parent": "is created by"
+      },
+      "definition": "Consumer creates Request Count.",
+      "columns": [
+        {
+          "parent": "consumer_key",
+          "child": "audit_create_by_consumer_key"
+        }
+      ],
+      "audit": true
     }
   ],
   "indexes": [
@@ -1542,6 +1715,37 @@
         "audit_create_by_consumer_key"
       ],
       "relationship": 9
+    },
+    {
+      "table": "request_cnt",
+      "name": "XPKRequest Count",
+      "physical": "pk_request_cnt",
+      "type": "PK",
+      "columns": [
+        "request_cnt_key"
+      ],
+      "relationship": null
+    },
+    {
+      "table": "request_cnt",
+      "name": "XAK1Request Count",
+      "physical": "ak1_request_cnt",
+      "type": "AK1",
+      "columns": [
+        "subject_id",
+        "window_ts"
+      ],
+      "relationship": null
+    },
+    {
+      "table": "request_cnt",
+      "name": "XIF1Request Count",
+      "physical": "if1_request_cnt",
+      "type": "IF1",
+      "columns": [
+        "audit_create_by_consumer_key"
+      ],
+      "relationship": 10
     }
   ],
   "subtype_groups": [],
@@ -1667,6 +1871,7 @@
     "audit_create_by_consumer_key",
     "audit_update_by_consumer_key",
     "consumer_key",
-    "report_key"
+    "report_key",
+    "request_cnt_key"
   ]
 }

@@ -76,7 +76,8 @@ api/
 │   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
 │   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
 │   │                        readiness (managed: /ready, the database and the migration state),
-│   │                        rate_limit (the product's: 20 requests per second per consumer, NFR-02)
+│   │                        rate_limit (the product's: 20 requests per second per consumer, NFR-02,
+│   │                        counted in request_limit's shared table)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   ├── limits.py            limits of the requirements: the request body (NFR-03), the report file (BR-13)
 │   ├── rendering/           versions.py (the current template version of a report type), pdf.py
@@ -87,6 +88,8 @@ api/
 │   │                        card.css, the layout of SRC-05@v1; v2, current: with the optional
 │   │                        details of FR-20; bill_of_materials/v1, current: bom.toml, the labels of
 │   │                        SRC-06@v1); a released version is never edited
+│   ├── request_limit/       the request limit's counts every API replica shares (ADR-0003): models
+│   │                        (request_cnt, unlogged), repository (one upsert per call, the purge's delete)
 │   ├── reports/             GET /v1/reports/{reportId} and its file: router, service, repository
 │   │                        (also the queue: claim, timeouts, purge), schemas (Report), retention
 │   │                        (a report's state at a moment: time bound, expiry, record deletion;
