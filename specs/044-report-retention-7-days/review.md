@@ -43,3 +43,19 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | data | docs/data-model.md:45 | US-06 (#45) | `report_status_code` cites FR-24 next to the dropped BR-06, and its definition still says a report has no pending or failed state; US-06 plans the states, so not a defect of this change. | open |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `41d808f`
+
+Kind: technical – ci: CI API database failed on an unclosed socket (ResourceWarning, filterwarnings error) left by a migration engine that was not disposed when a migration failed.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | api/migrations/env.py:62 | specs/044-report-retention-7-days/plan.md, tasks.md | Neither plan.md nor tasks.md names api/migrations/env.py or the change to it (dispose the migration engine in a finally block); it supports running the feature's migrations, but no task records it. | open |
+
+Verdict: pass with remarks
