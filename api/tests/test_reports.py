@@ -1,4 +1,4 @@
-"""A report's state from the time (app/reports/retention.py; US-03: FR-13, BR-08)."""
+"""A report's state from the time (app/reports/retention.py; US-03, US-07: FR-24, BR-08)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ EXPIRY = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 TICK = timedelta(microseconds=1)
 
 
-def test_retention_is_30_days_and_the_record_one_year_more() -> None:
-    assert timedelta(days=30) == RETENTION
+def test_retention_is_7_days_and_the_record_one_year_more() -> None:
+    assert timedelta(days=7) == RETENTION
     assert timedelta(days=365) == RECORD_RETENTION
 
 

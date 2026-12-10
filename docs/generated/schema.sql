@@ -57,8 +57,8 @@ COMMENT ON COLUMN report.report_type_code IS 'Report Type Code: Kind of report, 
 COMMENT ON COLUMN report.format_code IS 'Format Code: Format of the report''s file, the one format of its report type. Validation rule: Report Format. Rule: pdf for recipe_card and csv for bill_of_materials (BR-07).';
 COMMENT ON COLUMN report.template_version_num IS 'Template Version Number: Number of the template version the report was rendered with, printed in its footer; versions start at 1.';
 COMMENT ON COLUMN report.report_status_code IS 'Report Status Code: Stage of the report in its lifecycle: available until it expires; a report exists only once generated, so there is no pending or failed state. Validation rule: Report Status.';
-COMMENT ON COLUMN report.generation_ts IS 'Generation Timestamp: When the report was generated, printed on it.';
-COMMENT ON COLUMN report.expiry_ts IS 'Expiry Timestamp: When the report''s file is deleted; one year later its record is deleted too. Rule: 30 days after generation_ts (BR-08).';
+COMMENT ON COLUMN report.generation_ts IS 'Generation Timestamp: When the report was rendered and became available, printed on it; its retention runs from this moment.';
+COMMENT ON COLUMN report.expiry_ts IS 'Expiry Timestamp: When the report''s file is deleted; one year later its record is deleted too. Rule: 7 days after generation_ts, when the report became available (BR-08).';
 COMMENT ON COLUMN report.page_cnt IS 'Page Count: Number of pages of a PDF report; null for a CSV report, which has no pages. Rule: null exactly when format_code is csv (BR-07).';
 COMMENT ON COLUMN report.file_name IS 'File Name: Name the file is downloaded under, such as KN-07_v3.pdf.';
 COMMENT ON COLUMN report.file_size_cnt IS 'File Size Count: Size of the report file in bytes, at most 10 MB, checked before the file is stored.';
@@ -76,7 +76,7 @@ CREATE TABLE report_file (
 );
 COMMENT ON TABLE report_file IS 'Report File: The rendered PDF or CSV file of a report, kept until the report expires.';
 COMMENT ON COLUMN report_file.report_key IS 'Report Key: The report this file belongs to.';
-COMMENT ON COLUMN report_file.file_bin IS 'File Binary: Bytes of the rendered PDF or CSV file; it shows a formula''s composition or a configuration''s costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver''s name when the consumer sends it, so the file may hold an employee''s personal data for the report''s 30 days; the class is personal, the stricter of the two, and the file stays a business secret. Class: personal. Rule: deleted when the report expires (BR-08).';
+COMMENT ON COLUMN report_file.file_bin IS 'File Binary: Bytes of the rendered PDF or CSV file; it shows a formula''s composition or a configuration''s costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver''s name when the consumer sends it, so the file may hold an employee''s personal data for the report''s 7 days; the class is personal, the stricter of the two, and the file stays a business secret. Class: personal. Rule: deleted when the report expires (BR-08).';
 COMMENT ON COLUMN report_file.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN report_file.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.';
 

@@ -674,7 +674,7 @@
           "constraints": [],
           "data_class": "–",
           "definition": "Stage of the report in its lifecycle: available until it expires; a report exists only once generated, so there is no pending or failed state.",
-          "origin": "FR-13; BR-06; GLOSSARY report",
+          "origin": "FR-24; BR-06; GLOSSARY report",
           "audit": false,
           "generated": null
         },
@@ -691,8 +691,8 @@
           "rule": null,
           "constraints": [],
           "data_class": "–",
-          "definition": "When the report was generated, printed on it.",
-          "origin": "FR-04; SRC-05@v1; SRC-06@v1",
+          "definition": "When the report was rendered and became available, printed on it; its retention runs from this moment.",
+          "origin": "FR-04; FR-24; SRC-05@v1; SRC-06@v1",
           "audit": false,
           "generated": null
         },
@@ -709,11 +709,11 @@
           "rule": null,
           "constraints": [
             "check: expiry_ts > generation_ts",
-            "rule: 30 days after generation_ts (BR-08)"
+            "rule: 7 days after generation_ts, when the report became available (BR-08)"
           ],
           "data_class": "–",
           "definition": "When the report's file is deleted; one year later its record is deleted too.",
-          "origin": "FR-13; BR-08; SRC-02@v1 §4.1",
+          "origin": "FR-24; BR-08; SRC-02@v2 §4.1",
           "audit": false,
           "generated": null
         },
@@ -911,8 +911,8 @@
             "rule: deleted when the report expires (BR-08)"
           ],
           "data_class": "personal",
-          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 30 days; the class is personal, the stricter of the two, and the file stays a business secret.",
-          "origin": "FR-03; FR-20; BR-08; BR-09; BR-13; SRC-02@v1 §3.3; GLOSSARY approver",
+          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 7 days; the class is personal, the stricter of the two, and the file stays a business secret.",
+          "origin": "FR-03; FR-20; FR-24; BR-08; BR-09; BR-13; SRC-02@v2 §3.3, §4.1; GLOSSARY approver",
           "audit": false,
           "generated": null
         },
