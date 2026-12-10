@@ -533,3 +533,172 @@ def test_gate_3_rejects_an_invariant_without_its_vector_file(vectors: Path) -> N
     (vectors / "share.json").write_text("not json", encoding="utf-8")
     assert not refusal("/v1/cards", 422, problem("shares-not-100"), vectors)
     assert not refusal("/v1/cards", 422, problem("share-format"), vectors)
+
+
+# Gate 3 and state rules (core #447): a 409 of an operation that declares x-invariants itself
+# carries one of their vectors' errorCodes as the problem's code
+
+
+def conflict_canon() -> dict[str, Any]:
+    """`commitCard` declares the state rule `cards-total` on the operation and the body rule
+    `share` on its request body; `archiveCard` answers 409 without an invariant of its own."""
+    body = {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Line"}}}}
+    responses = {"204": {"description": "ok"}, "409": {"description": "no"}}
+    document = canon_document(
+        _v1_cards_commit={
+            "post": operation(
+                "Thing.Author",
+                operationId="commitCard",
+                requestBody=body,
+                responses=responses,
+                **{"x-invariants": ["cards-total"]},
+            )
+        },
+        _v1_cards_archive={
+            "post": operation(
+                "Thing.Author", operationId="archiveCard", requestBody=body, responses=responses
+            )
+        },
+    )
+    document["components"]["schemas"]["Line"] = {
+        "type": "object",
+        "properties": {"percent": {"type": "string", "x-invariants": ["share"]}},
+    }
+    return document
+
+
+@pytest.fixture
+def state_vectors(vectors: Path) -> Path:
+    cases = [{"name": "ok", "input": "1", "valid": True}] + [
+        {"name": code, "input": "x", "valid": False, "errorCode": code}
+        for code in ("cards-total-missing", "cards-total-excess")
+    ]
+    (vectors / "cards-total.json").write_text(
+        json.dumps({"invariant": "cards-total", "rules": ["BR-02"], "cases": cases}), encoding="utf-8"
+    )
+    return vectors
+
+
+def conflict(code: object = None, **extra: object) -> dict[str, Any]:
+    body: dict[str, Any] = {"type": "about:blank", "title": "Conflict", "status": 409, **extra}
+    if code is not None:
+        body["code"] = code
+    return body
+
+
+def conflict_failure(path: str, status: int, body: object, vectors: Path) -> str | None:
+    return contract.conflict_failure(conflict_canon()["paths"][path]["post"], status, body, vectors)
+
+
+def test_gate_3_reads_only_the_operations_own_invariants_for_a_409() -> None:
+    document = conflict_canon()
+    commit, archive = (
+        document["paths"]["/v1/cards/commit"]["post"],
+        document["paths"]["/v1/cards/archive"]["post"],
+    )
+    assert contract.operation_invariants(commit) == {"cards-total"}
+    assert contract.operation_invariants(archive) == set()  # its body's `share` is the 422 path's
+    assert contract.operation_invariants({"x-invariants": "cards-total"}) == set()
+
+
+@pytest.mark.parametrize("code", ["cards-total-missing", "cards-total-excess"])
+def test_gate_3_accepts_a_409_with_the_state_rules_error_code(state_vectors: Path, code: str) -> None:
+    assert conflict_failure("/v1/cards/commit", 409, conflict(code), state_vectors) is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(conflict("cards-locked"), id="another code"),
+        pytest.param(conflict("share-format"), id="a body invariant's code"),
+        pytest.param(conflict("ok"), id="a valid case's name"),
+        pytest.param(conflict(), id="no code"),
+        pytest.param(conflict(7), id="a code that is not a string"),
+        pytest.param(
+            conflict(errors=[{"pointer": "", "code": "cards-total-missing"}]), id="code only in errors"
+        ),
+        pytest.param([conflict("cards-total-missing")], id="not a problem"),
+        pytest.param(None, id="no JSON body"),
+    ],
+)
+def test_gate_3_fails_every_other_409_of_a_state_rule(state_vectors: Path, body: object) -> None:
+    failure = conflict_failure("/v1/cards/commit", 409, body, state_vectors)
+    assert failure is not None
+    assert "['cards-total']" in failure
+    assert "cards-total-excess, cards-total-missing" in failure
+
+
+def test_gate_3_fails_a_409_of_a_state_rule_without_its_vector_file(state_vectors: Path) -> None:
+    (state_vectors / "cards-total.json").unlink()
+    failure = conflict_failure("/v1/cards/commit", 409, conflict("cards-total-missing"), state_vectors)
+    assert failure is not None
+    assert "no vector file of cards-total names one" in failure
+
+
+@pytest.mark.parametrize(
+    ("path", "status", "body"),
+    [
+        pytest.param("/v1/cards/archive", 409, conflict("cards-locked"), id="409 without own invariants"),
+        pytest.param("/v1/cards/archive", 409, None, id="409 without own invariants or body"),
+        pytest.param("/v1/cards/commit", 422, problem("share-format"), id="a 422 of the operation"),
+        pytest.param("/v1/cards/commit", 204, None, id="a success of the operation"),
+    ],
+)
+def test_gate_3_leaves_every_other_response_as_it_was(
+    state_vectors: Path, path: str, status: int, body: object
+) -> None:
+    assert conflict_failure(path, status, body, state_vectors) is None
+
+
+class Response:
+    """Stands in for a Schemathesis response: a status and a JSON body, or none."""
+
+    def __init__(self, status: int, body: object = None) -> None:
+        self.status_code = status
+        self.body = body
+
+    def json(self) -> object:
+        if self.body is None:
+            raise ValueError("no JSON body")
+        return self.body
+
+
+def generated(path: str, positive: bool | None) -> types.SimpleNamespace:
+    """Stands in for a Schemathesis case of `path`: positive, negative or without metadata
+    (an explicit example)."""
+    mode = types.SimpleNamespace(is_positive=positive)
+    meta = None if positive is None else types.SimpleNamespace(generation=types.SimpleNamespace(mode=mode))
+    raw = conflict_canon()["paths"][path]["post"]
+    return types.SimpleNamespace(
+        meta=meta, operation=types.SimpleNamespace(definition=types.SimpleNamespace(raw=raw))
+    )
+
+
+def test_gate_3_binds_the_409_of_a_positive_case_only(state_vectors: Path) -> None:
+    def judge(path: str, positive: bool | None, response: Response) -> str | None:
+        return contract.unbound_conflict(generated(path, positive), response, state_vectors)
+
+    wrong, right = Response(409, conflict("cards-locked")), Response(409, conflict("cards-total-missing"))
+    assert judge("/v1/cards/commit", True, wrong) is not None
+    assert judge("/v1/cards/commit", True, Response(409)) is not None
+    assert judge("/v1/cards/commit", True, right) is None
+    # negative data may meet any conflict; a case without metadata is no generated positive case
+    assert judge("/v1/cards/commit", False, wrong) is None
+    assert judge("/v1/cards/commit", None, wrong) is None
+    assert judge("/v1/cards/archive", True, wrong) is None
+    assert judge("/v1/cards/commit", True, Response(422, problem("x"))) is None
+
+
+# Gate 3 sends no NUL in text (core #447): core answers it with 422 `text_invalid`
+
+
+def test_gate_3_generates_no_nul_in_any_phase(tmp_path: Path) -> None:
+    path = tmp_path / "openapi.yaml"
+    path.write_text(yaml.safe_dump(invariant_canon()), encoding="utf-8")
+    schema = contract.contract_schema(path, FastAPI())
+    assert schema.app is not None
+    for route in ("/v1/cards", "/v1/notes"):
+        api_operation = schema[route]["POST"]
+        for phase in ("examples", "coverage", "fuzzing", "stateful"):
+            generation = schema.config.generation_for(operation=api_operation, phase=phase)
+            assert generation.allow_x00 is False, (api_operation.label, phase)

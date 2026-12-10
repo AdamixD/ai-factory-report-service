@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "core": {
-    "tag": "v0.3.4",
-    "commit": "7fe029cfca4a2a94272548ee4639d00051c47a50"
+    "tag": "v0.3.5",
+    "commit": "b2097606350650334b4a48cf60e1df82f38d05cd"
   },
   "files": {
     ".claude/agents/af-reviewer.md": "7cb4c088c8f1accd948f463ab9dc6194acd9d0deb39b8cbc1e78eeaafb1e49c8",
@@ -34,7 +34,7 @@
     ".claude/skills/af-factory/SKILL.md": "598b043b709cda3ae6afbe61aeac04fa89afaa3857c38252f1e8157f71330637",
     ".claude/skills/af-factory/references/paths.md": "af9ebe4e8cf63821ef8bf8e7d56a29c2817e6d64440296af332ddf6c7593af23",
     ".claude/skills/af-factory/references/status.md": "f2fe02bcf324fd295a74c1950799074f5a1ac3e619299d5669cf7fbdb7018f7e",
-    ".claude/skills/af-fastapi/SKILL.md": "522a71236b339da16ba9534cd487c9c99372fd8b9069b7f5eb8a6283132fd966",
+    ".claude/skills/af-fastapi/SKILL.md": "5c9263e9971ff66c90dd3e151051f92c441a4ff1dcf7b2c0e18c848c996241d8",
     ".claude/skills/af-grilling/LICENSE.txt": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
     ".claude/skills/af-grilling/SKILL.md": "9d3bf196854499360130b366f0a1b4769c6a7e87f909eb9ebe09f600f2dee0c2",
     ".claude/skills/af-grilling/references/domain-model-format.md": "97bd4b7519b65038059bbe0ff5154ddf0f0187e3861319fd39437bd119811776",
@@ -90,8 +90,8 @@
     "api/scripts/schema_compare.py": "328c4eb3f6c967f759f1985ed388e1292b7c3ac21686df6e1e652c81f6d6cbdb",
     "api/scripts/serve.py": "001c63649899f9d7d9458179b326d2d02d325560ef4ca02c207639c659125935",
     "api/scripts/system_packages.py": "fe05b304eac396e8a264cd7b795a76b04be41c04f44dfb3a572a853d35b628ea",
-    "api/tests/contract/conftest.py": "ad1933094ff37c3bbba45f224f93dfcf1ac76a98fb69ec3636b7aae155180147",
-    "api/tests/contract/test_canon.py": "62760824d8fb70d64becf39fce99aade6f39e4da09aaca2c5dedd37b0b947d4f",
+    "api/tests/contract/conftest.py": "b2f102ed757e3c66ca9d7d0f4d54fde28d13d9059f9b7cf609fe8cc898410d17",
+    "api/tests/contract/test_canon.py": "c57ca56b7428e47ef0dba5266c888a70b5f522c3e18d3ca6947fb0aa431cae9f",
     "api/tests/databases.py": "9c6939e5727dcec193a22c7c5a27600852220bee84332fe9a9964bfd3dbf9429",
     "api/tests/oidc_issuer.py": "d31ad205475d43a76943fccbdbd4899a28270e36747da8f68f9d153fb12642de",
     "api/tests/rules/fixtures/GR-AUTH-006/invalid.py": "7809d06855c737399dd2588f57b0d1c51d7f39f24cf2e7c75bf0b77f261e8bf8",
@@ -102,7 +102,7 @@
     "api/tests/serve_probe.py": "22f95407a1372ca3f4f12eaa69921c47fc22300bf0cab7b90e53b0c4f1d57f19",
     "api/tests/test_audit.py": "fed34b873d7b006e9175b443893e6204c52d7cd88587ffc01e165298aba17f97",
     "api/tests/test_check_licenses.py": "b52aae8b1edf1e5bb73df8b0246a10b059dadadd8457be93c844b4576bb00bbf",
-    "api/tests/test_gates.py": "30274646d886d693c26408847173b2f136f890257cd02ee057cb65b1d7fcd159",
+    "api/tests/test_gates.py": "d5de82d29fa517864d87beb426803dadcf7468ccad014020bad8eda54fb87f4a",
     "api/tests/test_idp_manifest.py": "89cb348c7561792fbddb6f816be2a13831b84d5edbba63b873308430ba59ab8d",
     "api/tests/test_jsontypes.py": "d6510afb41b58d54dcfa93d1299a4d32ca1e6887c5d72f1700f6686951709d28",
     "api/tests/test_migrate.py": "272858fcb163c944fa972dc8a3c94be093e845dcb1dcbebd9f26ffe8a58690f7",

@@ -12,6 +12,16 @@ from any other: the operation's request body declares `x-invariants` (also throu
 every `errors[].code` of the problem is an `errorCode` of those invariants' vector files
 (`tests/vectors/<invariant>.json`). Only then does `test_canon.py` leave out the positive data
 check (ST202) for that response; every other check still runs.
+
+A state rule's conflict (core #447): a rule over stored state is named in `x-invariants` on the
+operation itself and refused with 409, the vector's `errorCode` being the problem's `code`.
+`conflict_failure` binds that 409 to the vectors: on such an operation, a 409 with any other
+code fails gate 3. A 409 on an operation without its own `x-invariants` is a conflict with
+stored state the vectors do not describe, and Schemathesis accepts it as before.
+
+No NUL in generated text (core #447): PostgreSQL refuses `\\x00` in text and `app/core/problems.py`
+answers it with 422 `text_invalid`, which no canon can declare for every string; so
+`contract_schema` turns that character off in Schemathesis's generation.
 """
 
 from __future__ import annotations
@@ -23,6 +33,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import pytest
+import schemathesis
 from fastapi import FastAPI, Header, HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -36,6 +47,7 @@ OVERRIDES = "tests.contract.overrides"  # the product's, optional
 VECTORS = Path(__file__).resolve().parents[3] / "tests" / "vectors"
 INVARIANTS = "x-invariants"
 UNPROCESSABLE = 422
+CONFLICT = 409
 
 
 def bearer_principal(roles: frozenset[str]) -> Callable[..., Principal]:
@@ -135,6 +147,60 @@ def invariant_refusal(
         return False
     codes = invariant_codes(declared_invariants(operation.get("requestBody"), document), vectors)
     return all(isinstance(error, Mapping) and error.get("code") in codes for error in errors)
+
+
+def operation_invariants(operation: Mapping[str, Any]) -> set[str]:
+    """The names the operation object itself declares in `x-invariants` (rules over stored
+    state); its request body's names are the 422 path's (`declared_invariants`)."""
+    names = operation.get(INVARIANTS)
+    return {name for name in names if isinstance(name, str)} if isinstance(names, list) else set()
+
+
+def conflict_failure(
+    operation: Mapping[str, Any], status: int, body: object, vectors: Path = VECTORS
+) -> str | None:
+    """Why a 409 breaks the canon, or None: on an operation that declares `x-invariants` itself,
+    the problem's `code` must be an `errorCode` of those invariants' vector files (core #447).
+    Any other status, and a 409 of an operation without its own `x-invariants`, gives None."""
+    names = operation_invariants(operation)
+    if status != CONFLICT or not names:
+        return None
+    codes = invariant_codes(names, vectors)
+    code = body.get("code") if isinstance(body, Mapping) else None
+    if isinstance(code, str) and code in codes:
+        return None
+    expected = ", ".join(sorted(codes)) or f"none: no vector file of {', '.join(sorted(names))} names one"
+    received = f'code "{code}"' if isinstance(code, str) else "no code"
+    return (
+        f"409 with {received}; the operation declares x-invariants {sorted(names)}, so a 409 must "
+        f"carry one of their vectors' errorCodes as the problem's code (expected: {expected})"
+    )
+
+
+def body_of(response: Any) -> object:
+    """The response's JSON body, or None when it has none."""
+    try:
+        return response.json()
+    except ValueError:
+        return None
+
+
+def unbound_conflict(case: Any, response: Any, vectors: Path = VECTORS) -> str | None:
+    """`conflict_failure` for a Schemathesis case and its response: only a positive case is
+    bound (negative data may meet any conflict), and the body is read only for a 409."""
+    positive = case.meta is not None and case.meta.generation.mode.is_positive
+    if not positive or response.status_code != CONFLICT:
+        return None
+    return conflict_failure(case.operation.definition.raw, response.status_code, body_of(response), vectors)
+
+
+def contract_schema(path: Path, application: FastAPI) -> schemathesis.BaseSchema:
+    """The canon file as gate 3 loads it: sent to the application in process, and no `\\x00` in
+    generated strings (core's 422 `text_invalid`, core #447)."""
+    schema = schemathesis.openapi.from_path(str(path))
+    schema.app = application
+    schema.config.generation.update(allow_x00=False)
+    return schema
 
 
 @pytest.fixture(scope="session")
