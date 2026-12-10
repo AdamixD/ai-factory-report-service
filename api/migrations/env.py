@@ -61,18 +61,22 @@ def run_offline() -> None:
 
 def run_online() -> None:
     engine = create_engine(url)
-    with engine.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=Base.metadata,
-            compare_type=True,
-            process_revision_directives=without_comments,
-        )
-        with context.begin_transaction():
-            for statement in TIMEOUTS:
-                context.execute(statement)
-            context.run_migrations()
-    engine.dispose()
+    try:
+        with engine.connect() as connection:
+            context.configure(
+                connection=connection,
+                target_metadata=Base.metadata,
+                compare_type=True,
+                process_revision_directives=without_comments,
+            )
+            with context.begin_transaction():
+                for statement in TIMEOUTS:
+                    context.execute(statement)
+                context.run_migrations()
+    finally:
+        # Also when a migration fails: a pooled connection left open is closed only by the garbage
+        # collector, whose ResourceWarning then fails whatever test is running (filterwarnings).
+        engine.dispose()
 
 
 if context.is_offline_mode():
