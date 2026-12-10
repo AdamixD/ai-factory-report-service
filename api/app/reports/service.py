@@ -1,4 +1,4 @@
-"""Reading reports and purging old ones (FR-03, FR-12, FR-23, FR-24, FR-25, FR-27).
+"""Reading reports and purging old ones (FR-03, FR-12, FR-23, FR-24, FR-25, FR-27; NFR-02's old counts).
 
 A read computes the report's state from the time (`app.reports.retention`), so the answer holds
 whether or not the worker or the purge has recorded a timeout or an expiry. A report of another
@@ -25,6 +25,7 @@ from app.reports import repository
 from app.reports.creation import log_timeouts
 from app.reports.models import Report
 from app.reports.retention import Reading, State, read
+from app.request_limit import repository as request_counts
 
 logger = logging.getLogger(__name__)
 
@@ -142,8 +143,10 @@ class ReportService:
 
 
 def purge(session: Session, now: datetime) -> repository.Purged:
-    """Record timeouts and apply retention (BR-08, BR-15) at `now`: the caller binds the system user and commits."""
+    """Record timeouts and apply retention (BR-08, BR-15) at `now`, and delete the request limit's
+    counts older than a minute before `now` (ADR-0003): the caller binds the system user and commits."""
     purged = repository.purge(session, now)
+    counts = request_counts.delete_before(session, now - request_counts.COUNT_RETENTION)
     logger.info(
         "reports_purged",
         extra={
@@ -151,6 +154,7 @@ def purge(session: Session, now: datetime) -> repository.Purged:
             "files_deleted": purged.files,
             "reports_expired": purged.expired,
             "reports_timed_out": len(purged.timed_out),
+            "request_counts_deleted": counts,
         },
     )
     log_timeouts(purged.timed_out)

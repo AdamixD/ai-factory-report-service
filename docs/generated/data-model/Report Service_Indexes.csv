@@ -14,3 +14,6 @@ Report File,report_file,Table,XIF2Report File,,,,true,IF2
 Report Input,report_input,Table,XPKReport Input,,,,true,PK
 Report Input,report_input,Table,XIF1Report Input,,,,true,IF1
 Report Input,report_input,Table,XIF2Report Input,,,,true,IF2
+Request Count,request_cnt,Table,XPKRequest Count,,,,true,PK
+Request Count,request_cnt,Table,XAK1Request Count,,,,true,AK1
+Request Count,request_cnt,Table,XIF1Request Count,,,,true,IF1

@@ -8,7 +8,10 @@ SRC-05@v1 and SRC-06@v1. The input of a report (a formula, a configuration) is k
 report is queued or generating (BR-09, NFR-11); the consistency checks of the inputs (BR-10, BR-11)
 and the rendering-only rule (BR-12) apply to requests, not to stored data, and their cases are the
 invariant vectors in `tests/vectors/`. Report files stay in the database, up to 10 MB each (BR-13), a deliberate
-deviation from GR-DATA-018 until the platform brings object storage (roadmap E5). Terms:
+deviation from GR-DATA-018 until the platform brings object storage (roadmap E5). The request
+limit's counts (NFR-02) are shared by every API replica in `request_cnt`, which the migration
+creates unlogged: a database crash only resets the counts of the current second (ADR-0003); the
+convention has no marker for that, so the generated DDL shows a plain table. Terms:
 `docs/GLOSSARY.md`.
 
 ![Logical ER diagram](generated/data-model/Report%20Service_logical.svg)
@@ -75,6 +78,18 @@ Kind: technical · Subject areas: Reports
 | report_key | Surrogate Key | no | PK, FK | – | – | – | The report rendered from this input. | FR-21; FR-22 |
 | input_json | Structure | no | – | – | rule: deleted when the report leaves the states queued and generating (BR-09) | personal | The validated recipe card or bill of materials input in the API's JSON form, rendered by the worker. It shows a formula's composition or a configuration's costs, both business secrets, and a recipe card's may hold the approver's name, an employee's personal data; the class is personal, the stricter of the two, and the input stays a business secret; never logged or returned. | NFR-11; BR-09; SRC-02@v2 §3.3; GLOSSARY report input; GLOSSARY approver |
 | trace_id | Identifier | no | – | – | pattern ^[0-9a-f]{32}$ | – | W3C trace ID of the request that accepted the report, written on every log entry about its rendering. | NFR-12; SRC-02@v2 §5.1 |
+
+## request_cnt
+**Request Count** – The number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second.
+Concept: request count · System of record: report-service
+Kind: technical · Subject areas: Consumers
+
+| Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
+|---|---|---|---|---|---|---|---|---|
+| request_cnt_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the request count. | – |
+| subject_id | Identifier | no | AK1 | – | length 1..100 | – | Client ID of the consumer's application in the identity provider, the subject of the token that made the calls; no reference to the consumer, which a consumer that only reads does not have. | NFR-02; FR-18; GLOSSARY client ID |
+| window_ts | Timestamp | no | AK1 | – | rule: a whole second of the database clock; deleted by the first purge more than a minute after it (ADR-0003) | – | Start of the second of the database clock in which the calls were made; every API replica counts in the same second. | NFR-02; ADR-0003 |
+| call_cnt | Count | no | – | – | >= 1, rule: a call over the request limit in its second (RATE_LIMIT_PER_SECOND, 20 by default) is refused with 429 (NFR-02) | – | Number of calls the consumer made in the second, refused calls included; one statement per call increments it. | NFR-02; ADR-0003 |
 
 ## Validation rules
 

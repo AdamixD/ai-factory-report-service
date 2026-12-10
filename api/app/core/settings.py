@@ -11,7 +11,7 @@ import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,8 +24,9 @@ class Settings(BaseSettings):
     # The request body limit in bytes (core T-30): the application answers an oversize body with a
     # 413 problem; a server or proxy in front may only have a higher limit.
     max_body_size: int = 10 * 1024 * 1024
-    # Requests per second per consumer, counted by the token's subject (NFR-02, app/core/rate_limit.py).
-    rate_limit_per_second: int = 20
+    # Requests per second per consumer, counted by the token's subject in the database every replica
+    # shares (NFR-02, ADR-0003, app/core/rate_limit.py); at least 1.
+    rate_limit_per_second: int = Field(default=20, ge=1)
 
     db_host: str = "localhost"
     db_port: int = 5432

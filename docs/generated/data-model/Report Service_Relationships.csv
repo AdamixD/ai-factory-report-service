@@ -8,3 +8,4 @@ Report Service,Report Service,Model,R/6,fk_consumer_report_audit_create_by,Consu
 Report Service,Report Service,Model,R/7,fk_consumer_report_audit_update_by,Consumer last updates Report.,Consumer last updates Report.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
 Report Service,Report Service,Model,R/8,fk_consumer_report_file_audit_create_by,Consumer creates Report File.,Consumer creates Report File.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
 Report Service,Report Service,Model,R/9,fk_consumer_report_input_audit_create_by,Consumer creates Report Input.,Consumer creates Report Input.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Report Service,Report Service,Model,R/10,fk_consumer_request_cnt_audit_create_by,Consumer creates Request Count.,Consumer creates Request Count.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"

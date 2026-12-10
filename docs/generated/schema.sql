@@ -103,6 +103,26 @@ COMMENT ON COLUMN report_input.trace_id IS 'Trace Identifier: W3C trace ID of th
 COMMENT ON COLUMN report_input.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN report_input.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.';
 
+CREATE TABLE request_cnt (
+    request_cnt_key bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+    subject_id varchar(100) NOT NULL,
+    window_ts timestamp with time zone NOT NULL,
+    call_cnt bigint NOT NULL,
+    audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
+    audit_create_by_consumer_key bigint NOT NULL,
+    CONSTRAINT pk_request_cnt PRIMARY KEY (request_cnt_key),
+    CONSTRAINT ak1_request_cnt UNIQUE (subject_id, window_ts),
+    CONSTRAINT ck_request_cnt_subject_id CHECK (char_length(subject_id) BETWEEN 1 AND 100),
+    CONSTRAINT ck_request_cnt_call_cnt CHECK (call_cnt >= 1)
+);
+COMMENT ON TABLE request_cnt IS 'Request Count: The number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second.';
+COMMENT ON COLUMN request_cnt.request_cnt_key IS 'Request Count Key: Surrogate key of the request count.';
+COMMENT ON COLUMN request_cnt.subject_id IS 'Subject Identifier: Client ID of the consumer''s application in the identity provider, the subject of the token that made the calls; no reference to the consumer, which a consumer that only reads does not have.';
+COMMENT ON COLUMN request_cnt.window_ts IS 'Window Timestamp: Start of the second of the database clock in which the calls were made; every API replica counts in the same second. Rule: a whole second of the database clock; deleted by the first purge more than a minute after it (ADR-0003).';
+COMMENT ON COLUMN request_cnt.call_cnt IS 'Call Count: Number of calls the consumer made in the second, refused calls included; one statement per call increments it. Rule: a call over the request limit in its second (RATE_LIMIT_PER_SECOND, 20 by default) is refused with 429 (NFR-02).';
+COMMENT ON COLUMN request_cnt.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
+COMMENT ON COLUMN request_cnt.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.';
+
 ALTER TABLE report ADD CONSTRAINT fk_consumer_report FOREIGN KEY (consumer_key) REFERENCES consumer (consumer_key) ON DELETE RESTRICT;
 COMMENT ON CONSTRAINT fk_consumer_report ON report IS 'Consumer requests Report; Report is requested by Consumer. Cardinality 1 : 0..n.';
 ALTER TABLE report_file ADD CONSTRAINT fk_report_report_file FOREIGN KEY (report_key) REFERENCES report (report_key) ON DELETE CASCADE;
@@ -121,6 +141,8 @@ ALTER TABLE report_file ADD CONSTRAINT fk_consumer_report_file_audit_create_by F
 COMMENT ON CONSTRAINT fk_consumer_report_file_audit_create_by ON report_file IS 'Consumer creates Report File; Report File is created by Consumer. Cardinality 1 : 0..n.';
 ALTER TABLE report_input ADD CONSTRAINT fk_consumer_report_input_audit_create_by FOREIGN KEY (audit_create_by_consumer_key) REFERENCES consumer (consumer_key) ON DELETE RESTRICT;
 COMMENT ON CONSTRAINT fk_consumer_report_input_audit_create_by ON report_input IS 'Consumer creates Report Input; Report Input is created by Consumer. Cardinality 1 : 0..n.';
+ALTER TABLE request_cnt ADD CONSTRAINT fk_consumer_request_cnt_audit_create_by FOREIGN KEY (audit_create_by_consumer_key) REFERENCES consumer (consumer_key) ON DELETE RESTRICT;
+COMMENT ON CONSTRAINT fk_consumer_request_cnt_audit_create_by ON request_cnt IS 'Consumer creates Request Count; Request Count is created by Consumer. Cardinality 1 : 0..n.';
 
 CREATE INDEX if1_consumer ON consumer (audit_create_by_consumer_key);
 CREATE INDEX if2_consumer ON consumer (audit_update_by_consumer_key);
@@ -131,3 +153,4 @@ CREATE INDEX if1_report_file ON report_file (report_key);
 CREATE INDEX if2_report_file ON report_file (audit_create_by_consumer_key);
 CREATE INDEX if1_report_input ON report_input (report_key);
 CREATE INDEX if2_report_input ON report_input (audit_create_by_consumer_key);
+CREATE INDEX if1_request_cnt ON request_cnt (audit_create_by_consumer_key);

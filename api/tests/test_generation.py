@@ -342,16 +342,15 @@ def test_a_finish_that_fails_logs_the_report_under_its_trace_id_and_never_the_sq
 
     def refused(report: Report, *args: Any) -> None:
         available(report, *args)
-        report.file_name = "SECRET-VALUE-" * 20  # over 200 characters: ck_report_file_name refuses it
+        report.file_name = "SECRET-VALUE-" * 20  # over 200 characters: varchar(200) refuses it as too long
 
     monkeypatch.setattr(generation, "make_available", refused)
     texts: list[str] = []
 
     class Everything(logging.Handler):
         def emit(self, record: logging.LogRecord) -> None:
-            texts.append(
-                f"{record.getMessage()} {record.__dict__} {logging.Formatter().formatException(record.exc_info) if record.exc_info else ''}"
-            )
+            failure = logging.Formatter().formatException(record.exc_info) if record.exc_info else ""
+            texts.append(f"{record.getMessage()} {record.__dict__} {failure}")
 
     handler = Everything()
     logging.getLogger().addHandler(handler)

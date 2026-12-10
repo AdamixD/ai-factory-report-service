@@ -40,9 +40,14 @@ def pytest_configure(config: pytest.Config) -> None:
 
 @pytest.fixture
 def app() -> FastAPI:
+    """The application with a request limit no test reaches: the counts live in the database the
+    whole session shares, so the calls of quick tests of one subject would otherwise add up within a
+    second across tests. tests/test_rate_limit.py makes its own applications with the real limit."""
     from app.main import create_app
 
-    return create_app()
+    application = create_app()
+    application.state.rate_limit_per_second = 1_000_000
+    return application
 
 
 @pytest.fixture
