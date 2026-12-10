@@ -1,16 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="792" viewBox="0 0 640 792" font-family="Calibri, Carlito, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="944" height="864" viewBox="0 0 944 864" font-family="Calibri, Carlito, sans-serif">
 <title>Report Service - physical (report_service)</title>
-<rect x="0" y="0" width="640" height="792" fill="#fff"/>
+<rect x="0" y="0" width="944" height="864" fill="#fff"/>
 <g fill="none" stroke="#000" stroke-width="1">
 <path d="M 256 192 L 256 304 L 368 304" stroke-dasharray="15,3"/>
 <path d="M 261 200 L 251 200"/>
 <path d="M 368 309 L 357 304"/>
 <path d="M 368 299 L 357 304"/>
 <circle cx="352" cy="304" r="3" fill="#fff"/>
-<path d="M 472 576 L 472 664"/>
-<path d="M 477 584 L 467 584"/>
-<path d="M 467 656 L 477 656"/>
-<circle cx="472" cy="648" r="3" fill="#fff"/>
+<path d="M 472 632 L 472 720"/>
+<path d="M 477 640 L 467 640"/>
+<path d="M 467 712 L 477 712"/>
+<circle cx="472" cy="704" r="3" fill="#fff"/>
+<path d="M 608 616 L 640 616 L 640 752 L 672 752"/>
+<path d="M 616 611 L 616 621"/>
+<path d="M 664 757 L 664 747"/>
+<circle cx="656" cy="752" r="3" fill="#fff"/>
 <path d="M 304 80 L 336 80 L 336 32 L 288 32 L 288 64" stroke-dasharray="15,3"/>
 <path d="M 312 75 L 312 85"/>
 <path d="M 283 64 L 288 53"/>
@@ -21,21 +25,26 @@
 <path d="M 85 192 L 80 203"/>
 <path d="M 75 192 L 80 203"/>
 <circle cx="80" cy="208" r="3" fill="#fff"/>
-<path d="M 304 176 L 336 176 L 336 312 L 368 312" stroke-dasharray="15,3"/>
-<path d="M 312 171 L 312 181"/>
-<path d="M 368 317 L 357 312"/>
-<path d="M 368 307 L 357 312"/>
-<circle cx="352" cy="312" r="3" fill="#fff"/>
-<path d="M 272 192 L 272 320 L 368 320" stroke-dasharray="15,3"/>
-<path d="M 277 200 L 267 200"/>
+<path d="M 304 160 L 336 160 L 336 320 L 368 320" stroke-dasharray="15,3"/>
+<path d="M 312 155 L 312 165"/>
 <path d="M 368 325 L 357 320"/>
 <path d="M 368 315 L 357 320"/>
 <circle cx="352" cy="320" r="3" fill="#fff"/>
-<path d="M 280 192 L 280 680 L 368 680" stroke-dasharray="15,3"/>
+<path d="M 272 192 L 272 328 L 368 328" stroke-dasharray="15,3"/>
+<path d="M 277 200 L 267 200"/>
+<path d="M 368 333 L 357 328"/>
+<path d="M 368 323 L 357 328"/>
+<circle cx="352" cy="328" r="3" fill="#fff"/>
+<path d="M 280 192 L 280 736 L 368 736" stroke-dasharray="15,3"/>
 <path d="M 285 200 L 275 200"/>
-<path d="M 368 685 L 357 680"/>
-<path d="M 368 675 L 357 680"/>
-<circle cx="352" cy="680" r="3" fill="#fff"/>
+<path d="M 368 741 L 357 736"/>
+<path d="M 368 731 L 357 736"/>
+<circle cx="352" cy="736" r="3" fill="#fff"/>
+<path d="M 304 176 L 648 176 L 648 680 L 792 680 L 792 720" stroke-dasharray="15,3"/>
+<path d="M 312 171 L 312 181"/>
+<path d="M 787 720 L 792 709"/>
+<path d="M 797 720 L 792 709"/>
+<circle cx="792" cy="704" r="3" fill="#fff"/>
 </g>
 <text x="66" y="58" font-size="16.08" font-weight="bold">consumer</text>
 <rect x="64" y="64" width="240" height="128" fill="#fff" stroke="#000"/>
@@ -47,7 +56,7 @@
 <text x="72" y="160" font-size="13.4">audit_update_ts</text>
 <text x="72" y="177" font-size="13.4" fill="#0048be">audit_update_by_consumer_key (FK)</text>
 <text x="370" y="274" font-size="16.08" font-weight="bold">report</text>
-<rect x="368" y="280" width="240" height="296" fill="#fff" stroke="#000"/>
+<rect x="368" y="280" width="240" height="352" fill="#fff" stroke="#000"/>
 <text x="376" y="298" font-size="13.4">report_key</text>
 <path d="M 368 307 L 608 307" stroke="#000"/>
 <text x="376" y="325" font-size="13.4">report_uid</text>
@@ -55,21 +64,32 @@
 <text x="376" y="359" font-size="13.4">report_type_code</text>
 <text x="376" y="376" font-size="13.4">format_code</text>
 <text x="376" y="393" font-size="13.4">template_version_num</text>
-<text x="376" y="410" font-size="13.4">report_status_code</text>
-<text x="376" y="427" font-size="13.4">generation_ts</text>
-<text x="376" y="444" font-size="13.4">expiry_ts</text>
-<text x="376" y="461" font-size="13.4">page_cnt</text>
-<text x="376" y="478" font-size="13.4">file_name</text>
-<text x="376" y="495" font-size="13.4">file_size_cnt</text>
-<text x="376" y="512" font-size="13.4">audit_create_ts</text>
-<text x="376" y="529" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
-<text x="376" y="546" font-size="13.4">audit_update_ts</text>
-<text x="376" y="563" font-size="13.4" fill="#0048be">audit_update_by_consumer_key (FK)</text>
-<text x="370" y="658" font-size="16.08" font-weight="bold">report_file</text>
-<rect x="368" y="664" width="240" height="96" fill="#fff" stroke="#000"/>
-<text x="376" y="682" font-size="13.4" fill="#0048be">report_key (FK)</text>
-<path d="M 368 691 L 608 691" stroke="#000"/>
-<text x="376" y="709" font-size="13.4">file_bin</text>
-<text x="376" y="726" font-size="13.4">audit_create_ts</text>
-<text x="376" y="743" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
+<text x="376" y="410" font-size="13.4">acceptance_ts</text>
+<text x="376" y="427" font-size="13.4">report_status_code</text>
+<text x="376" y="444" font-size="13.4">generation_ts</text>
+<text x="376" y="461" font-size="13.4">expiry_ts</text>
+<text x="376" y="478" font-size="13.4">page_cnt</text>
+<text x="376" y="495" font-size="13.4">file_name</text>
+<text x="376" y="512" font-size="13.4">file_size_cnt</text>
+<text x="376" y="529" font-size="13.4">error_code</text>
+<text x="376" y="546" font-size="13.4">failure_ts</text>
+<text x="376" y="563" font-size="13.4">audit_create_ts</text>
+<text x="376" y="580" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
+<text x="376" y="597" font-size="13.4">audit_update_ts</text>
+<text x="376" y="614" font-size="13.4" fill="#0048be">audit_update_by_consumer_key (FK)</text>
+<text x="370" y="714" font-size="16.08" font-weight="bold">report_file</text>
+<rect x="368" y="720" width="240" height="96" fill="#fff" stroke="#000"/>
+<text x="376" y="738" font-size="13.4" fill="#0048be">report_key (FK)</text>
+<path d="M 368 747 L 608 747" stroke="#000"/>
+<text x="376" y="765" font-size="13.4">file_bin</text>
+<text x="376" y="782" font-size="13.4">audit_create_ts</text>
+<text x="376" y="799" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
+<text x="674" y="714" font-size="16.08" font-weight="bold">report_input</text>
+<rect x="672" y="720" width="240" height="112" fill="#fff" stroke="#000"/>
+<text x="680" y="738" font-size="13.4" fill="#0048be">report_key (FK)</text>
+<path d="M 672 747 L 912 747" stroke="#000"/>
+<text x="680" y="765" font-size="13.4">input_json</text>
+<text x="680" y="782" font-size="13.4">trace_id</text>
+<text x="680" y="799" font-size="13.4">audit_create_ts</text>
+<text x="680" y="816" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
 </svg>

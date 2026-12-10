@@ -11,3 +11,6 @@ Report,report,Table,XIF3Report,,,,true,IF3
 Report File,report_file,Table,XPKReport File,,,,true,PK
 Report File,report_file,Table,XIF1Report File,,,,true,IF1
 Report File,report_file,Table,XIF2Report File,,,,true,IF2
+Report Input,report_input,Table,XPKReport Input,,,,true,PK
+Report Input,report_input,Table,XIF1Report Input,,,,true,IF1
+Report Input,report_input,Table,XIF2Report Input,,,,true,IF2

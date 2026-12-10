@@ -468,7 +468,7 @@
           "pk": false,
           "ak": [],
           "fk": [
-            3
+            4
           ],
           "if": [
             1
@@ -508,7 +508,7 @@
           "pk": false,
           "ak": [],
           "fk": [
-            4
+            5
           ],
           "if": [
             2
@@ -527,7 +527,7 @@
       "physical": "report",
       "name": "Report",
       "kind": "transaction",
-      "definition": "One generated document of one report type, created at a consumer's request and kept for a limited time.",
+      "definition": "One document of one report type, accepted at a consumer's request, rendered asynchronously and kept for a limited time.",
       "concept": "report",
       "system_of_record": "report-service",
       "subject_areas": [
@@ -655,15 +655,33 @@
             "pattern ^[1-9][0-9]*$"
           ],
           "data_class": "–",
-          "definition": "Number of the template version the report was rendered with, printed in its footer; versions start at 1.",
-          "origin": "FR-16; BR-05; SRC-05@v1",
+          "definition": "Number of the template version current when the report was accepted, which renders it and is printed in its footer; versions start at 1.",
+          "origin": "FR-16; FR-21; FR-22; BR-05; SRC-05@v1",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "acceptance_ts",
+          "name": "Acceptance Timestamp",
+          "position": 7,
+          "domain": "Timestamp",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "When the service accepted the report's valid input and answered 202; the report's generation time bound of 120 seconds runs from it.",
+          "origin": "FR-21; FR-22; FR-23; FR-25; BR-14; BR-15; SRC-02@v2 §1.1",
           "audit": false,
           "generated": null
         },
         {
           "physical": "report_status_code",
           "name": "Report Status Code",
-          "position": 7,
+          "position": 8,
           "domain": "Code",
           "nullable": false,
           "pk": false,
@@ -673,35 +691,37 @@
           "rule": "Report Status",
           "constraints": [],
           "data_class": "–",
-          "definition": "Stage of the report in its lifecycle: available until it expires; a report exists only once generated, so there is no pending or failed state.",
-          "origin": "FR-24; BR-06; GLOSSARY report",
+          "definition": "Stage of the report in its lifecycle as last recorded: queued from its acceptance, generating while a worker renders it, then available or failed; an available report becomes expired when its file is deleted. A read computes the current stage from the times, so a queued or generating report past its time bound reads failed and an available one past its expiry reads expired.",
+          "origin": "FR-23; FR-24; FR-25; BR-14; BR-15; GLOSSARY report state",
           "audit": false,
           "generated": null
         },
         {
           "physical": "generation_ts",
           "name": "Generation Timestamp",
-          "position": 8,
+          "position": 9,
           "domain": "Timestamp",
-          "nullable": false,
+          "nullable": true,
           "pk": false,
           "ak": [],
           "fk": [],
           "if": [],
           "rule": null,
-          "constraints": [],
+          "constraints": [
+            "rule: null exactly until the report is rendered (BR-07)"
+          ],
           "data_class": "–",
-          "definition": "When the report was rendered and became available, printed on it; its retention runs from this moment.",
-          "origin": "FR-04; FR-24; SRC-05@v1; SRC-06@v1",
+          "definition": "When rendering of the report started, the time printed on it; the report became available a few seconds later and its retention runs from this moment; null while the report is queued or generating and for a failed report.",
+          "origin": "FR-23; FR-24; SRC-05@v1; SRC-06@v1",
           "audit": false,
           "generated": null
         },
         {
           "physical": "expiry_ts",
           "name": "Expiry Timestamp",
-          "position": 9,
+          "position": 10,
           "domain": "Timestamp",
-          "nullable": false,
+          "nullable": true,
           "pk": false,
           "ak": [],
           "fk": [],
@@ -709,10 +729,10 @@
           "rule": null,
           "constraints": [
             "check: expiry_ts > generation_ts",
-            "rule: 7 days after generation_ts, when the report became available (BR-08)"
+            "rule: 7 days after generation_ts and null exactly when generation_ts is null (BR-08)"
           ],
           "data_class": "–",
-          "definition": "When the report's file is deleted; one year later its record is deleted too.",
+          "definition": "When the report's file is deleted; one year later its record is deleted too; null until the report is rendered.",
           "origin": "FR-24; BR-08; SRC-02@v2 §4.1",
           "audit": false,
           "generated": null
@@ -720,7 +740,7 @@
         {
           "physical": "page_cnt",
           "name": "Page Count",
-          "position": 10,
+          "position": 11,
           "domain": "Count",
           "nullable": true,
           "pk": false,
@@ -730,18 +750,18 @@
           "rule": null,
           "constraints": [
             ">= 1",
-            "rule: null exactly when format_code is csv (BR-07)"
+            "rule: null exactly when format_code is csv or the report is not rendered (BR-07)"
           ],
           "data_class": "–",
-          "definition": "Number of pages of a PDF report; null for a CSV report, which has no pages.",
-          "origin": "FR-04; SRC-01@v1",
+          "definition": "Number of pages of a rendered PDF report; null for a CSV report, which has no pages, and until the report is rendered.",
+          "origin": "FR-23; SRC-01@v1",
           "audit": false,
           "generated": null
         },
         {
           "physical": "file_name",
           "name": "File Name",
-          "position": 11,
+          "position": 12,
           "domain": "Name",
           "nullable": false,
           "pk": false,
@@ -753,7 +773,7 @@
             "length 1..200"
           ],
           "data_class": "–",
-          "definition": "Name the file is downloaded under, such as KN-07_v3.pdf.",
+          "definition": "Name the file is downloaded under, such as KN-07_v3.pdf, derived from the input at acceptance.",
           "origin": "FR-03; SRC-01@v1",
           "audit": false,
           "generated": null
@@ -761,27 +781,68 @@
         {
           "physical": "file_size_cnt",
           "name": "File Size Count",
-          "position": 12,
+          "position": 13,
           "domain": "Count",
-          "nullable": false,
+          "nullable": true,
           "pk": false,
           "ak": [],
           "fk": [],
           "if": [],
           "rule": null,
           "constraints": [
-            "range 1..10485760"
+            "range 1..10485760",
+            "rule: null exactly until the report is rendered (BR-07)"
           ],
           "data_class": "–",
-          "definition": "Size of the report file in bytes, at most 10 MB, checked before the file is stored.",
+          "definition": "Size of the report file in bytes, at most 10 MB, checked before the file is stored; null until the report is rendered and for a failed report.",
           "origin": "BR-13; GLOSSARY report file",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "error_code",
+          "name": "Error Code",
+          "position": 14,
+          "domain": "Code",
+          "nullable": true,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": "Report Error",
+          "constraints": [
+            "rule: not null exactly when the report is failed (FR-25)"
+          ],
+          "data_class": "–",
+          "definition": "Why the report failed; null unless the report is failed.",
+          "origin": "FR-23; FR-25; BR-13; BR-15",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "failure_ts",
+          "name": "Failure Timestamp",
+          "position": 15,
+          "domain": "Timestamp",
+          "nullable": true,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [
+            "rule: not null exactly when the report is failed; its record is deleted one year later (BR-08)"
+          ],
+          "data_class": "–",
+          "definition": "When the report failed: when its rendering ended in an error, or its acceptance time plus the time bound for a timeout; null unless the report is failed; not shown in the API.",
+          "origin": "FR-24; FR-25; BR-08; BR-15",
           "audit": false,
           "generated": null
         },
         {
           "physical": "audit_create_ts",
           "name": "Audit Create Timestamp",
-          "position": 13,
+          "position": 16,
           "domain": "Timestamp",
           "nullable": false,
           "pk": false,
@@ -799,13 +860,13 @@
         {
           "physical": "audit_create_by_consumer_key",
           "name": "Audit Create By Consumer Key",
-          "position": 14,
+          "position": 17,
           "domain": "Surrogate Key",
           "nullable": false,
           "pk": false,
           "ak": [],
           "fk": [
-            5
+            6
           ],
           "if": [
             2
@@ -821,7 +882,7 @@
         {
           "physical": "audit_update_ts",
           "name": "Audit Update Timestamp",
-          "position": 15,
+          "position": 18,
           "domain": "Timestamp",
           "nullable": false,
           "pk": false,
@@ -839,13 +900,13 @@
         {
           "physical": "audit_update_by_consumer_key",
           "name": "Audit Update By Consumer Key",
-          "position": 16,
+          "position": 19,
           "domain": "Surrogate Key",
           "nullable": false,
           "pk": false,
           "ak": [],
           "fk": [
-            6
+            7
           ],
           "if": [
             3
@@ -943,7 +1004,125 @@
           "pk": false,
           "ak": [],
           "fk": [
-            7
+            8
+          ],
+          "if": [
+            2
+          ],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "The user who created this row.",
+          "origin": "–",
+          "audit": true,
+          "generated": null
+        }
+      ]
+    },
+    {
+      "physical": "report_input",
+      "name": "Report Input",
+      "kind": "technical",
+      "definition": "The input a consumer sent to create one report, kept only while the report is queued or generating, with the trace ID of the request that accepted it.",
+      "concept": "report input",
+      "system_of_record": "the consumer",
+      "subject_areas": [
+        "Reports"
+      ],
+      "exposed": false,
+      "supertype": null,
+      "discriminator": null,
+      "columns": [
+        {
+          "physical": "report_key",
+          "name": "Report Key",
+          "position": 1,
+          "domain": "Surrogate Key",
+          "nullable": false,
+          "pk": true,
+          "ak": [],
+          "fk": [
+            3
+          ],
+          "if": [
+            1
+          ],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "The report rendered from this input.",
+          "origin": "FR-21; FR-22",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "input_json",
+          "name": "Input JSON",
+          "position": 2,
+          "domain": "Structure",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [
+            "rule: deleted when the report leaves the states queued and generating (BR-09)"
+          ],
+          "data_class": "personal",
+          "definition": "The validated recipe card or bill of materials input in the API's JSON form, rendered by the worker. It shows a formula's composition or a configuration's costs, both business secrets, and a recipe card's may hold the approver's name, an employee's personal data; the class is personal, the stricter of the two, and the input stays a business secret; never logged or returned.",
+          "origin": "NFR-11; BR-09; SRC-02@v2 §3.3; GLOSSARY report input; GLOSSARY approver",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "trace_id",
+          "name": "Trace Identifier",
+          "position": 3,
+          "domain": "Identifier",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [
+            "pattern ^[0-9a-f]{32}$"
+          ],
+          "data_class": "–",
+          "definition": "W3C trace ID of the request that accepted the report, written on every log entry about its rendering.",
+          "origin": "NFR-12; SRC-02@v2 §5.1",
+          "audit": false,
+          "generated": null
+        },
+        {
+          "physical": "audit_create_ts",
+          "name": "Audit Create Timestamp",
+          "position": 4,
+          "domain": "Timestamp",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [],
+          "if": [],
+          "rule": null,
+          "constraints": [],
+          "data_class": "–",
+          "definition": "When this row was created, set by the database.",
+          "origin": "–",
+          "audit": true,
+          "generated": "now"
+        },
+        {
+          "physical": "audit_create_by_consumer_key",
+          "name": "Audit Create By Consumer Key",
+          "position": 5,
+          "domain": "Surrogate Key",
+          "nullable": false,
+          "pk": false,
+          "ak": [],
+          "fk": [
+            9
           ],
           "if": [
             2
@@ -1019,6 +1198,34 @@
     {
       "id": 3,
       "name": "R/3",
+      "physical": "fk_report_report_input",
+      "parent": "report",
+      "child": "report_input",
+      "type": "Identifying",
+      "cardinality": {
+        "parents_per_child": "1",
+        "children_per_parent": "0..1",
+        "export": "Zero or One(Z)"
+      },
+      "null_option": "Nulls Not Allowed",
+      "on_delete": "cascade",
+      "role": null,
+      "phrases": {
+        "parent_to_child": "is rendered from",
+        "child_to_parent": "is rendered into"
+      },
+      "definition": "Report is rendered from Report Input.",
+      "columns": [
+        {
+          "parent": "report_key",
+          "child": "report_key"
+        }
+      ],
+      "audit": false
+    },
+    {
+      "id": 4,
+      "name": "R/4",
       "physical": "fk_consumer_consumer_audit_create_by",
       "parent": "consumer",
       "child": "consumer",
@@ -1045,8 +1252,8 @@
       "audit": true
     },
     {
-      "id": 4,
-      "name": "R/4",
+      "id": 5,
+      "name": "R/5",
       "physical": "fk_consumer_consumer_audit_update_by",
       "parent": "consumer",
       "child": "consumer",
@@ -1073,8 +1280,8 @@
       "audit": true
     },
     {
-      "id": 5,
-      "name": "R/5",
+      "id": 6,
+      "name": "R/6",
       "physical": "fk_consumer_report_audit_create_by",
       "parent": "consumer",
       "child": "report",
@@ -1101,8 +1308,8 @@
       "audit": true
     },
     {
-      "id": 6,
-      "name": "R/6",
+      "id": 7,
+      "name": "R/7",
       "physical": "fk_consumer_report_audit_update_by",
       "parent": "consumer",
       "child": "report",
@@ -1129,8 +1336,8 @@
       "audit": true
     },
     {
-      "id": 7,
-      "name": "R/7",
+      "id": 8,
+      "name": "R/8",
       "physical": "fk_consumer_report_file_audit_create_by",
       "parent": "consumer",
       "child": "report_file",
@@ -1148,6 +1355,34 @@
         "child_to_parent": "is created by"
       },
       "definition": "Consumer creates Report File.",
+      "columns": [
+        {
+          "parent": "consumer_key",
+          "child": "audit_create_by_consumer_key"
+        }
+      ],
+      "audit": true
+    },
+    {
+      "id": 9,
+      "name": "R/9",
+      "physical": "fk_consumer_report_input_audit_create_by",
+      "parent": "consumer",
+      "child": "report_input",
+      "type": "Non-Identifying",
+      "cardinality": {
+        "parents_per_child": "1",
+        "children_per_parent": "0..n",
+        "export": "Zero, One or More"
+      },
+      "null_option": "Nulls Not Allowed",
+      "on_delete": "restrict",
+      "role": "audit_create_by",
+      "phrases": {
+        "parent_to_child": "creates",
+        "child_to_parent": "is created by"
+      },
+      "definition": "Consumer creates Report Input.",
       "columns": [
         {
           "parent": "consumer_key",
@@ -1186,7 +1421,7 @@
       "columns": [
         "audit_create_by_consumer_key"
       ],
-      "relationship": 3
+      "relationship": 4
     },
     {
       "table": "consumer",
@@ -1196,7 +1431,7 @@
       "columns": [
         "audit_update_by_consumer_key"
       ],
-      "relationship": 4
+      "relationship": 5
     },
     {
       "table": "report",
@@ -1236,7 +1471,7 @@
       "columns": [
         "audit_create_by_consumer_key"
       ],
-      "relationship": 5
+      "relationship": 6
     },
     {
       "table": "report",
@@ -1246,7 +1481,7 @@
       "columns": [
         "audit_update_by_consumer_key"
       ],
-      "relationship": 6
+      "relationship": 7
     },
     {
       "table": "report_file",
@@ -1276,7 +1511,37 @@
       "columns": [
         "audit_create_by_consumer_key"
       ],
-      "relationship": 7
+      "relationship": 8
+    },
+    {
+      "table": "report_input",
+      "name": "XPKReport Input",
+      "physical": "pk_report_input",
+      "type": "PK",
+      "columns": [
+        "report_key"
+      ],
+      "relationship": null
+    },
+    {
+      "table": "report_input",
+      "name": "XIF1Report Input",
+      "physical": "if1_report_input",
+      "type": "IF1",
+      "columns": [
+        "report_key"
+      ],
+      "relationship": 3
+    },
+    {
+      "table": "report_input",
+      "name": "XIF2Report Input",
+      "physical": "if2_report_input",
+      "type": "IF2",
+      "columns": [
+        "audit_create_by_consumer_key"
+      ],
+      "relationship": 9
     }
   ],
   "subtype_groups": [],
@@ -1341,8 +1606,20 @@
       "max": null,
       "values": [
         {
+          "value": "queued",
+          "display_name": "Queued"
+        },
+        {
+          "value": "generating",
+          "display_name": "Generating"
+        },
+        {
           "value": "available",
           "display_name": "Available"
+        },
+        {
+          "value": "failed",
+          "display_name": "Failed"
         },
         {
           "value": "expired",
@@ -1353,6 +1630,35 @@
         {
           "table": "report",
           "column": "report_status_code"
+        }
+      ]
+    },
+    {
+      "name": "Report Error",
+      "physical": "Report_Error",
+      "type": "list",
+      "type_value": 2,
+      "definition": "Why a report failed.",
+      "min": null,
+      "max": null,
+      "values": [
+        {
+          "value": "generation_timeout",
+          "display_name": "Generation timed out"
+        },
+        {
+          "value": "file_too_large",
+          "display_name": "File too large"
+        },
+        {
+          "value": "generation_failed",
+          "display_name": "Generation failed"
+        }
+      ],
+      "columns": [
+        {
+          "table": "report",
+          "column": "error_code"
         }
       ]
     }
