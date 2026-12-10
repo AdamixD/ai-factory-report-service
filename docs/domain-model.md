@@ -2,9 +2,10 @@
 
 The business concepts of report-service and how they relate, independent of storage.
 Terms and definitions: `docs/GLOSSARY.md`. Derived from product grilling (2026-12-09, rounds
-1–3), SRC-01@v1, SRC-02@v1, SRC-02@v2 (CR-003), SRC-05@v1 and SRC-06@v1. The formulas and configurations a report
-shows are owned by the consumers; the service receives them in a request, renders the report
-and keeps none of them (grilling 2026-12-09).
+1–3), SRC-01@v1, SRC-02@v1, SRC-02@v2 (CR-003), SRC-05@v1 and SRC-06@v1. The formulas and
+configurations a report shows are owned by the consumers; the service receives them in a
+request, keeps them only until the report is rendered or fails, and keeps nothing of them but
+the rendered report (grilling 2026-12-09, CR-003).
 
 ```mermaid
 erDiagram
@@ -51,11 +52,11 @@ Read a row as: each consumer requests 0..n reports; each report is requested by 
 | BR-02 | Dropped by CR-001: the lifetime and rotation of credentials are set in the identity provider. | CR-001 |
 | BR-03 | A consumer creates only the report types whose role its token carries. | FR-19 |
 | BR-04 | A consumer reads only the reports it requested; another consumer's report is treated as unknown. | grilling 2026-12-09 |
-| BR-05 | A template has exactly one current version; a report is rendered once, with the version current when it is rendered, and records that version. | grilling 2026-12-09; CR-003 |
+| BR-05 | A template has exactly one current version; a report is rendered once, with the version current at its acceptance, and records that version. | grilling 2026-12-09; FR-16; CR-003 |
 | BR-06 | Dropped by CR-003: a report exists from the acceptance of its input (BR-14). | CR-003 |
-| BR-07 | A report is one file in the one format of its report type. | grilling 2026-12-09 |
+| BR-07 | An available report has one file in the one format of its report type; a queued, generating or failed report has none. | grilling 2026-12-09; CR-003 |
 | BR-08 | A report's file is kept for 7 days after the report became available, then deleted and the report expires; the record of an expired or failed report is kept for one more year, then deleted. | SRC-02@v2 §4.1; FR-24; CR-003 |
-| BR-09 | The service keeps a report's input only while the report is queued or generating, as a business secret, never returns it, and never logs request or report contents. | SRC-02@v2 §3.3; NFR-11; CR-003 |
+| BR-09 | The service keeps a report's input only while the report is queued or generating, as a business secret that may hold personal data (the approver's name, CR-002), never returns it, and never logs request or report contents. | SRC-02@v2 §3.3; NFR-11; CR-003 |
 | BR-10 | The shares of all ingredients of a recipe card sum to exactly 100. | grilling 2026-12-09 |
 | BR-11 | The total of a bill of materials equals the sum of its line values. | SRC-06@v1; grilling 2026-12-09 |
 | BR-12 | The service computes no business value of a consumer's domain; it checks consistency and formats what it received. | grilling 2026-12-09 |

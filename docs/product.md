@@ -7,8 +7,8 @@ so that no product needs reporting code of its own.
 The legacy DocGen 1.x service is switched off on 31.03.2027, and its consumers must migrate to a
 new API by then (SRC-02@v2 §6.1). DocGen generates synchronously and slowly: a 12-page recipe
 card takes 8–12 s (SRC-01@v1), and recipe cards with a stability annex run to 10–15 pages, too
-long to wait for in one request (SRC-02@v2). Today each product that needs a report either calls DocGen or
-builds the report itself (grilling session 2026-12-09).
+long to wait for in one request (SRC-02@v2). Today each product that needs a report either
+calls DocGen or builds the report itself (grilling session 2026-12-09).
 
 ## Users
 | User | Goal | Their words |
@@ -73,7 +73,7 @@ The users are API consumers; the product has no user interface.
 - Roadmap: `docs/roadmap.md`. Glossary: `docs/GLOSSARY.md`.
 
 ## Sources
-- SRC-01@v1 – Legacy reports (DocGen 1.x); SRC-02@v2 (supersedes v1) – Wymagania niefunkcjonalne – serwis
-  raportów; SRC-03@v1 – formula-sheet.sample.json; SRC-04@v1 – bom.sample.json;
-  SRC-05@v1 – WZÓR – karta receptury; SRC-06@v1 – BOM – wzór; grilling sessions 2026-12-09 and
-  2026-12-10 (CR-003).
+- SRC-01@v1 – Legacy reports (DocGen 1.x); SRC-02@v1 and SRC-02@v2 (which supersedes v1) –
+  Wymagania niefunkcjonalne – serwis raportów; SRC-03@v1 – formula-sheet.sample.json;
+  SRC-04@v1 – bom.sample.json; SRC-05@v1 – WZÓR – karta receptury; SRC-06@v1 – BOM – wzór;
+  grilling sessions 2026-12-09 and 2026-12-10 (CR-003).

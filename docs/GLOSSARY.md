@@ -25,5 +25,5 @@
 | template version | One numbered state of a template; a new version applies to reports created after it. | version (SRC-01@v1), szablon recipe-card v4 (SRC-05@v1) |
 | job | Use *report*: the job ID that creating a report returns is the report's ID; the report's state tells how far its generation is (CR-003). | zadanie, identyfikator zadania (SRC-02@v2) |
 | report input | The data a consumer sends to create a report, kept only until the report is rendered or fails (CR-003). | – |
-| report state | How far a report is in its life: queued, generating, available, failed or expired (CR-003). | status zadania (SRC-02@v2) |
+| report state | How far a report is in its life: queued, generating, available, failed or expired (CR-003); the data model calls it report status. | status zadania (SRC-02@v2) |
 | webhook | An address a consumer may give for the service to call when its report becomes available or fails; a later, optional capability (CR-003). | adres webhooka (SRC-02@v2) |

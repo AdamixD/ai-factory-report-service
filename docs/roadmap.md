@@ -9,9 +9,9 @@
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E7 | Backend: asynchronous generation and 7-day retention (SRC-02@v2) | FR-21, FR-22, FR-23, FR-24, FR-25 | E4 | planned | #43 | CR-003; ready once the maintainer accepts CR-003 and its rows |
+| E7 | Backend: asynchronous generation and 7-day retention (SRC-02@v2) | FR-21, FR-22, FR-23, FR-24, FR-25, FR-27 | E4 | planned | #43 | CR-003; ready once the maintainer accepts CR-003 and its rows |
 | US-07 | Keep a report's file for 7 days after it became available (E7) | FR-24 | – | planned | #44 | CR-003; may go before US-06 (product owner 2026-12-10); af-derive-model for the expiry_ts rule, docs/tech.md Report retention; ready once the maintainer accepts CR-003 and its rows |
-| US-06 | Accept reports with 202 and render them asynchronously, with their state, failure and time bound (E7) | FR-21, FR-22, FR-23, FR-25 | US-07 | planned | #45 | CR-003; also NFR-09, NFR-10, NFR-11, NFR-12, NFR-13; contract 0.5.0, a breaking change of createRecipeCard and createBillOfMaterials (af-derive-model), formula-maker and blade-maker informed before it merges; the ADR of the asynchronous mechanism (af-adr) in its plan; ready once the maintainer accepts CR-003 and its rows |
+| US-06 | Accept reports with 202 and render them asynchronously, with their state, failure and time bound (E7) | FR-21, FR-22, FR-23, FR-25, FR-27 | – | planned | #45 | CR-003; not in parallel with US-07 (both change report expiry); also NFR-09, NFR-10, NFR-11, NFR-12, NFR-13; contract 0.5.0, a breaking change of createRecipeCard and createBillOfMaterials (af-derive-model), formula-maker and blade-maker informed before it merges; the ADR of the asynchronous mechanism (af-adr) in its plan; ready once the maintainer accepts CR-003 and its rows |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
