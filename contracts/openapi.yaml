@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: report-service API
-  version: 0.4.0
+  version: 0.4.1
   description: >-
     Renders finished, versioned reports for consumer products: the recipe card in PDF and the
     bill of materials in CSV, in Polish. The service checks the consistency of what it receives
@@ -97,9 +97,9 @@ paths:
       summary: Read a report's metadata
       description: >-
         Answers for an available and for an expired report (status expired, no file) until its
-        record is deleted one year after expiry; then, and for another consumer's report, 404.
+        record is deleted one year after expiry (FR-24); then, and for another consumer's report, 404.
       tags: [Reports]
-      x-fr: [FR-04, FR-12, FR-13, FR-18, FR-19]
+      x-fr: [FR-04, FR-12, FR-24, FR-18, FR-19]
       security:
         - oauth2: [Report.Reader]
       responses:
@@ -130,7 +130,7 @@ paths:
       operationId: downloadReportFile
       summary: Download a report's file
       tags: [Reports]
-      x-fr: [FR-03, FR-12, FR-13, FR-18, FR-19]
+      x-fr: [FR-03, FR-12, FR-24, FR-18, FR-19]
       security:
         - oauth2: [Report.Reader]
       responses:
@@ -195,13 +195,13 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     NotFound:
-      description: The report is unknown, belongs to another consumer or its record was deleted (FR-12, FR-13).
+      description: The report is unknown, belongs to another consumer or its record was deleted (FR-12, FR-24).
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
     Gone:
-      description: The report is past its expiry time; its file is no longer served (FR-13).
+      description: The report is past its expiry time; its file is no longer served (FR-24).
       content:
         application/problem+json:
           schema:
@@ -268,7 +268,7 @@ components:
         expiryTs:
           type: string
           format: date-time
-          description: When the file is deleted, 30 days after generation.
+          description: When the file is deleted, 7 days after the report became available (FR-24).
         pageCnt:
           type: [integer, "null"]
           minimum: 1

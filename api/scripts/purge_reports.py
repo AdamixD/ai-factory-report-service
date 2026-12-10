@@ -1,4 +1,4 @@
-"""Apply report retention (FR-13, BR-08): one run of the purge, as the system user.
+"""Apply report retention (FR-24, BR-08): one run of the purge, as the system user.
 
 Marks every report past its expiry as expired and deletes its file, and deletes every report one
 year past its expiry. A second run at the same time changes nothing, so the platform's scheduler

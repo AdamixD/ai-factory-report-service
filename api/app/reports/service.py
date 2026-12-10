@@ -1,4 +1,4 @@
-"""Reading reports and purging expired ones (US-03: FR-03, FR-04, FR-12, FR-13).
+"""Reading reports and purging expired ones (US-03: FR-03, FR-04, FR-12; US-07: FR-24).
 
 A read computes the report's state from the time (`app.reports.retention`), so the answer holds
 whether or not the purge has run. A report of another consumer answers exactly like an unknown
@@ -27,9 +27,9 @@ from app.reports.retention import State, state
 logger = logging.getLogger(__name__)
 
 REPORT_NOT_FOUND = "report-not-found"
-"""FR-12, FR-13: the report is unknown, another consumer's or deleted one year after expiry."""
+"""FR-12, FR-24: the report is unknown, another consumer's or deleted one year after expiry."""
 REPORT_EXPIRED = "report-expired"
-"""FR-13: the report is past its expiry time; its file is no longer served."""
+"""FR-24: the report is past its expiry time; its file is no longer served."""
 
 MEDIA_TYPES = {"pdf": "application/pdf", "csv": "text/csv"}
 
@@ -76,7 +76,7 @@ class ReportService:
         return ReportMetadata(report=report, status_code=status)
 
     def file(self, report_uid: uuid.UUID, principal: Principal) -> ReportFileContent:
-        """The report's file while it is available (FR-03); 410 once it expired (FR-13)."""
+        """The report's file while it is available (FR-03); 410 once it expired (FR-24)."""
         now = datetime.now(UTC)
         report = self._readable(report_uid, principal, "report_file_read", now)
         content = None

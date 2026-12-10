@@ -1,5 +1,5 @@
 """GET /v1/reports/{reportId} and its file end to end on PostgreSQL (US-03: FR-03, FR-04, FR-12,
-FR-13, FR-18, FR-19; spec Q2, Q3)."""
+FR-18, FR-19; spec Q2, Q3; US-07: FR-24)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from app.core.audit import system_session
 from app.core.auth import get_validator
 from app.core.db import get_session
 from app.reports.models import Report, ReportFile
-from app.reports.retention import RECORD_RETENTION
+from app.reports.retention import RECORD_RETENTION, RETENTION
 from app.reports.service import purge
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card
@@ -167,12 +167,23 @@ def test_only_a_reader_reads(api: TestClient, issuer: Issuer, suffix: str, who: 
     assert answer.headers["content-type"].startswith(PROBLEM)
 
 
+def test_a_report_serves_its_file_until_7_days_after_it_became_available(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
+) -> None:
+    created = create(api, issuer)
+    age(sessions, created["id"], RETENTION - timedelta(minutes=1))
+    reader = token(issuer, "formula-maker", ["Report.Reader"])
+    metadata = api.get(f"/v1/reports/{created['id']}", headers=reader)
+    assert metadata.json()["reportStatusCode"] == "available"
+    assert api.get(f"/v1/reports/{created['id']}/file", headers=reader).status_code == 200
+
+
 @pytest.mark.parametrize("purged", [False, True])
 def test_an_expired_report_keeps_its_metadata_not_its_file(
     api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], purged: bool
 ) -> None:
     created = create(api, issuer)
-    age(sessions, created["id"], timedelta(days=30))
+    age(sessions, created["id"], RETENTION)
     if purged:
         run_purge(sessions)
     reader = token(issuer, "formula-maker", ["Report.Reader"])
@@ -191,7 +202,7 @@ def test_a_report_one_year_past_its_expiry_is_gone(
     api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], purged: bool, suffix: str
 ) -> None:
     created = create(api, issuer)
-    age(sessions, created["id"], timedelta(days=30) + RECORD_RETENTION)
+    age(sessions, created["id"], RETENTION + RECORD_RETENTION)
     if purged:
         run_purge(sessions)
     answer = api.get(
@@ -203,7 +214,7 @@ def test_a_report_one_year_past_its_expiry_is_gone(
 
 def test_a_read_writes_nothing(api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]) -> None:
     created = create(api, issuer)
-    age(sessions, created["id"], timedelta(days=30))
+    age(sessions, created["id"], RETENTION)
     api.get(f"/v1/reports/{created['id']}", headers=token(issuer, "formula-maker", ["Report.Reader"]))
     with sessions() as session:
         report = session.scalars(select(Report).where(Report.report_uid == uuid.UUID(created["id"]))).one()

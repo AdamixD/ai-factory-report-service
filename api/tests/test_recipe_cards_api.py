@@ -75,7 +75,7 @@ def test_a_writer_creates_the_card_and_its_file_is_stored(
     assert body["pageCnt"] == 1
     assert body["fileName"] == "KN-07_v3.pdf"
     generated = datetime.fromisoformat(body["generationTs"])
-    assert datetime.fromisoformat(body["expiryTs"]) - generated == timedelta(days=30)
+    assert datetime.fromisoformat(body["expiryTs"]) - generated == timedelta(days=7)
     assert answer.headers["Location"] == f"/v1/reports/{body['id']}"
     with sessions() as session:
         report = session.scalars(select(Report).where(Report.report_uid == body["id"])).one()

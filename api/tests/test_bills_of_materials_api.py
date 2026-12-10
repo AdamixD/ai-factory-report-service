@@ -75,7 +75,7 @@ def test_a_writer_creates_the_bill_and_its_file_is_the_reference(
     assert body["pageCnt"] is None
     assert body["fileName"] == "cfg-0042.csv"
     generated = datetime.fromisoformat(body["generationTs"])
-    assert datetime.fromisoformat(body["expiryTs"]) - generated == timedelta(days=30)
+    assert datetime.fromisoformat(body["expiryTs"]) - generated == timedelta(days=7)
     assert answer.headers["Location"] == f"/v1/reports/{body['id']}"
 
     metadata = api.get(answer.headers["Location"], headers=headers)
