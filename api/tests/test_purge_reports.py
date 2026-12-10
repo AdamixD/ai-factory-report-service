@@ -17,7 +17,7 @@ from app.reports.models import Report, ReportFile, ReportInput
 from app.reports.retention import GENERATION_BOUND, RECORD_RETENTION, RETENTION
 from app.reports.service import purge
 from app.request_limit.models import RequestCount
-from app.request_limit.repository import count_call
+from app.request_limit.repository import count_call, system_user_key
 from scripts import purge_reports
 
 pytestmark = pytest.mark.db
@@ -204,8 +204,9 @@ def test_the_purge_deletes_request_counts_older_than_a_minute_and_logs_how_many(
 ) -> None:
     """T-02 (ADR-0003): counts of seconds more than a minute before the purge's time go, the others stay."""
     with sessions() as session:
-        count_call(session, "purge-current")
-        count_call(session, "purge-old")
+        system = system_user_key(session)
+        count_call(session, "purge-current", system)
+        count_call(session, "purge-old", system)
         session.commit()
         window = session.scalar(select(RequestCount.window_ts).where(RequestCount.subject_id == "purge-old"))
         assert window is not None

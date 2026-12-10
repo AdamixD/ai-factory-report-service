@@ -21,11 +21,13 @@ from httpx2 import Response
 from sqlalchemy import Engine, create_engine, func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core import readiness
+from app.core.audit import system_session, user_key
 from app.core.db import database_url, get_session
 from app.core.settings import get_settings
 from app.main import create_app
 from app.request_limit.models import RequestCount
-from app.request_limit.repository import count_call
+from app.request_limit.repository import count_call, system_user_key
 from tests.oidc_issuer import Issuer
 from tests.report_requests import client, token
 
@@ -168,35 +170,39 @@ def test_a_refused_call_still_counts_and_the_next_second_is_free(
     with instances(1, sessions, issuer) as (api,):
 
         def burst(first: str, second: str) -> None:
-            for _ in range(LIMIT + 2):
-                create(api, issuer, first)
+            for _ in range(LIMIT):
+                assert create(api, issuer, first).status_code == 422
+            for _ in range(2):
+                assert_limited(create(api, issuer, first))
             assert calls(sessions, first) == LIMIT + 2  # the two refused calls are counted too
+            with sessions() as session:  # the second's one count moves one second back
+                session.execute(
+                    update(RequestCount)
+                    .where(RequestCount.subject_id == first)
+                    .values(window_ts=RequestCount.window_ts - text("interval '1 second'"))
+                )
+                session.commit()
+            assert create(api, issuer, first).status_code == 422  # a new second: allowed again
 
         in_one_second(sessions, burst)
-        name = subject()
-        for _ in range(LIMIT + 1):
-            create(api, issuer, name)
-        with sessions() as session:  # move every count of `name` one second back
-            session.execute(
-                update(RequestCount)
-                .where(RequestCount.subject_id == name)
-                .values(window_ts=RequestCount.window_ts - text("interval '1 second'"))
-            )
-            session.commit()
-        assert create(api, issuer, name).status_code == 422
 
 
-def test_probes_and_refused_tokens_are_not_counted(sessions: sessionmaker[Session], issuer: Issuer) -> None:
+def test_probes_and_refused_tokens_are_not_counted(
+    sessions: sessionmaker[Session], issuer: Issuer, database: str
+) -> None:
+    probe = readiness.Probe(database_url(get_settings(), database))  # /ready of the migrated test database
     with instances(1, sessions, issuer) as (api,):
         api.app.state.rate_limit_per_second = 1  # type: ignore[attr-defined]
+        api.app.dependency_overrides[readiness.get_probe] = lambda: probe  # type: ignore[attr-defined]
         with sessions() as session:
             before = session.scalar(select(func.count()).select_from(RequestCount))
         for _ in range(3):
             assert api.get("/health").status_code == 200
-            assert api.get("/ready").status_code in (200, 503)  # readiness of the configured database
+            assert api.get("/ready").status_code == 200
             assert api.post("/v1/recipe-cards", json={}).status_code == 401
         with sessions() as session:
             assert session.scalar(select(func.count()).select_from(RequestCount)) == before
+    probe.engine.dispose()
 
 
 def test_a_database_that_cannot_count_fails_the_call(issuer: Issuer) -> None:
@@ -230,7 +236,7 @@ def test_concurrent_calls_are_all_counted(sessions: sessionmaker[Session]) -> No
         def call() -> None:
             with sessions() as session:
                 barrier.wait()
-                value = count_call(session, first)
+                value = count_call(session, first, system_user_key(session))
                 session.commit()
             with lock:
                 results.append(value)
@@ -250,7 +256,9 @@ def test_the_counter_table_is_unlogged_and_created_by_the_system_user(
 ) -> None:
     name = subject()
     with sessions() as session:
-        assert count_call(session, name) == 1
+        with Session(bind=session.connection()) as own:
+            system = user_key(system_session(own))
+        assert count_call(session, name, system_user_key(session)) == 1
         session.commit()
         persistence = session.scalar(
             text("SELECT relpersistence FROM pg_class WHERE relname = 'request_cnt'")
@@ -259,4 +267,4 @@ def test_the_counter_table_is_unlogged_and_created_by_the_system_user(
             select(RequestCount.audit_create_by_consumer_key).where(RequestCount.subject_id == name)
         )
     assert persistence == "u"
-    assert creator == 1  # the system user (core US-32)
+    assert creator == system  # the system user of app.core.audit (core US-32)

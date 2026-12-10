@@ -80,7 +80,7 @@ Kind: technical · Subject areas: Reports
 | trace_id | Identifier | no | – | – | pattern ^[0-9a-f]{32}$ | – | W3C trace ID of the request that accepted the report, written on every log entry about its rendering. | NFR-12; SRC-02@v2 §5.1 |
 
 ## request_cnt
-**Request Count** – The number of calls one consumer made to the API in one second of the service's clock, kept only while the request limit needs it.
+**Request Count** – The number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second.
 Concept: request count · System of record: report-service
 Kind: technical · Subject areas: Consumers
 
@@ -88,8 +88,8 @@ Kind: technical · Subject areas: Consumers
 |---|---|---|---|---|---|---|---|---|
 | request_cnt_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the request count. | – |
 | subject_id | Identifier | no | AK1 | – | length 1..100 | – | Client ID of the consumer's application in the identity provider, the subject of the token that made the calls; no reference to the consumer, which a consumer that only reads does not have. | NFR-02; FR-18; GLOSSARY client ID |
-| window_ts | Timestamp | no | AK1 | – | rule: a whole second of the database clock; deleted by the purge one minute after it (ADR-0003) | – | Start of the second of the database clock in which the calls were made; every API replica counts in the same second. | NFR-02; ADR-0003 |
-| call_cnt | Count | no | – | – | >= 1, rule: a call over 20 in its second is refused with 429 (NFR-02) | – | Number of calls the consumer made in the second, refused calls included; one statement per call increments it. | NFR-02; ADR-0003 |
+| window_ts | Timestamp | no | AK1 | – | rule: a whole second of the database clock; deleted by the first purge more than a minute after it (ADR-0003) | – | Start of the second of the database clock in which the calls were made; every API replica counts in the same second. | NFR-02; ADR-0003 |
+| call_cnt | Count | no | – | – | >= 1, rule: a call over the request limit in its second (RATE_LIMIT_PER_SECOND, 20 by default) is refused with 429 (NFR-02) | – | Number of calls the consumer made in the second, refused calls included; one statement per call increments it. | NFR-02; ADR-0003 |
 
 ## Validation rules
 

@@ -27,11 +27,11 @@ UPGRADE = (
     "CREATE INDEX if1_request_cnt ON request_cnt (audit_create_by_consumer_key)",
 )
 COMMENTS = (
-    "COMMENT ON TABLE request_cnt IS 'Request Count: The number of calls one consumer made to the API in one second of the service''s clock, kept only while the request limit needs it.'",
+    "COMMENT ON TABLE request_cnt IS 'Request Count: The number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second.'",
     "COMMENT ON COLUMN request_cnt.request_cnt_key IS 'Request Count Key: Surrogate key of the request count.'",
     "COMMENT ON COLUMN request_cnt.subject_id IS 'Subject Identifier: Client ID of the consumer''s application in the identity provider, the subject of the token that made the calls; no reference to the consumer, which a consumer that only reads does not have.'",
-    "COMMENT ON COLUMN request_cnt.window_ts IS 'Window Timestamp: Start of the second of the database clock in which the calls were made; every API replica counts in the same second. Rule: a whole second of the database clock; deleted by the purge one minute after it (ADR-0003).'",
-    "COMMENT ON COLUMN request_cnt.call_cnt IS 'Call Count: Number of calls the consumer made in the second, refused calls included; one statement per call increments it. Rule: a call over 20 in its second is refused with 429 (NFR-02).'",
+    "COMMENT ON COLUMN request_cnt.window_ts IS 'Window Timestamp: Start of the second of the database clock in which the calls were made; every API replica counts in the same second. Rule: a whole second of the database clock; deleted by the first purge more than a minute after it (ADR-0003).'",
+    "COMMENT ON COLUMN request_cnt.call_cnt IS 'Call Count: Number of calls the consumer made in the second, refused calls included; one statement per call increments it. Rule: a call over the request limit in its second (RATE_LIMIT_PER_SECOND, 20 by default) is refused with 429 (NFR-02).'",
     "COMMENT ON COLUMN request_cnt.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.'",
     "COMMENT ON COLUMN request_cnt.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.'",
     "COMMENT ON CONSTRAINT fk_consumer_request_cnt_audit_create_by ON request_cnt IS 'Consumer creates Request Count; Request Count is created by Consumer. Cardinality 1 : 0..n.'",

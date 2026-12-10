@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import Principal, current_principal
 from app.core.db import get_session
 from app.core.problems import problem_responses
-from app.request_limit.repository import count_call
+from app.request_limit.repository import count_call, system_user_key
 
 logger = logging.getLogger(__name__)
 
@@ -46,12 +46,16 @@ def rate_limit(
     principal: Annotated[Principal, Depends(current_principal)],
     session: Annotated[Session, Depends(get_session)],
 ) -> None:
-    """FastAPI dependency of the `/v1` router: count the call and refuse it over the consumer's limit (NFR-02).
+    """FastAPI dependency of the `/v1` router: count the call, refuse it over the consumer's limit.
 
     The session is the request's own (FastAPI gives the operation the same one); committing here
-    ends a transaction that holds only the count, and the operation starts its own."""
+    ends a transaction that holds only the count, and the operation starts its own. The system user,
+    who creates the counts, is resolved once per application (NFR-02, ADR-0003)."""
     limit: int = request.app.state.rate_limit_per_second
-    count = count_call(session, principal.subject)
+    creator: int | None = getattr(request.app.state, "system_user_key", None)
+    if creator is None:
+        creator = request.app.state.system_user_key = system_user_key(session)
+    count = count_call(session, principal.subject, creator)
     session.commit()
     if count > limit:
         logger.info("rate_limited", extra={"limit": limit})

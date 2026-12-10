@@ -52,14 +52,15 @@ than a minute. The open P3 remarks R3-1..R3-4 of 045 are fixed in the files touc
 
 1. **Model** (af-derive-model, "our model", a task – NFR-02's wording does not change):
    - new concept **request count** in `docs/domain-model.md` (Concepts; system of record report-service;
-     stored yes, for about a minute) and `docs/GLOSSARY.md`, with one definition;
+     stored until the first purge more than a minute after its second) and `docs/GLOSSARY.md`, with
+     one definition, the database clock's second;
    - new table `request_cnt` (Kind `technical`, subject area Consumers, not exposed):
      `request_cnt_key` (Surrogate Key, PK), `subject_id` (Identifier, length 1..100: the token
      subject, as `consumer.subject_id`; no FK – a consumer that only reads has no consumer row),
      `window_ts` (Timestamp: the start of the whole second of the database clock), `call_cnt`
      (Count, >= 1), AK1 = (`subject_id`, `window_ts`); the two audit create columns of a technical table
-     (GR-DATA-006), written as the system user (consumer key 1). The definition says the table is
-     unlogged and its rows live about a minute.
+     (GR-DATA-006), written as the system user (resolved by `app.core.audit`). The model's
+     introduction says the table is unlogged; its definition stays the glossary's meaning.
    - Regenerate `docs/generated/schema.sql`, the package and the diagrams; the logical diagram leaves
      technical tables out, the physical one shows it; check both by eye.
 2. **Migration 0005** (`api/migrations/versions/0005_request_count.py`): `CREATE UNLOGGED TABLE
@@ -70,14 +71,15 @@ than a minute. The open P3 remarks R3-1..R3-4 of 045 are fixed in the files touc
 3. **Model class** `RequestCount` in `api/app/request_limit/models.py` (a new small domain package,
    so `schema_compare` and `db_checks` find it through `app`), equal to the migration.
 4. **Counting** (`api/app/request_limit/repository.py`, the only queries):
-   `count_call(session, subject) -> int` runs
+   `count_call(session, subject, creator) -> int` runs
    `INSERT INTO request_cnt (subject_id, window_ts, call_cnt, audit_create_by_consumer_key)
    VALUES (:subject, date_trunc('second', statement_timestamp()), 1, :system)
    ON CONFLICT ON CONSTRAINT ak1_request_cnt DO UPDATE SET call_cnt = request_cnt.call_cnt + 1
    RETURNING call_cnt` (SQLAlchemy Core `insert().on_conflict_do_update()`); `:system` is the system
-   user's key, looked up by `SYSTEM_SUBJECT` within the same statement (a scalar subquery on
-   `consumer.subject_id`), so no constant key is hard-coded. `delete_before(session, moment) -> int`
-   deletes windows older than `moment`.
+   user's key from `system_user_key(session)`, which asks `app.core.audit` (`system_session`,
+   `user_key`) on the request's connection without binding the request's session; the dependency
+   caches it in `app.state.system_user_key`. `delete_before(session, moment) -> int` deletes windows
+   older than `moment`.
 5. **Dependency** (`api/app/core/rate_limit.py`, the product's): `rate_limit(request, principal,
    session: Depends(get_session))` calls `count_call`, **commits** the session at once (the count
    persists whatever the operation then does, ADR-0003; FastAPI caches `get_session` per request, so

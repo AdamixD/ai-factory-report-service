@@ -1141,7 +1141,7 @@
       "physical": "request_cnt",
       "name": "Request Count",
       "kind": "technical",
-      "definition": "The number of calls one consumer made to the API in one second of the service's clock, kept only while the request limit needs it.",
+      "definition": "The number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second.",
       "concept": "request count",
       "system_of_record": "report-service",
       "subject_areas": [
@@ -1211,7 +1211,7 @@
           "if": [],
           "rule": null,
           "constraints": [
-            "rule: a whole second of the database clock; deleted by the purge one minute after it (ADR-0003)"
+            "rule: a whole second of the database clock; deleted by the first purge more than a minute after it (ADR-0003)"
           ],
           "data_class": "–",
           "definition": "Start of the second of the database clock in which the calls were made; every API replica counts in the same second.",
@@ -1232,7 +1232,7 @@
           "rule": null,
           "constraints": [
             ">= 1",
-            "rule: a call over 20 in its second is refused with 429 (NFR-02)"
+            "rule: a call over the request limit in its second (RATE_LIMIT_PER_SECOND, 20 by default) is refused with 429 (NFR-02)"
           ],
           "data_class": "–",
           "definition": "Number of calls the consumer made in the second, refused calls included; one statement per call increments it.",

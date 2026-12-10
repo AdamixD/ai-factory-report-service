@@ -19,7 +19,7 @@
 | report | One document of one report type, accepted at a consumer's request, generated asynchronously and kept for a limited time (CR-003). | report (SRC-01@v1), raport (SRC-02@v1) |
 | report file | The rendered PDF or CSV file of a report, kept until the report expires. | – |
 | report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | template (SRC-01@v1), typ raportu (grilling 2026-12-09) |
-| request count | The number of calls one consumer made to the API in one second of the service's clock, kept only while the request limit needs it. | – |
+| request count | The number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second. | – |
 | role | A permission in a consumer's token that names what it may do, such as creating recipe cards (RecipeCard.Writer) or reading reports (Report.Reader). | – |
 | superseding version | The newer formula version that replaces the one a recipe card shows, which the consumer may send for the card's header (CR-002). | supersededBy (formula-maker, CR-002) |
 | template | The layout of one report type in its one format, maintained by the service team. | template (SRC-01@v1), szablon (SRC-02@v1) |
