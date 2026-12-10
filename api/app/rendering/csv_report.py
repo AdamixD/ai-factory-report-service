@@ -32,9 +32,9 @@ class CsvTemplate:
     labels: dict[str, Any]
 
 
-def load(report_type: str, document: str) -> CsvTemplate:
-    """The current version of `<document>.toml` of `report_type`."""
-    version = current_version(report_type)
+def load(report_type: str, document: str, version: int | None = None) -> CsvTemplate:
+    """`version` (default: the current one) of `<document>.toml` of `report_type`."""
+    version = version or current_version(report_type)
     path = TEMPLATES / report_type / f"v{version}" / f"{document}.toml"
     with path.open("rb") as file:
         return CsvTemplate(version=version, labels=tomllib.load(file))

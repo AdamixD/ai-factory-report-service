@@ -4,20 +4,22 @@ The rows follow FR-06 and SRC-06@v1: the header with the input's currency, one r
 input order, the total row, then the configuration, the generation date and the template version.
 Amounts have two decimals and a decimal comma, quantities are integers (FR-07); the consumer's
 texts are written as sent, prefixed against formulas (`csv_report.text`), never interpreted. The
-input itself is never stored or logged (BR-09, NFR-05).
+input is kept only while the report is queued or generating and is never logged (BR-09, NFR-11);
+the worker renders it with `render` (ADR-0002).
 """
 
 from __future__ import annotations
 
-import time
 from datetime import UTC, datetime
+from typing import Any
 
 from app.bills_of_materials.schemas import BillOfMaterialsInput
 from app.core.audit import AuditedSession
 from app.rendering import csv_report
 from app.rendering.csv_report import CsvTemplate
 from app.rendering.formats import day_iso, decimal_pl
-from app.reports.creation import create_report, safe_file_name
+from app.rendering.versions import current_version
+from app.reports.creation import Rendered, accept_report, safe_file_name
 from app.reports.models import Report
 
 REPORT_TYPE = "bill_of_materials"
@@ -66,19 +68,21 @@ class BillOfMaterialsService:
         self.session = session
 
     def create(self, bom: BillOfMaterialsInput) -> Report:
-        """Write `bom` as a CSV and store it as a new report of the caller (FR-02, FR-16)."""
-        generated_at = datetime.now(UTC)
-        started = time.perf_counter()
-        template = csv_report.load(REPORT_TYPE, DOCUMENT)
-        content = csv_report.write(rows(bom, template, generated_at), template.labels["columns"])
-        return create_report(
+        """Accept `bom` as a new queued report of the caller with the current template (FR-22, BR-05)."""
+        return accept_report(
             self.session,
             report_type=REPORT_TYPE,
             format_code=FORMAT,
-            template_version=template.version,
-            content=content,
-            page_cnt=None,
+            template_version=current_version(REPORT_TYPE),
             file_name=file_name(bom.configuration_id),
-            generated_at=generated_at,
-            render_ms=round((time.perf_counter() - started) * 1000),
+            input_json=bom.model_dump(mode="json", by_alias=True),
+            accepted_at=datetime.now(UTC),
         )
+
+
+def render(input_json: dict[str, Any], template_version: int, generated_at: datetime) -> Rendered:
+    """Write a stored bill of materials input as a CSV with the template version recorded at acceptance."""
+    bom = BillOfMaterialsInput.model_validate(input_json)
+    template = csv_report.load(REPORT_TYPE, DOCUMENT, template_version)
+    content = csv_report.write(rows(bom, template, generated_at), template.labels["columns"])
+    return Rendered(content=content, page_cnt=None)

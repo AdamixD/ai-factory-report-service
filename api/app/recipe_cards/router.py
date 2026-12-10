@@ -19,10 +19,17 @@ router = APIRouter(prefix="/recipe-cards", tags=["Recipe cards"])
 
 Service = Annotated[RecipeCardService, Depends()]
 
-CREATED: dict[int | str, dict[str, Any]] = {
-    HTTPStatus.CREATED: {
-        "description": "The report was generated; its file is downloaded with downloadReportFile.",
-        "headers": {"Location": {"description": "Path of the new report.", "schema": {"type": "string"}}},
+ACCEPTED: dict[int | str, dict[str, Any]] = {
+    HTTPStatus.ACCEPTED: {
+        "description": (
+            "The input is valid and the report is accepted in state queued; it is rendered asynchronously."
+        ),
+        "headers": {
+            "Location": {
+                "description": "Path of the new report, read with getReport.",
+                "schema": {"type": "string"},
+            }
+        },
     }
 }
 
@@ -31,9 +38,9 @@ CREATED: dict[int | str, dict[str, Any]] = {
     "",
     name="createRecipeCard",
     summary="Create a recipe card report in PDF",
-    status_code=HTTPStatus.CREATED,
+    status_code=HTTPStatus.ACCEPTED,
     dependencies=[require_role("RecipeCard.Writer")],
-    responses={**CREATED, **problem_responses(401, 403, 413, 422), **limited_response()},
+    responses={**ACCEPTED, **problem_responses(401, 403, 413, 422), **limited_response()},
     max_body_size=REQUEST_BODY_LIMIT,
 )
 def create_recipe_card(body: RecipeCardInput, service: Service, response: Response) -> Report:

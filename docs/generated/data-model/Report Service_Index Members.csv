@@ -4,10 +4,13 @@ XAK1Report,,Index,Report UID,report_uid,,,1,ASC
 XIF1Consumer,,Index,Audit Create By Consumer Key,audit_create_by_consumer_key,,,1,ASC
 XIF1Report,,Index,Consumer Key,consumer_key,,,1,ASC
 XIF1Report File,,Index,Report Key,report_key,,,1,ASC
+XIF1Report Input,,Index,Report Key,report_key,,,1,ASC
 XIF2Consumer,,Index,Audit Update By Consumer Key,audit_update_by_consumer_key,,,1,ASC
 XIF2Report,,Index,Audit Create By Consumer Key,audit_create_by_consumer_key,,,1,ASC
 XIF2Report File,,Index,Audit Create By Consumer Key,audit_create_by_consumer_key,,,1,ASC
+XIF2Report Input,,Index,Audit Create By Consumer Key,audit_create_by_consumer_key,,,1,ASC
 XIF3Report,,Index,Audit Update By Consumer Key,audit_update_by_consumer_key,,,1,ASC
 XPKConsumer,,Index,Consumer Key,consumer_key,,,1,ASC
 XPKReport,,Index,Report Key,report_key,,,1,ASC
 XPKReport File,,Index,Report Key,report_key,,,1,ASC
+XPKReport Input,,Index,Report Key,report_key,,,1,ASC

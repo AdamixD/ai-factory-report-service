@@ -72,6 +72,8 @@ class DomainError(Exception):
     """A rule of the domain refused the request; maps to a 4xx problem with a stable code."""
 
     status = HTTPStatus.CONFLICT
+    headers: dict[str, str] | None = None
+    """Response headers of the problem, such as Retry-After."""
 
     def __init__(self, code: str, detail: str, status: HTTPStatus | None = None) -> None:
         super().__init__(detail)
@@ -138,17 +140,21 @@ async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
 
 async def _domain_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, DomainError)
-    return problem(int(exc.status), detail=exc.detail, code=exc.code)
+    response = problem(int(exc.status), detail=exc.detail, code=exc.code)
+    for name, value in (exc.headers or {}).items():
+        response.headers[name] = value
+    return response
 
 
 # PostgreSQL refuses a NUL character in text (SQLSTATE 22021, "invalid byte sequence"): the
 # request carried it, so it is an invalid request, not a server error (found by gate 3).
-INVALID_TEXT = "22021"
+INVALID_TEXT = ("22021", "22P05")
+"""22021 in a text column; 22P05 ("untranslatable character") in a jsonb value, such as a report's input."""
 
 
 async def _data_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, DBAPIError)
-    if sqlstate(exc) == INVALID_TEXT:
+    if sqlstate(exc) in INVALID_TEXT:
         errors = [{"pointer": "", "code": "text_invalid", "detail": "Text must not contain a NUL character."}]
         return problem(422, detail="The request is not valid.", errors=errors)
     logger.error("unhandled_error", exc_info=exc)

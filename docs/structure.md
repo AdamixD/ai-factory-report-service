@@ -87,12 +87,17 @@ api/
 │   │                        card.css, the layout of SRC-05@v1; v2, current: with the optional
 │   │                        details of FR-20; bill_of_materials/v1, current: bom.toml, the labels of
 │   │                        SRC-06@v1); a released version is never edited
-│   ├── reports/             GET /v1/reports/{reportId} and its file: router, service, repository,
-│   │                        schemas (Report), retention (expiry and record deletion, BR-08),
-│   │                        creation (storing a rendered report) and the models (consumer, report,
-│   │                        report_file) every report type shares
-│   ├── recipe_cards/        POST /v1/recipe-cards: router, service, schemas (RecipeCardInput)
-│   ├── bills_of_materials/  POST /v1/bills-of-materials: router, service, schemas (BillOfMaterialsInput)
+│   ├── reports/             GET /v1/reports/{reportId} and its file: router, service, repository
+│   │                        (also the queue: claim, timeouts, purge), schemas (Report), retention
+│   │                        (a report's state at a moment: time bound, expiry, record deletion;
+│   │                        BR-08, BR-15), creation (accepting a report, recording its rendering)
+│   │                        and the models (consumer, report, report_file, report_input) every
+│   │                        report type shares
+│   ├── generation/          service.py: one step of the render worker (timeouts, claim, render,
+│   │                        outcome; ADR-0002); no router and no table of its own
+│   ├── recipe_cards/        POST /v1/recipe-cards: router, service (accept, render), schemas (RecipeCardInput)
+│   ├── bills_of_materials/  POST /v1/bills-of-materials: router, service (accept, render), schemas
+│   │                        (BillOfMaterialsInput)
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the
@@ -103,7 +108,9 @@ api/
 │                            db_checks, dev_token (a persona's token from the local issuer); managed:
 │                            serve (the production server), migrate (the migration step),
 │                            image_smoke, system_packages, http_probe; the product's purge_reports
-│                            (report retention, run by the platform's scheduler from E5)
+│                            (timeouts and report retention, run by the platform's scheduler from
+│                            E5) and render_worker (the worker process that renders queued reports,
+│                            ADR-0002)
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from http import HTTPStatus
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Response
@@ -26,6 +27,14 @@ NO_STORE = "no-store"
 
 CACHE_CONTROL: dict[str, Any] = {
     "Cache-Control": {"description": "no-store - no cache keeps the answer.", "schema": {"type": "string"}}
+}
+NOT_AVAILABLE = problem_responses(HTTPStatus.CONFLICT)
+"""409 of downloadReportFile (the canon's NotAvailable): Retry-After only with report-not-ready (FR-27)."""
+NOT_AVAILABLE[HTTPStatus.CONFLICT]["headers"] = {
+    "Retry-After": {
+        "description": "Seconds to wait before asking again; only with code report-not-ready.",
+        "schema": {"type": "integer", "minimum": 1},
+    }
 }
 FILE: dict[int | str, dict[str, Any]] = {
     200: {
@@ -59,7 +68,7 @@ FILE: dict[int | str, dict[str, Any]] = {
 def get_report(report_id: ReportId, service: Service, principal: Caller, response: Response) -> Report:
     found = service.get(report_id, principal)
     response.headers["Cache-Control"] = NO_STORE
-    return Report.from_row(found.report, status_code=found.status_code)
+    return Report.from_row(found.report, found.reading)
 
 
 @router.get(
@@ -68,7 +77,7 @@ def get_report(report_id: ReportId, service: Service, principal: Caller, respons
     summary="Download a report's file",
     dependencies=[require_role("Report.Reader")],
     response_class=Response,
-    responses={**FILE, **problem_responses(401, 403, 404, 410, 422), **limited_response()},
+    responses={**FILE, **problem_responses(401, 403, 404, 410, 422), **NOT_AVAILABLE, **limited_response()},
 )
 def download_report_file(report_id: ReportId, service: Service, principal: Caller) -> Response:
     file = service.file(report_id, principal)

@@ -1,11 +1,14 @@
 openapi: 3.1.1
 info:
   title: report-service API
-  version: 0.4.1
+  version: 0.5.0
   description: >-
     Renders finished, versioned reports for consumer products: the recipe card in PDF and the
     bill of materials in CSV, in Polish. The service checks the consistency of what it receives
     and formats it; it computes no business value of a consumer's domain (docs/product.md).
+    Reports are generated asynchronously (CR-003, ADR-0002): creating one answers 202 with the
+    report in state queued; the consumer reads it with getReport until it is available or failed
+    and then downloads its file.
     Derived from docs/data-model.md and docs/requirements/requirements.md (T-01).
 tags:
   - name: Recipe cards
@@ -20,7 +23,12 @@ paths:
       operationId: createRecipeCard
       summary: Create a recipe card report in PDF
       tags: [Recipe cards]
-      x-fr: [FR-01, FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, FR-20, NFR-03]
+      description: >-
+        Checks the input synchronously and accepts it as a new report in state queued; the
+        service renders it as a PDF with the template version current at acceptance and makes it
+        available, or sets it failed with an error code (FR-21, FR-25). Read the report with
+        getReport and download its file with downloadReportFile once it is available.
+      x-fr: [FR-07, FR-08, FR-09, FR-16, FR-18, FR-19, FR-20, FR-21, FR-25, NFR-03, NFR-10]
       security:
         - oauth2: [RecipeCard.Writer]
       requestBody:
@@ -30,11 +38,13 @@ paths:
             schema:
               $ref: "#/components/schemas/RecipeCardInput"
       responses:
-        "201":
-          description: The report was generated; its file is downloaded with downloadReportFile.
+        "202":
+          description: >-
+            The input is valid and the report is accepted in state queued; it is rendered
+            asynchronously.
           headers:
             Location:
-              description: Path of the new report.
+              description: Path of the new report, read with getReport.
               schema: {type: string}
           content:
             application/json:
@@ -57,9 +67,11 @@ paths:
       description: >-
         Writes the configuration as a CSV laid out as SRC-06@v1 with the current template version
         of the bill of materials: UTF-8 without a byte order mark, ";" between cells, LF line
-        endings, a decimal comma. The file is downloaded with downloadReportFile.
+        endings, a decimal comma. The input is checked synchronously and accepted as a new report
+        in state queued, rendered asynchronously (FR-22, FR-25); the file is downloaded with
+        downloadReportFile once the report is available.
       tags: [Bills of materials]
-      x-fr: [FR-02, FR-06, FR-07, FR-08, FR-10, FR-16, FR-18, FR-19, NFR-03]
+      x-fr: [FR-06, FR-07, FR-08, FR-10, FR-16, FR-18, FR-19, FR-22, FR-25, NFR-03, NFR-10]
       security:
         - oauth2: [BillOfMaterials.Writer]
       requestBody:
@@ -69,11 +81,13 @@ paths:
             schema:
               $ref: "#/components/schemas/BillOfMaterialsInput"
       responses:
-        "201":
-          description: The report was generated; its file is downloaded with downloadReportFile.
+        "202":
+          description: >-
+            The input is valid and the report is accepted in state queued; it is rendered
+            asynchronously.
           headers:
             Location:
-              description: Path of the new report.
+              description: Path of the new report, read with getReport.
               schema: {type: string}
           content:
             application/json:
@@ -96,10 +110,12 @@ paths:
       operationId: getReport
       summary: Read a report's metadata
       description: >-
-        Answers for an available and for an expired report (status expired, no file) until its
-        record is deleted one year after expiry (FR-24); then, and for another consumer's report, 404.
+        Answers with the report's state (queued, generating, available, failed or expired) from
+        its acceptance until its record is deleted one year after expiry or failure (FR-23, FR-24);
+        then, and for another consumer's report, 404. A report still queued or generating 120 s
+        after its acceptance reads failed with errorCode generation_timeout (FR-25).
       tags: [Reports]
-      x-fr: [FR-04, FR-12, FR-18, FR-19, FR-24]
+      x-fr: [FR-12, FR-18, FR-19, FR-23, FR-24, FR-25]
       security:
         - oauth2: [Report.Reader]
       responses:
@@ -130,7 +146,7 @@ paths:
       operationId: downloadReportFile
       summary: Download a report's file
       tags: [Reports]
-      x-fr: [FR-03, FR-12, FR-18, FR-19, FR-24]
+      x-fr: [FR-03, FR-12, FR-18, FR-19, FR-24, FR-27]
       security:
         - oauth2: [Report.Reader]
       responses:
@@ -156,6 +172,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/InvalidReportId"
+        "409":
+          $ref: "#/components/responses/NotAvailable"
         "410":
           $ref: "#/components/responses/Gone"
         "429":
@@ -206,6 +224,19 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+    NotAvailable:
+      description: >-
+        The report has no file yet: code report-not-ready while it is queued or generating, with
+        Retry-After; code report-failed once it failed (its errorCode says why, read with
+        getReport). The answer carries none of the report's input (FR-27).
+      headers:
+        Retry-After:
+          description: Seconds to wait before asking again; only with code report-not-ready.
+          schema: {type: integer, minimum: 1}
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     InvalidReportId:
       description: The reportId is not a UUID; errors[] names it. Nothing is read.
       content:
@@ -241,7 +272,7 @@ components:
     Report:
       type: object
       description: A report (table report in docs/data-model.md).
-      required: [id, reportTypeCode, formatCode, templateVersionNum, reportStatusCode, generationTs, expiryTs, pageCnt, fileName]
+      required: [id, reportTypeCode, formatCode, templateVersionNum, acceptanceTs, reportStatusCode, generationTs, expiryTs, pageCnt, fileName, errorCode]
       additionalProperties: false
       properties:
         id:
@@ -258,25 +289,44 @@ components:
         templateVersionNum:
           type: string
           pattern: "^[1-9][0-9]*$"
-          description: Number of the template version the report was rendered with.
+          description: Number of the template version current at acceptance, which renders the report (BR-05).
+        acceptanceTs:
+          type: string
+          format: date-time
+          description: When the service accepted the report; its 120 s time bound runs from it (FR-25).
         reportStatusCode:
           type: string
-          enum: [available, expired]
+          enum: [queued, generating, available, failed, expired]
+          description: >-
+            queued until a worker takes it, generating while it is rendered, then available or
+            failed; available becomes expired 7 days after it became available (FR-23, FR-24).
         generationTs:
-          type: string
+          type: [string, "null"]
           format: date-time
+          description: >-
+            When rendering started, the time printed on the file; null until the report is
+            rendered and for a failed report.
         expiryTs:
-          type: string
+          type: [string, "null"]
           format: date-time
-          description: When the file is deleted, 7 days after the report became available (FR-24).
+          description: >-
+            When the file is deleted, 7 days after the report became available, a few seconds
+            after generationTs (FR-24); null until the report is rendered.
         pageCnt:
           type: [integer, "null"]
           minimum: 1
-          description: Pages of a PDF report; null for a CSV report.
+          description: Pages of a rendered PDF report; null for a CSV report and until rendered.
         fileName:
           type: string
           minLength: 1
           maxLength: 200
+        errorCode:
+          type: [string, "null"]
+          enum: [generation_timeout, file_too_large, generation_failed, null]
+          description: >-
+            Why the report failed, null unless failed: generation_timeout (not rendered within
+            120 s of acceptance), file_too_large (the rendered file is over 10 MB, BR-13),
+            generation_failed (any other rendering error) (FR-25).
     RecipeCardInput:
       type: object
       description: >-

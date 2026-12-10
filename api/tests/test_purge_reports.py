@@ -1,4 +1,4 @@
-"""The purge of expired reports on PostgreSQL (US-03 story 3, US-07 story 2: FR-24, BR-08; spec Q1)."""
+"""The purge on PostgreSQL (US-03 story 3, US-07 story 2, US-06 story 2: FR-24, FR-25, BR-08, BR-15)."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.audit import system_session, user_key
 from app.core.db import database_url
 from app.core.settings import get_settings
-from app.reports.models import Report, ReportFile
-from app.reports.retention import RECORD_RETENTION, RETENTION
+from app.reports.models import Report, ReportFile, ReportInput
+from app.reports.retention import GENERATION_BOUND, RECORD_RETENTION, RETENTION
 from app.reports.service import purge
 from scripts import purge_reports
 
@@ -37,6 +37,7 @@ def add(sessions: sessionmaker[Session], expiry: datetime) -> uuid.UUID:
             report_type_code="recipe_card",
             format_code="pdf",
             template_version_num="1",
+            acceptance_ts=expiry - RETENTION,
             report_status_code="available",
             generation_ts=expiry - RETENTION,
             expiry_ts=expiry,
@@ -48,6 +49,53 @@ def add(sessions: sessionmaker[Session], expiry: datetime) -> uuid.UUID:
         session.add(report)
         session.commit()
         return report.report_uid
+
+
+def add_pending(sessions: sessionmaker[Session], status: str, accepted: datetime) -> uuid.UUID:
+    """A queued or generating report of the system user with its input, accepted at `accepted`."""
+    with sessions() as session:
+        system_session(session)
+        report = Report(
+            consumer_key=user_key(session),
+            report_type_code="recipe_card",
+            format_code="pdf",
+            template_version_num="1",
+            acceptance_ts=accepted,
+            report_status_code=status,
+            file_name="KN-07_v3.pdf",
+            input=ReportInput(input_json={"code": "KN-07"}, trace_id="0" * 31 + "1"),
+        )
+        session.add(report)
+        session.commit()
+        return report.report_uid
+
+
+def add_failed(sessions: sessionmaker[Session], failed_at: datetime) -> uuid.UUID:
+    """A failed report of the system user, failed at `failed_at`."""
+    with sessions() as session:
+        system_session(session)
+        report = Report(
+            consumer_key=user_key(session),
+            report_type_code="recipe_card",
+            format_code="pdf",
+            template_version_num="1",
+            acceptance_ts=failed_at,
+            report_status_code="failed",
+            file_name="KN-07_v3.pdf",
+            error_code="generation_failed",
+            failure_ts=failed_at,
+        )
+        session.add(report)
+        session.commit()
+        return report.report_uid
+
+
+def stored(sessions: sessionmaker[Session], uid: uuid.UUID) -> tuple[str, str | None, datetime | None, bool]:
+    """The stored status, error code, failure time and whether the input is still kept."""
+    with sessions() as session:
+        report = session.scalars(select(Report).where(Report.report_uid == uid)).one()
+        kept = session.get(ReportInput, report.report_key) is not None
+        return report.report_status_code, report.error_code, report.failure_ts, kept
 
 
 def generated(sessions: sessionmaker[Session], at: datetime) -> uuid.UUID:
@@ -124,3 +172,26 @@ def test_the_command_logs_a_failure_and_exits_1(caplog: pytest.LogCaptureFixture
     assert [r.getMessage() for r in caplog.records if r.name == "scripts.purge_reports"] == [
         "reports_purge_failed"
     ]
+
+
+@pytest.mark.parametrize("status", ["queued", "generating"])
+def test_the_purge_fails_a_report_past_its_bound_and_deletes_its_input(
+    sessions: sessionmaker[Session], status: str
+) -> None:
+    accepted = NOW - GENERATION_BOUND
+    late = add_pending(sessions, status, accepted)
+    in_time = add_pending(sessions, status, accepted + timedelta(seconds=1))
+    with sessions() as session:
+        system_session(session)
+        assert len(purge(session, NOW).timed_out) == 1
+        session.commit()
+    assert stored(sessions, late) == ("failed", "generation_timeout", NOW, False)
+    assert stored(sessions, in_time) == (status, None, None, True)
+
+
+def test_the_purge_deletes_a_failed_report_one_year_after_it_failed(sessions: sessionmaker[Session]) -> None:
+    gone = add_failed(sessions, NOW - RECORD_RETENTION)
+    last_day = add_failed(sessions, NOW - RECORD_RETENTION + timedelta(seconds=1))
+    assert run(sessions, NOW) == (1, 0, 0)
+    assert found(sessions, gone) is None
+    assert found(sessions, last_day) == ("failed", False)

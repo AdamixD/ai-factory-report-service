@@ -23,7 +23,7 @@ from app.rendering.versions import TEMPLATES, current_version
 if TYPE_CHECKING:
     from weasyprint.urls import URLFetcher
 
-# WeasyPrint's own warnings may quote the document; only errors reach the log (NFR-05).
+# WeasyPrint's own warnings may quote the document; only errors reach the log (NFR-11).
 logging.getLogger("weasyprint").setLevel(logging.ERROR)
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 
@@ -58,11 +58,13 @@ def no_fetching() -> URLFetcher:
     return URLFetcher(allowed_protocols=frozenset())
 
 
-def render(report_type: str, document: str, context: Mapping[str, object]) -> RenderedPdf:
-    """Render `<document>.html` of the current version of `report_type` with `context` to PDF."""
+def render(
+    report_type: str, document: str, context: Mapping[str, object], version: int | None = None
+) -> RenderedPdf:
+    """Render `<document>.html` of `version` (default: the current one) of `report_type` with `context` to PDF."""
     from weasyprint import CSS, HTML
 
-    version = current_version(report_type)
+    version = version or current_version(report_type)
     folder = f"{report_type}/v{version}"
     html = environment().get_template(f"{folder}/{document}.html").render(**context, template_version=version)
     css = (TEMPLATES / folder / f"{document}.css").read_text(encoding="utf-8")
