@@ -27,7 +27,7 @@ than a minute. The open P3 remarks R3-1..R3-4 of 045 are fixed in the files touc
 
 **Project Type**: web service (`api/`)
 
-**Performance Goals**: one small upsert per `/v1` call; at most ~40 counted calls per second today (ADR-0003)
+**Performance Goals**: one small upsert per `/v1` call; at most ~40 counted calls per second today (ADR-0003); measured on the compose PostgreSQL (500 counts with their commit, 2026-12-10): median 1.9 ms, p95 2.5 ms per call, far inside NFR-10's 300 ms (SC-003)
 
 **Constraints**: acceptance p95 under 300 ms (NFR-10); no change to a core-managed file (`.factory/manifest.json`); contract 0.5.0 unchanged
 

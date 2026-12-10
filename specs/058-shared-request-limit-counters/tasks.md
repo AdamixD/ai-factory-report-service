@@ -32,7 +32,7 @@ ADR-0003's confirmation; each story's tests are listed with it.
 
 ## Phase 5: User Story 3 – old counters are cleaned up (P3)
 
-- [x] T010 [US3] api/scripts/purge_reports.py deletes windows older than one minute and logs `request_counts_deleted`; docstring under 110 characters (045 R3-2) (FR-006, plan 6)
+- [x] T010 [US3] The purge (api/app/reports/service.py, run by api/scripts/purge_reports.py) deletes windows older than one minute and logs `request_counts_deleted`; the script's docstring under 110 characters (045 R3-2) (FR-006, plan 6)
 - [x] T011 [US3] Test in api/tests/test_purge_reports.py: old windows deleted, the current one kept, the count logged, a second run deletes nothing (SC-004)
 
 ## Phase 6: Polish
