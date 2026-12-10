@@ -16,10 +16,14 @@
 | phase | A group of ingredients of a formula added together (A, B, C). | phase (SRC-03@v1), faza (SRC-05@v1) |
 | raw material code | The consumer's code of the raw material that supplies an ingredient, which the consumer may send for the recipe card's composition row (CR-002). | rawMaterialCode (formula-maker, CR-002) |
 | recipe card | The report that shows one version of a formula: its header, its composition by phase and its declared allergens. | recipe card (SRC-01@v1), karta receptury (SRC-02@v1) |
-| report | One generated document of one report type, created at a consumer's request and kept for a limited time. | report (SRC-01@v1), raport (SRC-02@v1) |
+| report | One document of one report type, accepted at a consumer's request, generated asynchronously and kept for a limited time (CR-003). | report (SRC-01@v1), raport (SRC-02@v1) |
 | report file | The rendered PDF or CSV file of a report, kept until the report expires. | – |
 | report type | A kind of report a consumer can request, such as the recipe card or the bill of materials; each has one template and one output format. | template (SRC-01@v1), typ raportu (grilling 2026-12-09) |
 | role | A permission in a consumer's token that names what it may do, such as creating recipe cards (RecipeCard.Writer) or reading reports (Report.Reader). | – |
 | superseding version | The newer formula version that replaces the one a recipe card shows, which the consumer may send for the card's header (CR-002). | supersededBy (formula-maker, CR-002) |
 | template | The layout of one report type in its one format, maintained by the service team. | template (SRC-01@v1), szablon (SRC-02@v1) |
 | template version | One numbered state of a template; a new version applies to reports created after it. | version (SRC-01@v1), szablon recipe-card v4 (SRC-05@v1) |
+| job | Use *report*: the job ID that creating a report returns is the report's ID; the report's state tells how far its generation is (CR-003). | zadanie, identyfikator zadania (SRC-02@v2) |
+| report input | The data a consumer sends to create a report, kept only until the report is rendered or fails (CR-003). | – |
+| report state | How far a report is in its life: queued, generating, available, failed or expired (CR-003); the data model calls it report status. | status zadania (SRC-02@v2) |
+| webhook | An address a consumer may give for the service to call when its report becomes available or fails; a later, optional capability (CR-003). | adres webhooka (SRC-02@v2) |
