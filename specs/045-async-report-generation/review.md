@@ -34,11 +34,26 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | api/tests/test_recipe_cards_api.py:102 | FR-24, BR-08, spec FR-002 | The expiry is now 7 days after the report became available, but no test fails if it went back to the generation time: the loosened check `7 days <= expiryTs - generationTs < 7 days + 1 min` (also api/tests/test_bills_of_materials_api.py:80) passes for `generationTs + 7 days` too. A step with a clock that moves on during rendering could check `expiry_ts == finished_at + 7 days`. | open |
-| R2-2 | P1 | standards | api/app/generation/service.py:73 | spec FR-009, NFR-11 | The new `report_generation_aborted` entry (accepting trace ID and report ID when a step fails after the claim) and the worker engine's `hide_parameters=True` (api/scripts/render_worker.py:41) have no test: none fails the finishing transaction and checks the entry's trace ID and `report_uid` and that no entry quotes the input. | open |
-| R2-3 | P3 | spec | docs/tech.md:54 | II | The Logs list of the Asynchronous generation row omits the new events `report_generation_discarded` and `report_generation_aborted`, and says only the worker's engine hides SQL parameters although the API engine (api/app/core/db.py) now does too. | open |
-| R2-4 | P3 | spec | api/app/reports/creation.py:133 | FR-010 | `log_timeouts` writes `queue_ms: null` for a report that timed out while generating (its rendering start is not stored); neither the spec nor the plan says the queue time may be null. | open |
-| R2-5 | P3 | standards | api/scripts/purge_reports.py:6 | – | The reworded docstring line is 158 characters long, over the line length of 110. | open |
-| R2-6 | P3 | standards | api/tests/test_generation.py:236 | – | `test_rendering_logs_carry_the_accepting_trace_id_and_the_times_but_no_input` repeats the handler set-up the new helper `captured` provides. | open |
+| R2-1 | P1 | standards | api/tests/test_recipe_cards_api.py:102 | FR-24, BR-08, spec FR-002 | The expiry is now 7 days after the report became available, but no test fails if it went back to the generation time: the loosened check `7 days <= expiryTs - generationTs < 7 days + 1 min` (also api/tests/test_bills_of_materials_api.py:80) passes for `generationTs + 7 days` too. A step with a clock that moves on during rendering could check `expiry_ts == finished_at + 7 days`. | fixed in `fa44ac5` |
+| R2-2 | P1 | standards | api/app/generation/service.py:73 | spec FR-009, NFR-11 | The new `report_generation_aborted` entry (accepting trace ID and report ID when a step fails after the claim) and the worker engine's `hide_parameters=True` (api/scripts/render_worker.py:41) have no test: none fails the finishing transaction and checks the entry's trace ID and `report_uid` and that no entry quotes the input. | fixed in `fa44ac5` |
+| R2-3 | P3 | spec | docs/tech.md:54 | II | The Logs list of the Asynchronous generation row omits the new events `report_generation_discarded` and `report_generation_aborted`, and says only the worker's engine hides SQL parameters although the API engine (api/app/core/db.py) now does too. | fixed in `fa44ac5` |
+| R2-4 | P3 | spec | api/app/reports/creation.py:133 | FR-010 | `log_timeouts` writes `queue_ms: null` for a report that timed out while generating (its rendering start is not stored); neither the spec nor the plan says the queue time may be null. | fixed in `fa44ac5` |
+| R2-5 | P3 | standards | api/scripts/purge_reports.py:6 | – | The reworded docstring line is 158 characters long, over the line length of 110. | carried: R3-2 |
+| R2-6 | P3 | standards | api/tests/test_generation.py:236 | – | `test_rendering_logs_carry_the_accepting_trace_id_and_the_times_but_no_input` repeats the handler set-up the new helper `captured` provides. | fixed in `fa44ac5` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `fa44ac5`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | specs/045-async-report-generation/spec.md:117 | FR-010 | The amended FR-010 names null times only for a report that timed out while generating, but `log_timeouts` (api/app/reports/creation.py:134) also logs `generation_ms` null for one that timed out while queued; plan.md:87-88 and docs/tech.md:54 describe the null only for `queue_ms`. | open |
+| R3-2 | P3 | standards | api/scripts/purge_reports.py:7 | – | The rewrapped docstring line 7 is now 159 characters, over the line length of 110 (R2-5). | open |
+| R3-3 | P3 | standards | api/tests/test_generation.py:353 | – | The f-string in `Everything.emit` is 140 characters, over the line length of 110; build the exception text in a local variable first. | open |
+| R3-4 | P3 | standards | api/tests/test_generation.py:345 | – | The comment says `ck_report_file_name` refuses the long file name, but the column is `varchar(200)`, so PostgreSQL refuses it as too long before the check runs. | open |
+
+Verdict: pass with remarks
