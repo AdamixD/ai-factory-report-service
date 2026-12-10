@@ -13,7 +13,7 @@ description: "Tasks of US-06: accept reports with 202 and render them asynchrono
 - [x] T001 ADR-0002 (af-adr, `proposed`, refines ADR-0001) and its index row with the new "Refined by" column in docs/adr/README.md (plan, ADR-0002)
 - [x] T002 Model change (af-derive-model) in docs/data-model.md: `report.acceptance_ts`, `error_code`, `failure_ts`; nullable `generation_ts`, `expiry_ts`, `file_size_cnt` with their rules; Report Status with queued, generating, failed (BR-06 dropped); list Report Error; table `report_input` and its relationship; introduction for CR-003 (plan 1)
 - [x] T003 Regenerate docs/generated/schema.sql and docs/generated/data-model/ (`scripts/data_model_ddl.py`, `data_model_package.py`, `data_model_diagram.py`), each `--check` passes; open both diagrams (GR-DATA-020) (plan 1)
-- [x] T004 contracts/openapi.yaml 0.5.0: 202 of both create operations, Report (acceptanceTs, errorCode, five states, nullable rendering fields), getReport and downloadReportFile x-fr, 409 NotReady with Retry-After (FR-013, plan 9)
+- [x] T004 contracts/openapi.yaml 0.5.0: 202 of both create operations, Report (acceptanceTs, errorCode, five states, nullable rendering fields), getReport and downloadReportFile x-fr, 409 NotAvailable with Retry-After (FR-013, plan 9)
 
 ## Phase 2: Foundational
 
@@ -47,5 +47,5 @@ description: "Tasks of US-06: accept reports with 202 and render them asynchrono
 
 - [x] T018 docs/tech.md (Asynchronous generation row, Report retention, PDF reports, the worker command), docs/structure.md (the worker and `app/generation/`)
 - [x] T019 Gate-3 fakes if needed in api/tests/contract/overrides.py; all checks of plan "Checks" and the repository checks of AGENTS.md pass
-- [x] T021 Acceptance never renders (a test that POST returns before any rendering call); a local timing of acceptance p95 and time to available for a 50-page card, reported in the pull request description (SC-001, SC-002, NFR-09, NFR-10); measured 2026-12-10: 5 pages 1.2 s, 39 pages 8.3 s of rendering on a laptop, acceptance p95 under 300 ms in `test_acceptance_answers_in_under_300_ms_at_the_95th_percentile`
+- [x] T021 Acceptance never renders (a test that POST returns before any rendering call); a local timing of acceptance p95 and time to available for a 50-page card, reported in the pull request description (SC-001, SC-002, NFR-09, NFR-10); measured 2026-12-10 on a laptop (Apple silicon), rendering after a warm-up: 5 pages 1.2 s, 39 pages 8.3 s, 51 pages (1950 items, a 191 kB body) 12.1 s, so with the worker's poll of at most 1 s a 50-page report is available in about 13 s, under NFR-09's 30 s; the automated check covers 5 pages within 30 s; acceptance p95 under 300 ms in `test_acceptance_answers_in_under_300_ms_at_the_95th_percentile`
 - [ ] T020 Review (af-code-review) into specs/045-async-report-generation/review.md; consumer notice draft and handoff outside the repository

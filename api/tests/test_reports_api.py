@@ -298,9 +298,20 @@ def test_a_report_past_its_bound_reads_failed_without_a_worker(
 
 
 @pytest.mark.parametrize("suffix", ["", "/file"])
-def test_another_consumers_queued_report_answers_like_an_unknown_one(
-    api: TestClient, issuer: Issuer, suffix: str
+@pytest.mark.parametrize("status", ["queued", "generating", "failed"])
+def test_another_consumers_pending_or_failed_report_answers_like_an_unknown_one(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], suffix: str, status: str
 ) -> None:
     report_id = accept(api, issuer)
+    if status == "failed":
+        stored_as(
+            sessions,
+            report_id,
+            report_status_code=status,
+            error_code="generation_failed",
+            failure_ts=datetime.now(UTC),
+        )
+    else:
+        stored_as(sessions, report_id, report_status_code=status)
     answer = api.get(f"/v1/reports/{report_id}{suffix}", headers=token(issuer, "blade-maker", BLADE_MAKER))
     assert answer.status_code == 404

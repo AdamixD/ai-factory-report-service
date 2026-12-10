@@ -616,7 +616,7 @@
           "constraints": [],
           "data_class": "–",
           "definition": "Kind of report, which fixes its template, its format, the role that creates it and the consistency check of its input.",
-          "origin": "FR-01; FR-02; FR-19; BR-03; BR-10; BR-11; BR-12; GLOSSARY report type",
+          "origin": "FR-19; FR-21; FR-22; BR-03; BR-10; BR-11; BR-12; GLOSSARY report type",
           "audit": false,
           "generated": null
         },
@@ -636,7 +636,7 @@
           ],
           "data_class": "–",
           "definition": "Format of the report's file, the one format of its report type.",
-          "origin": "FR-01; FR-02; BR-07",
+          "origin": "FR-21; FR-22; BR-07",
           "audit": false,
           "generated": null
         },
@@ -711,7 +711,7 @@
             "rule: null exactly until the report is rendered (BR-07)"
           ],
           "data_class": "–",
-          "definition": "When rendering of the report started, the time printed on it; the report became available a few seconds later and its retention runs from this moment; null while the report is queued or generating and for a failed report.",
+          "definition": "When rendering of the report started, the time printed on it; the report became available a few seconds later, when its file was stored; null while the report is queued or generating and for a failed report.",
           "origin": "FR-23; FR-24; SRC-05@v1; SRC-06@v1",
           "audit": false,
           "generated": null
@@ -729,10 +729,10 @@
           "rule": null,
           "constraints": [
             "check: expiry_ts > generation_ts",
-            "rule: 7 days after generation_ts and null exactly when generation_ts is null (BR-08)"
+            "rule: 7 days after the report became available, when its file was stored a few seconds after generation_ts, and null exactly when generation_ts is null (BR-08)"
           ],
           "data_class": "–",
-          "definition": "When the report's file is deleted; one year later its record is deleted too; null until the report is rendered.",
+          "definition": "When the report's file is deleted, 7 days after the report became available; one year later its record is deleted too; null until the report is rendered.",
           "origin": "FR-24; BR-08; SRC-02@v2 §4.1",
           "audit": false,
           "generated": null

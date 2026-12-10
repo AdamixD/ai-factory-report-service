@@ -38,7 +38,7 @@ def run(
 ) -> int:
     """Run steps against the database at `url` until `stop` is set (or one step with `once`); 0."""
     stop = stop or threading.Event()
-    engine = create_engine(url)
+    engine = create_engine(url, hide_parameters=True)  # an error never quotes an input or a file (NFR-11)
     sessions = sessionmaker(engine)
     logger.info("render_worker_started")
     try:

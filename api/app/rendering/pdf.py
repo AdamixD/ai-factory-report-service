@@ -23,7 +23,7 @@ from app.rendering.versions import TEMPLATES, current_version
 if TYPE_CHECKING:
     from weasyprint.urls import URLFetcher
 
-# WeasyPrint's own warnings may quote the document; only errors reach the log (NFR-05).
+# WeasyPrint's own warnings may quote the document; only errors reach the log (NFR-11).
 logging.getLogger("weasyprint").setLevel(logging.ERROR)
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 

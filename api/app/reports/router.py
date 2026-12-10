@@ -68,7 +68,7 @@ FILE: dict[int | str, dict[str, Any]] = {
 def get_report(report_id: ReportId, service: Service, principal: Caller, response: Response) -> Report:
     found = service.get(report_id, principal)
     response.headers["Cache-Control"] = NO_STORE
-    return Report.from_row(found.report, status_code=found.status_code, error_code=found.error_code)
+    return Report.from_row(found.report, found.reading)
 
 
 @router.get(

@@ -299,7 +299,7 @@ components:
           enum: [queued, generating, available, failed, expired]
           description: >-
             queued until a worker takes it, generating while it is rendered, then available or
-            failed; available becomes expired 7 days after generationTs (FR-23, FR-24).
+            failed; available becomes expired 7 days after it became available (FR-23, FR-24).
         generationTs:
           type: [string, "null"]
           format: date-time
@@ -310,8 +310,8 @@ components:
           type: [string, "null"]
           format: date-time
           description: >-
-            When the file is deleted, 7 days after generationTs, a few seconds before the report
-            became available (FR-24); null until the report is rendered.
+            When the file is deleted, 7 days after the report became available, a few seconds
+            after generationTs (FR-24); null until the report is rendered.
         pageCnt:
           type: [integer, "null"]
           minimum: 1

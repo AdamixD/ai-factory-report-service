@@ -183,7 +183,7 @@ def test_the_purge_fails_a_report_past_its_bound_and_deletes_its_input(
     in_time = add_pending(sessions, status, accepted + timedelta(seconds=1))
     with sessions() as session:
         system_session(session)
-        assert purge(session, NOW).timed_out == 1
+        assert len(purge(session, NOW).timed_out) == 1
         session.commit()
     assert stored(sessions, late) == ("failed", "generation_timeout", NOW, False)
     assert stored(sessions, in_time) == (status, None, None, True)

@@ -148,12 +148,13 @@ async def _domain_error(_: Request, exc: Exception) -> JSONResponse:
 
 # PostgreSQL refuses a NUL character in text (SQLSTATE 22021, "invalid byte sequence"): the
 # request carried it, so it is an invalid request, not a server error (found by gate 3).
-INVALID_TEXT = "22021"
+INVALID_TEXT = ("22021", "22P05")
+"""22021 in a text column; 22P05 ("untranslatable character") in a jsonb value, such as a report's input."""
 
 
 async def _data_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, DBAPIError)
-    if sqlstate(exc) == INVALID_TEXT:
+    if sqlstate(exc) in INVALID_TEXT:
         errors = [{"pointer": "", "code": "text_invalid", "detail": "Text must not contain a NUL character."}]
         return problem(422, detail="The request is not valid.", errors=errors)
     logger.error("unhandled_error", exc_info=exc)

@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.reports import models
+from app.reports.retention import Reading
 
 
 class Report(BaseModel):
@@ -33,10 +34,10 @@ class Report(BaseModel):
     )
 
     @classmethod
-    def from_row(
-        cls, row: models.Report, status_code: str | None = None, error_code: str | None = None
-    ) -> Report:
-        """The response for `row`; a read's computed status and error code override the stored ones."""
+    def from_row(cls, row: models.Report, reading: Reading | None = None) -> Report:
+        """The response for `row`; a read's `reading` (its state and error code now) overrides the stored ones."""
+        status_code = reading.state.value if reading is not None else row.report_status_code
+        error_code = reading.error_code if reading is not None else row.error_code
         return cls.model_validate(
             {
                 "id": row.report_uid,
@@ -44,11 +45,11 @@ class Report(BaseModel):
                 "formatCode": row.format_code,
                 "templateVersionNum": row.template_version_num,
                 "acceptanceTs": row.acceptance_ts,
-                "reportStatusCode": status_code or row.report_status_code,
+                "reportStatusCode": status_code,
                 "generationTs": row.generation_ts,
                 "expiryTs": row.expiry_ts,
                 "pageCnt": row.page_cnt,
                 "fileName": row.file_name,
-                "errorCode": error_code if status_code else row.error_code,
+                "errorCode": error_code,
             }
         )

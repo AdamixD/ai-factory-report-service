@@ -107,24 +107,47 @@ def delete_input(session: Session, report_keys: list[int]) -> None:
         session.execute(delete(ReportInput).where(ReportInput.report_key.in_(report_keys)))
 
 
-def record_timeouts(session: Session, now: datetime) -> int:
+@dataclass(frozen=True)
+class TimedOut:
+    """A report recorded failed with a timeout: what its end entry in the log needs (NFR-13)."""
+
+    report_uid: uuid.UUID
+    report_type_code: str
+    owner_subject: str
+    trace_id: str | None
+    was_queued: bool
+
+
+def record_timeouts(session: Session, now: datetime) -> list[TimedOut]:
     """Set every report still queued or generating past its bound failed with a timeout and delete
     its input (FR-25, BR-15). A report a worker is finishing is locked and skipped: the worker
-    records the timeout itself. The caller commits."""
-    reports = session.scalars(
-        select(Report)
+    records the timeout itself. The caller commits and logs each report's end."""
+    rows = session.execute(
+        select(Report, Consumer.subject_id, ReportInput.trace_id)
+        .join(Consumer, Consumer.consumer_key == Report.consumer_key)
+        .outerjoin(ReportInput, ReportInput.report_key == Report.report_key)
         .where(Report.report_status_code.in_(PENDING), Report.acceptance_ts <= now - GENERATION_BOUND)
-        .with_for_update(skip_locked=True)
+        .with_for_update(of=Report, skip_locked=True)
         .options(raiseload(Report.file), raiseload(Report.input))
     ).all()
-    for report in reports:
+    timed_out = []
+    for report, owner, trace_id in rows:
+        timed_out.append(
+            TimedOut(
+                report_uid=report.report_uid,
+                report_type_code=report.report_type_code,
+                owner_subject=owner,
+                trace_id=trace_id,
+                was_queued=report.report_status_code == "queued",
+            )
+        )
         # Through the unit of work, so the audit columns record the change (app.core.audit).
         report.report_status_code = "failed"
         report.error_code = GENERATION_TIMEOUT
         report.failure_ts = deadline(report.acceptance_ts)
     session.flush()
-    delete_input(session, [report.report_key for report in reports])
-    return len(reports)
+    delete_input(session, [report.report_key for report, _, _ in rows])
+    return timed_out
 
 
 @dataclass(frozen=True)
@@ -134,7 +157,7 @@ class Purged:
     records: int
     files: int
     expired: int
-    timed_out: int
+    timed_out: list[TimedOut]
 
 
 def purge(session: Session, now: datetime) -> Purged:

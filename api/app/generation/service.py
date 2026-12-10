@@ -6,8 +6,9 @@ generating before rendering starts, so a crash leaves it generating until its bo
 (US-06 Q3: no retry). The outcome commits in one transaction with the deletion of the input
 (NFR-11). Every log entry of a report's rendering carries the trace ID of the request that accepted
 it (NFR-12), and the end of each report logs `report_generation_finished` with its queue time and
-generation time (NFR-13). No entry carries the input or the file; a rendering error is logged by its
-exception type only, as its message could quote the input.
+generation time (NFR-13), as does each report recorded failed with a timeout. No entry carries the
+input or the file; a rendering error is logged by its exception type only, as its message could
+quote the input.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from app.core.logging import trace_id_var
 from app.limits import REPORT_FILE_LIMIT
 from app.recipe_cards import service as recipe_cards
 from app.reports import repository
-from app.reports.creation import Rendered, make_available, make_failed
+from app.reports.creation import Rendered, log_finished, log_timeouts, make_available, make_failed
 from app.reports.repository import Claimed
 from app.reports.retention import FILE_TOO_LARGE, GENERATION_FAILED, GENERATION_TIMEOUT, deadline
 
@@ -59,8 +60,7 @@ def step(sessions: sessionmaker[Session], clock: Callable[[], datetime] = now_ut
         system_session(session)
         timed_out = repository.record_timeouts(session, clock())
         session.commit()
-    if timed_out:
-        logger.info("reports_timed_out", extra={"reports_timed_out": timed_out})
+    log_timeouts(timed_out)
     with sessions() as session:
         system_session(session)
         claimed = repository.claim_next(session, clock())
@@ -70,6 +70,12 @@ def step(sessions: sessionmaker[Session], clock: Callable[[], datetime] = now_ut
     token = trace_id_var.set(claimed.trace_id)
     try:
         return _render(sessions, clock, claimed)
+    except Exception as exc:  # logged under the report's trace ID, then the worker logs the step
+        logger.warning(
+            "report_generation_aborted",
+            extra={"report_uid": str(claimed.report_uid), "error_type": type(exc).__name__},
+        )
+        raise
     finally:
         trace_id_var.reset(token)
 
@@ -113,34 +119,31 @@ def _render(sessions: sessionmaker[Session], clock: Callable[[], datetime], clai
     with sessions() as session:
         system_session(session)
         report = repository.lock_generating(session, claimed.report_key)
-        if report is None:  # the bound passed and the purge or another worker recorded it
-            outcome = Outcome.SKIPPED
+        if report is None:  # past its bound, the purge or another worker recorded and logged its end
+            session.commit()
+            logger.info("report_generation_discarded", extra={"report_uid": str(claimed.report_uid)})
+            return Outcome.SKIPPED
+        if finished_at >= deadline(claimed.acceptance_ts):
+            error_code = GENERATION_TIMEOUT
+        if error_code is None and rendered is not None:
+            make_available(report, rendered, started_at, finished_at)
+            outcome = Outcome.AVAILABLE
         else:
-            if finished_at >= deadline(claimed.acceptance_ts):
-                error_code = GENERATION_TIMEOUT
-            if error_code is None and rendered is not None:
-                make_available(report, rendered, started_at)
-                outcome = Outcome.AVAILABLE
-            else:
-                failed_at = (
-                    deadline(claimed.acceptance_ts) if error_code == GENERATION_TIMEOUT else finished_at
-                )
-                make_failed(report, error_code or GENERATION_FAILED, failed_at)
-                outcome = Outcome.FAILED
-            session.flush()
-            repository.delete_input(session, [claimed.report_key])
+            error_code = error_code or GENERATION_FAILED
+            failed_at = deadline(claimed.acceptance_ts) if error_code == GENERATION_TIMEOUT else finished_at
+            make_failed(report, error_code, failed_at)
+            outcome = Outcome.FAILED
+        session.flush()
+        repository.delete_input(session, [claimed.report_key])
         session.commit()
-    logger.info(
-        "report_generation_finished",
-        extra={
-            "report_uid": str(claimed.report_uid),
-            "report_type_code": claimed.report_type_code,
-            "consumer": claimed.owner_subject,
-            "outcome": outcome.value,
-            "error_code": error_code,
-            "queue_ms": round((started_at - claimed.acceptance_ts).total_seconds() * 1000),
-            "generation_ms": generation_ms,
-            "page_cnt": rendered.page_cnt if rendered is not None and outcome is Outcome.AVAILABLE else None,
-        },
+    log_finished(
+        report_uid=str(claimed.report_uid),
+        report_type_code=claimed.report_type_code,
+        consumer=claimed.owner_subject,
+        outcome=outcome.value,
+        error_code=error_code,
+        queue_ms=round((started_at - claimed.acceptance_ts).total_seconds() * 1000),
+        generation_ms=generation_ms,
+        page_cnt=rendered.page_cnt if rendered is not None and outcome is Outcome.AVAILABLE else None,
     )
     return outcome

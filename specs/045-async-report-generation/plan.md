@@ -72,7 +72,7 @@ with `report_input`, migration 0004.
 4. **Acceptance** (`app/reports/creation.py` → `accept_report`): the services of both report types
    compute the file name and the current template version, dump the validated input
    (`model_dump(mode="json", by_alias=True)`) and call it; it inserts `report` and `report_input`
-   with the trace ID of the request (`trace_id_var`) and logs `report_accepted` (ID, type, consumer).
+   with the trace ID of the request (`trace_id_var`) and logs `report_accepted` (ID, type; the consumer is on the report's end entry).
    Routers answer 202 with `Location`.
 5. **Rendering** (`app/generation/service.py`, new domain without router): a registry from report
    type to a renderer `(input_json, template_version, generated_at) → Rendered(content, page_cnt)`
@@ -83,7 +83,9 @@ with `report_input`, migration 0004.
    says (size check BR-13 → `file_too_large`; any exception → `generation_failed`, logged with the
    exception type only; past the bound → `generation_timeout`); delete `report_input`; log
    `report_generation_finished` with type, consumer subject, outcome, error code, `queue_ms`,
-   `generation_ms` (NFR-13).
+   `generation_ms` (NFR-13); every report recorded failed with a timeout (by the worker or the
+   purge) gets the same end entry under its accepting trace ID (review R1-1). The file expires 7
+   days after it was stored, when the report became available (FR-24; review R1-2).
 6. **Worker** (`api/scripts/render_worker.py`): settings and JSON logs as the purge; the system user
    (`system_session`); a loop of steps, sleeping 1 s when nothing was done; `SIGTERM`/`SIGINT` set a
    stop flag checked between steps; `--once` runs one step (tests, operators). Exit 0 on stop.
@@ -96,7 +98,7 @@ with `report_input`, migration 0004.
 9. **Contract 0.5.0**: createRecipeCard and createBillOfMaterials 202 (description, `Location`,
    x-fr FR-21/FR-22 instead of FR-01/FR-02, plus FR-25); `Report` gains `acceptanceTs` and
    `errorCode`, five states, nullable `generationTs`, `expiryTs`; getReport x-fr FR-23 instead of
-   FR-04; downloadReportFile 409 `NotReady` with `Retry-After` and x-fr FR-27; `info.version` 0.5.0.
+   FR-04; downloadReportFile 409 `NotAvailable` with `Retry-After` and x-fr FR-27; `info.version` 0.5.0.
    Breaking: the pull request title carries `!` and the description says what consumers do.
 10. **Tests**: `tests/report_requests.py` gains `render_all()` (runs worker steps until the queue is
     empty) so the existing end-to-end tests create, render, then read; new

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session, user_key
@@ -99,7 +99,11 @@ def test_a_writer_gets_202_with_a_queued_report_and_the_worker_renders_it(
     assert rendered["errorCode"] is None
     generated = datetime.fromisoformat(rendered["generationTs"])
     assert generated >= accepted
-    assert datetime.fromisoformat(rendered["expiryTs"]) - generated == timedelta(days=7)
+    assert (
+        timedelta(days=7)
+        <= datetime.fromisoformat(rendered["expiryTs"]) - generated
+        < timedelta(days=7, minutes=1)
+    )  # from availability (FR-24)
     assert kept_inputs(sessions) == 0
     with sessions() as session:
         report = session.scalars(select(Report).where(Report.report_uid == body["id"])).one()
@@ -306,3 +310,42 @@ def test_a_five_page_card_is_available_within_30_seconds_of_acceptance(
     rendered = read(api, issuer, answer.json()["id"])
     assert rendered["pageCnt"] >= 5
     assert datetime.now(UTC) - datetime.fromisoformat(rendered["acceptanceTs"]) < timedelta(seconds=30)
+
+
+def test_a_nul_character_in_a_text_is_refused_with_422_and_logs_no_input(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
+) -> None:
+    """The input is stored as JSON, which refuses NUL (SQLSTATE 22P05): an invalid request, as a NUL
+    in the code (22021) always was; the error never quotes the input (NFR-11)."""
+    before = reports(sessions)
+    with caplog.at_level("DEBUG"):
+        answer = api.post(
+            PATH, json=card(name="Krem\u0000 Anna"), headers=token(issuer, "formula-maker", WRITER)
+        )
+    assert answer.status_code == 422, answer.text
+    assert [error["code"] for error in answer.json()["errors"]] == ["text_invalid"]
+    assert reports(sessions) == before
+    logged = " ".join(f"{record.getMessage()} {record.__dict__}" for record in caplog.records)
+    assert "Anna" not in logged
+    assert "Phenoxyethanol" not in logged
+
+
+@pytest.mark.parametrize(("version", "printed"), [(1, False), (2, True)])
+def test_a_report_is_rendered_with_the_template_version_recorded_at_acceptance(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], version: int, printed: bool
+) -> None:
+    """BR-05: version 1 has no optional details (FR-20), version 2 prints them."""
+    answer = api.post(PATH, json=full_card(), headers=token(issuer, "formula-maker", WRITER))
+    assert answer.status_code == 202, answer.text
+    with sessions() as session:  # as if the version had been current at acceptance
+        session.execute(
+            update(Report)
+            .where(Report.report_uid == answer.json()["id"])
+            .values(template_version_num=str(version))
+        )
+        session.commit()
+    assert render_all(sessions) == [Outcome.AVAILABLE]
+    with sessions() as session:
+        report = session.scalars(select(Report).where(Report.report_uid == answer.json()["id"])).one()
+        text = text_of(session.get_one(ReportFile, report.report_key).file_bin)
+    assert ("Zatwierdził: Anna Nowak" in text) is printed

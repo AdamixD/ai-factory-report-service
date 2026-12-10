@@ -23,6 +23,7 @@ from app.reports import repository
 from app.reports.creation import Rendered
 from app.reports.models import Report, ReportFile, ReportInput
 from app.reports.retention import GENERATION_BOUND
+from app.reports.service import purge
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card
 from tests.report_requests import WRITER, client, drop_queue, token
@@ -201,7 +202,7 @@ def test_a_report_recorded_failed_while_it_was_rendered_stays_failed(
     def overtaken(input_json: dict[str, Any], version: int, at: datetime) -> Rendered:
         with sessions() as session:  # the purge runs past the bound while this worker renders
             system_session(session)
-            repository.record_timeouts(session, datetime.now(UTC) + GENERATION_BOUND)
+            purge(session, datetime.now(UTC) + GENERATION_BOUND)
             session.commit()
         return render(input_json, version, at)
 
@@ -232,7 +233,7 @@ def test_rendering_logs_carry_the_accepting_trace_id_and_the_times_but_no_input(
 ) -> None:
     uid = accept(api, issuer, traceparent=f"00-{TRACE}-00f067aa0ba902b7-01")
     capture = TraceCapture()
-    logger = logging.getLogger("app.generation.service")
+    logger = logging.getLogger("app")
     logger.addHandler(capture)
     logger.setLevel(logging.INFO)
     try:
@@ -240,9 +241,9 @@ def test_rendering_logs_carry_the_accepting_trace_id_and_the_times_but_no_input(
     finally:
         logger.removeHandler(capture)
         logger.setLevel(logging.NOTSET)
-    events = [event for event, _, _ in capture.entries]
+    events = [event for event, _, _ in capture.entries if event.startswith("report_generation")]
     assert events == ["report_generation_started", "report_generation_finished"]
-    assert {trace for _, trace, _ in capture.entries} == {TRACE}
+    assert {trace for event, trace, _ in capture.entries if event.startswith("report_generation")} == {TRACE}
     finished = capture.entries[-1][2]
     assert finished["report_uid"] == str(uid)
     assert finished["report_type_code"] == "recipe_card"
@@ -254,3 +255,63 @@ def test_rendering_logs_carry_the_accepting_trace_id_and_the_times_but_no_input(
     assert "KN-07" not in logged
     assert "Phenoxyethanol" not in logged
     assert trace_id_var.get() is None
+
+
+def captured(run: Callable[[], object]) -> list[tuple[str, str | None, dict[str, Any]]]:
+    """The entries of the application's loggers while `run` runs."""
+    capture = TraceCapture()
+    logger = logging.getLogger("app")
+    logger.addHandler(capture)
+    logger.setLevel(logging.INFO)
+    try:
+        run()
+    finally:
+        logger.removeHandler(capture)
+        logger.setLevel(logging.NOTSET)
+    return capture.entries
+
+
+@pytest.mark.parametrize(("status", "queue_ms"), [("queued", 120_000), ("generating", None)])
+def test_a_report_recorded_failed_with_a_timeout_logs_its_end_under_its_trace_id(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], status: str, queue_ms: int | None
+) -> None:
+    uid = accept(api, issuer, traceparent=f"00-{TRACE}-00f067aa0ba902b7-01")
+    with sessions() as session:
+        session.execute(update(Report).where(Report.report_uid == uid).values(report_status_code=status))
+        session.commit()
+    accepted_earlier(sessions, uid, GENERATION_BOUND)
+    entries = captured(lambda: step(sessions))
+    ends = [(trace, fields) for event, trace, fields in entries if event == "report_generation_finished"]
+    assert len(ends) == 1
+    trace, fields = ends[0]
+    assert trace == TRACE
+    assert (fields["report_uid"], fields["consumer"], fields["report_type_code"]) == (
+        str(uid),
+        "formula-maker",
+        "recipe_card",
+    )
+    assert (fields["outcome"], fields["error_code"], fields["queue_ms"]) == (
+        "failed",
+        "generation_timeout",
+        queue_ms,
+    )
+
+
+def test_an_overtaken_rendering_logs_no_second_end(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    accept(api, issuer)
+    render = generation.RENDERERS["recipe_card"]
+
+    def overtaken(input_json: dict[str, Any], version: int, at: datetime) -> Rendered:
+        with sessions() as session:
+            system_session(session)
+            purge(session, datetime.now(UTC) + GENERATION_BOUND)
+            session.commit()
+        return render(input_json, version, at)
+
+    monkeypatch.setitem(generation.RENDERERS, "recipe_card", overtaken)
+    entries = captured(lambda: step(sessions))
+    ends = [fields for event, _, fields in entries if event == "report_generation_finished"]
+    assert [(end["outcome"], end["error_code"]) for end in ends] == [("failed", "generation_timeout")]
+    assert "report_generation_discarded" in [event for event, _, _ in entries]

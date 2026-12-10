@@ -22,8 +22,9 @@ from app.core.audit import AuditedSession
 from app.core.auth import Principal
 from app.core.problems import DomainError
 from app.reports import repository
+from app.reports.creation import log_timeouts
 from app.reports.models import Report
-from app.reports.retention import State, read
+from app.reports.retention import Reading, State, read
 
 logger = logging.getLogger(__name__)
 
@@ -72,11 +73,10 @@ class ReportFailed(DomainError):
 
 @dataclass(frozen=True)
 class ReportMetadata:
-    """A report's row, and its status and error code at the time of the read."""
+    """A report's row and its state and error code at the time of the read."""
 
     report: Report
-    status_code: str
-    error_code: str | None
+    reading: Reading
 
 
 @dataclass(frozen=True)
@@ -98,7 +98,7 @@ class ReportService:
         report = self._readable(report_uid, principal, "report_read", now)
         reading = read(report, now)
         logger.info("report_read", extra={"report_uid": str(report_uid), "outcome": HTTPStatus.OK.value})
-        return ReportMetadata(report=report, status_code=reading.state.value, error_code=reading.error_code)
+        return ReportMetadata(report=report, reading=reading)
 
     def file(self, report_uid: uuid.UUID, principal: Principal) -> ReportFileContent:
         """The report's file while it is available (FR-03); 409 before (FR-27), 410 once it expired (FR-24)."""
@@ -150,7 +150,8 @@ def purge(session: Session, now: datetime) -> repository.Purged:
             "records_deleted": purged.records,
             "files_deleted": purged.files,
             "reports_expired": purged.expired,
-            "reports_timed_out": purged.timed_out,
+            "reports_timed_out": len(purged.timed_out),
         },
     )
+    log_timeouts(purged.timed_out)
     return purged

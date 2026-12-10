@@ -19,7 +19,8 @@ from app.core.audit import AuditedSession, user_key
 from app.core.logging import trace_id_from, trace_id_var
 from app.reports import repository
 from app.reports.models import Report, ReportFile, ReportInput
-from app.reports.retention import RETENTION
+from app.reports.repository import TimedOut
+from app.reports.retention import GENERATION_BOUND, GENERATION_TIMEOUT, RETENTION
 
 logger = logging.getLogger(__name__)
 
@@ -69,12 +70,14 @@ def accept_report(
     return report
 
 
-def make_available(report: Report, rendered: Rendered, generated_at: datetime) -> None:
-    """Store the file of a generating report and make it available (BR-07, BR-08); the caller has
-    checked its size, deletes its input and commits."""
+def make_available(
+    report: Report, rendered: Rendered, generated_at: datetime, available_at: datetime
+) -> None:
+    """Store the file of a generating report and make it available (BR-07); it expires 7 days after
+    `available_at` (FR-24, BR-08). The caller has checked its size, deletes its input and commits."""
     report.report_status_code = "available"
     report.generation_ts = generated_at
-    report.expiry_ts = generated_at + RETENTION
+    report.expiry_ts = available_at + RETENTION
     report.page_cnt = rendered.page_cnt
     report.file_size_cnt = len(rendered.content)
     report.file = ReportFile(file_bin=rendered.content)
@@ -85,3 +88,51 @@ def make_failed(report: Report, error_code: str, failed_at: datetime) -> None:
     report.report_status_code = "failed"
     report.error_code = error_code
     report.failure_ts = failed_at
+
+
+def log_finished(
+    *,
+    report_uid: str,
+    report_type_code: str,
+    consumer: str,
+    outcome: str,
+    error_code: str | None,
+    queue_ms: int | None,
+    generation_ms: int | None,
+    page_cnt: int | None,
+) -> None:
+    """The one end entry of a report that became available or failed (NFR-13): its type, consumer,
+    outcome, error code, time in the queue and generation time; never its input or file."""
+    logger.info(
+        "report_generation_finished",
+        extra={
+            "report_uid": report_uid,
+            "report_type_code": report_type_code,
+            "consumer": consumer,
+            "outcome": outcome,
+            "error_code": error_code,
+            "queue_ms": queue_ms,
+            "generation_ms": generation_ms,
+            "page_cnt": page_cnt,
+        },
+    )
+
+
+def log_timeouts(timed_out: list[TimedOut]) -> None:
+    """The end entry of each report recorded failed with a timeout, under the trace ID of the
+    request that accepted it (NFR-12, NFR-13); a queued report waited its whole bound."""
+    for report in timed_out:
+        token = trace_id_var.set(report.trace_id)
+        try:
+            log_finished(
+                report_uid=str(report.report_uid),
+                report_type_code=report.report_type_code,
+                consumer=report.owner_subject,
+                outcome="failed",
+                error_code=GENERATION_TIMEOUT,
+                queue_ms=round(GENERATION_BOUND.total_seconds() * 1000) if report.was_queued else None,
+                generation_ms=None,
+                page_cnt=None,
+            )
+        finally:
+            trace_id_var.reset(token)

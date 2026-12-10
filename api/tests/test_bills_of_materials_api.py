@@ -77,7 +77,11 @@ def test_a_writer_creates_the_bill_and_its_file_is_the_reference(
     assert metadata.json()["formatCode"] == "csv"
     assert metadata.json()["pageCnt"] is None
     generated = datetime.fromisoformat(metadata.json()["generationTs"])
-    assert datetime.fromisoformat(metadata.json()["expiryTs"]) - generated == timedelta(days=7)
+    assert (
+        timedelta(days=7)
+        <= datetime.fromisoformat(metadata.json()["expiryTs"]) - generated
+        < timedelta(days=7, minutes=1)
+    )  # from availability (FR-24)
 
     download = api.get(f"{answer.headers['Location']}/file", headers=headers)
     assert download.status_code == 200
