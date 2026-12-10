@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-10
-decision-date:
+decision-date: 2026-12-10
 deciders: maintainer
 supersedes:
 superseded-by:
