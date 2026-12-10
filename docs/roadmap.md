@@ -1,17 +1,20 @@
 # Roadmap – report-service
 
 ## Stage
-- Current: P4
+- Current: P5
 - Stages: P0a, P0b, P3, P4, P5
-- Gate: P5 – every operation of `contracts/openapi.yaml` is built and no `x-planned` marker is left (fastapi stack, core T-29)
+- Gate: none after P5, the last stage – the first production release serves formula-maker and blade-maker before the DocGen 1.x cutover on 31.03.2027 (SRC-02@v2 §6.1); P4 → P5 passed on 2026-12-10 (#56): every operation of `contracts/openapi.yaml` 0.5.0 built, no `x-planned` marker, no open deferred review findings
 - Done when: every Now item is done
 
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E7 | Backend: asynchronous generation and 7-day retention (SRC-02@v2) | FR-21, FR-22, FR-23, FR-24, FR-25, FR-27 | E4 | ready | #43 | CR-003 accepted (#48) |
-| US-07 | Keep a report's file for 7 days after it became available (E7) | FR-24 | – | ready | #44 | CR-003; may go before US-06 (product owner 2026-12-10); af-derive-model for the expiry_ts rule, docs/tech.md Report retention |
-| US-06 | Accept reports with 202 and render them asynchronously, with their state, failure and time bound (E7) | FR-21, FR-22, FR-23, FR-25, FR-27 | – | ready | #45 | CR-003; not in parallel with US-07 (both change report expiry); also NFR-09, NFR-10, NFR-11, NFR-12, NFR-13; contract 0.5.0, a breaking change of createRecipeCard and createBillOfMaterials (af-derive-model), formula-maker and blade-maker informed before it merges; the ADR of the asynchronous mechanism (af-adr) in its plan |
+| E5 | P5 delivery: target platform, availability and operations | – | E7 | ready | #57 | product owner's E5 grilling round 1 (#56, 2026-12-10): Azure through core US-31, Entra ID, Azure Blob Storage, request-limit counters in PostgreSQL (ADR-0003), one EU region, staging and production; also NFR-02, NFR-04, NFR-08; nothing creates or deploys cloud resources until the maintainer lifts the no-cloud-deployment constraint (2026-12-08); targets: staging 2027-01-31, production 2027-02-28, both depend on the maintainer lifting that constraint, and the PO escalates by 2027-01-15 if core US-31 or that decision is missing |
+| T-02 | Share the request limit's counters between API replicas in PostgreSQL | – | – | ready | #58 | NFR-02; ADR-0003 (proposed); af-derive-model for the counter table; folds in R3-1..R3-4 of specs/045-async-report-generation/review.md |
+| T-03 | Keep report files in Azure Blob Storage, streamed through the API | – | – | planned | – | BR-13 (docs/data-model.md, the GR-DATA-018 deviation ends); a private container with managed identity, the contract unchanged, af-derive-model replaces report_file.file_bin by the blob's name; waits for core to add Azurite to api/compose.yaml and CI (the coordinator's request to core) |
+| T-04 | Register report-service in Microsoft Entra ID for staging and production | – | – | planned | – | FR-18, FR-19 stay; profile entra; contracts/idp.yaml applied by the identity team, roles assigned to formula-maker and blade-maker, OIDC_MATRIX=1 run (docs/runbooks/idp-compatibility-matrix.md); waits for core US-31 (v0.4.0) and the maintainer lifting the no-cloud-deployment constraint (2026-12-08) |
+| T-05 | Deploy staging and production on core's Azure workflow | – | T-02, T-03, T-04 | planned | – | NFR-04, NFR-08, ADR-0002: API and worker each at least 2 replicas, the worker scaled on queued reports, migration one-off job, hourly purge job, PostgreSQL Flexible Server without zone-redundant HA, point-in-time backups 7 days, /ready probe, OpenTelemetry to Azure Monitor and alerts, docs/runbooks/operations.md; the deployment topology is recorded here after core's US-31 ADR, not in an ADR of its own; waits for core US-31 (v0.4.0) and the maintainer lifting the no-cloud-deployment constraint (2026-12-08) |
+| T-06 | First production release with contract 1.0.0 and the consumers moved off DocGen 1.x | – | T-05 | planned | – | contract 1.0.0 with the content of 0.5.x (af-derive-model), develop → main, formula-maker and blade-maker informed and migrated before 31.03.2027 (SRC-02@v2 §6.1); waits for core US-31 (v0.4.0) and the maintainer lifting the no-cloud-deployment constraint (2026-12-08) |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -20,13 +23,15 @@
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E5 | P5 delivery: target platform, availability and operations | – | E7 | needs-clarification | – | target platform not chosen yet (docs/product.md, Constraints), nor the production identity provider (US-02 builds on a local one); with them report files move from PostgreSQL to object storage (BR-13, docs/data-model.md), the request limit's counters to a shared store (NFR-02) and the rendering worker of E7 to its own process; decide-at: P5 |
 | E6 | Bill of materials in XLSX | FR-17 | E4 | deferred | – | Could; returns when a consumer asks for it (SRC-02@v1 §7.1) |
 | E8 | Completion webhook | FR-26 | E7 | deferred | – | Could (CR-003, SRC-02@v2 §8.1); returns when a consumer commits to using it; its own grilling settles the address, signing, retries and the guard against calls to internal addresses |
 
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
+| E7 | Backend: asynchronous generation and 7-day retention (SRC-02@v2) | FR-21, FR-22, FR-23, FR-24, FR-25, FR-27 | E4 | done | #43 | CR-003 accepted (#48); ADR-0002 accepted (#54, #55) |
+| US-07 | Keep a report's file for 7 days after it became available (E7) | FR-24 | – | done | #44 | CR-003; merged in #50 (contract 0.4.1, migration 0003) |
+| US-06 | Accept reports with 202 and render them asynchronously, with their state, failure and time bound (E7) | FR-21, FR-22, FR-23, FR-25, FR-27 | – | done | #45 | CR-003; also NFR-09, NFR-10, NFR-11, NFR-12, NFR-13; merged in #53 (contract 0.5.0, breaking; ADR-0002; folded in #46) |
 | E4 | Backend: bill of materials reports | FR-06, FR-07, FR-08, FR-10, FR-22 | E3 | done | #37 | built FR-02, which FR-22 replaces (CR-003) |
 | US-04 | Create a bill of materials in CSV from a bill of materials input (E4) | FR-06, FR-07, FR-08, FR-10, FR-22 | US-03 | done | #38 | contract: POST /v1/bills-of-materials; merged in #41; built FR-02, which FR-22 replaces (CR-003) |
 | E3 | Backend: recipe card reports, download, metadata and retention | FR-03, FR-07, FR-08, FR-09, FR-12, FR-16, FR-18, FR-19, FR-20, FR-21, FR-23, FR-24 | E1 | done | #16 | built FR-01, FR-04, FR-13, which FR-21, FR-23, FR-24 replace (CR-003) |
