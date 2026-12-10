@@ -12,15 +12,15 @@
 
 ### Session 2026-12-10 (feature grilling with the product owner (coordinator), PO 2026-12-10)
 
-- Q: How long may a report stay queued or generating (the time bound of FR-25 and BR-15)? → A: 120 s from its acceptance: four times NFR-09's 30 s target, room for a queue spike and a worker's graceful shutdown. A report still queued or generating then fails with the error code `generation-timeout`.
-- Q: Which error codes can a failed report carry? → A: Three: `generation-timeout` (the bound passed), `file-too-large` (the rendered file is over 10 MB, BR-13) and `generation-failed` (any other rendering error, without details). The file size is known only after rendering, so a too-large file no longer answers the create request with 422: the report is accepted and ends failed. This is a behaviour change for consumers and the consumer notice names it.
-- Q: Is a failed rendering retried? → A: No. Rendering is deterministic, a failure is final and the consumer submits again. A worker that stops gracefully finishes its current report first; a report whose worker crashed stays generating until the bound fails it with `generation-timeout`.
+- Q: How long may a report stay queued or generating (the time bound of FR-25 and BR-15)? → A: 120 s from its acceptance: four times NFR-09's 30 s target, room for a queue spike and a worker's graceful shutdown. A report still queued or generating then fails with the error code `generation_timeout`.
+- Q: Which error codes can a failed report carry? → A: Three: `generation_timeout` (the bound passed), `file_too_large` (the rendered file is over 10 MB, BR-13) and `generation_failed` (any other rendering error, without details); they are values of a closed list of the data model, so they are written in lower snake case like the report's other codes (GR-DATA-008; PO informed 2026-12-10), while the problem codes of the 409 below stay kebab-case. The file size is known only after rendering, so a too-large file no longer answers the create request with 422: the report is accepted and ends failed. This is a behaviour change for consumers and the consumer notice names it.
+- Q: Is a failed rendering retried? → A: No. Rendering is deterministic, a failure is final and the consumer submits again. A worker that stops gracefully finishes its current report first; a report whose worker crashed stays generating until the bound fails it with `generation_timeout`.
 - Q: What does downloading a file before it is available answer (FR-27)? → A: 409 with the code `report-not-ready` and a `Retry-After: 2` header for a queued or generating report, 409 with `report-failed` without the header for a failed one; neither carries any input. The kebab-case codes follow the API's existing codes (`report-not-found`, `report-expired`) and replace the upper-case names of the CR-003 discussion.
 - Q: When is the record of a failed report deleted (FR-24)? → A: One year after it failed. The service records the failure time internally; the API does not show it (FR-23 unchanged).
 - Q: What is a report's generation time once rendering is asynchronous? → A: The moment rendering starts, the time printed on the file, as today. The 7 days of FR-24 run from the generation time, a few seconds before the report becomes available; for a consumer this is the same as "7 days from availability".
 - Q: Which asynchronous mechanism? → A: The service's own PostgreSQL holds the queue (the queued report is the job) and a separate worker process from the same image renders the reports, so rendering never slows acceptance. The worker must start locally, in CI and in the image without changing a file managed by ai-factory-core; if it cannot, that is a core request. The decision is ADR-0002, `proposed` for the maintainer.
 - Q: Is the queue capped when it grows? → A: No. Within the request limit (NFR-02) every valid request is accepted with 202; an overload shows in the queue-time metric and in timeouts.
-- Q: What does a consumer see when no worker runs? → A: Reads compute the timeout from the time, as they compute expiry: a report past its bound reads as failed with `generation-timeout` even before the service records it. The worker records timeouts as it polls and the purge does too; both delete the input.
+- Q: What does a consumer see when no worker runs? → A: Reads compute the timeout from the time, as they compute expiry: a report past its bound reads as failed with `generation_timeout` even before the service records it. The worker records timeouts as it polls and the purge does too; both delete the input.
 - Q: What does a report show from acceptance on? → A: Its ID, report type, format, template version (current at acceptance, BR-05), acceptance time, state and file name; its generation time, expiry time and page count (PDF) once rendered; its error code once failed. Both create operations answer 202 with this report and a `Location` header naming it.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -53,10 +53,10 @@ A report whose rendering fails, whose file is too large, or which is still not r
 
 **Acceptance Scenarios**:
 
-1. **Given** a queued report whose rendering raises an error, **When** the worker processes it, **Then** it reads `failed` with `generation-failed`, its input is deleted and it has no file.
-2. **Given** a queued report whose rendered file is larger than 10 MB, **When** the worker processes it, **Then** it reads `failed` with `file-too-large`, its input is deleted and nothing of the file is stored.
-3. **Given** a report accepted more than 120 s ago and still queued or generating, **When** the consumer reads it, **Then** it reads `failed` with `generation-timeout`, whether or not a worker or the purge has recorded it yet.
-4. **Given** such a report, **When** the worker polls or the purge runs, **Then** the report is stored as failed with `generation-timeout` and its input is deleted.
+1. **Given** a queued report whose rendering raises an error, **When** the worker processes it, **Then** it reads `failed` with `generation_failed`, its input is deleted and it has no file.
+2. **Given** a queued report whose rendered file is larger than 10 MB, **When** the worker processes it, **Then** it reads `failed` with `file_too_large`, its input is deleted and nothing of the file is stored.
+3. **Given** a report accepted more than 120 s ago and still queued or generating, **When** the consumer reads it, **Then** it reads `failed` with `generation_timeout`, whether or not a worker or the purge has recorded it yet.
+4. **Given** such a report, **When** the worker polls or the purge runs, **Then** the report is stored as failed with `generation_timeout` and its input is deleted.
 5. **Given** a failed report, **When** one year has passed since it failed and the purge runs, **Then** its record is deleted and a read answers 404.
 
 ---
@@ -94,7 +94,7 @@ An operator follows a report from its acceptance to its end by the trace ID of t
 ### Edge Cases
 
 - Two workers poll at once: each report is rendered by exactly one of them.
-- A worker crashes while rendering: the report stays generating until its bound, then fails with `generation-timeout`; its input is deleted then.
+- A worker crashes while rendering: the report stays generating until its bound, then fails with `generation_timeout`; its input is deleted then.
 - A worker is asked to stop: it takes no new report and finishes the one it renders.
 - A report is rendered just as its bound passes: the outcome recorded first wins; a report already failed is never made available afterwards, and the other way round.
 - The template version changes between acceptance and rendering: the report is rendered with the version recorded at acceptance (BR-05).
@@ -107,8 +107,8 @@ An operator follows a report from its acceptance to its end by the trace ID of t
 
 - **FR-001**: Creating a recipe card or a bill of materials MUST validate the input synchronously exactly as today and, for a valid input, store the report in state `queued` with its acceptance time, template version current at acceptance and file name, store its input, and answer 202 with the report and a `Location` header (FR-21, FR-22, BR-05, BR-14).
 - **FR-002**: A worker MUST take queued reports one at a time, oldest acceptance first, set each to `generating`, render it with its recorded template version and store its file, generation time, expiry time (generation time + 7 days) and page count, set it `available` and delete its input, in one step that either completes or changes nothing (FR-21, FR-22, BR-07).
-- **FR-003**: If rendering fails, the worker MUST set the report `failed` with `generation-failed`; if the file is over 10 MB, with `file-too-large`; in both cases record the failure time, delete the input and store no file (FR-25, BR-13).
-- **FR-004**: A report still queued or generating 120 s after its acceptance MUST read as `failed` with `generation-timeout`; the worker and the purge MUST record it as such with its failure time and delete its input (FR-25, BR-15).
+- **FR-003**: If rendering fails, the worker MUST set the report `failed` with `generation_failed`; if the file is over 10 MB, with `file_too_large`; in both cases record the failure time, delete the input and store no file (FR-25, BR-13).
+- **FR-004**: A report still queued or generating 120 s after its acceptance MUST read as `failed` with `generation_timeout`; the worker and the purge MUST record it as such with its failure time and delete its input (FR-25, BR-15).
 - **FR-005**: Reading a report MUST return its state among queued, generating, available, failed and expired, and the fields of the Clarifications for that state (FR-23).
 - **FR-006**: Downloading the file of a queued or generating report MUST answer 409 `report-not-ready` with `Retry-After: 2`; of a failed report, 409 `report-failed`; neither answer contains input (FR-27).
 - **FR-007**: The purge MUST delete the record of a failed report one year after its failure time, as it deletes an expired one one year after expiry (FR-24, BR-08).
