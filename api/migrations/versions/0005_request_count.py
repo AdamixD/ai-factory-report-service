@@ -2,8 +2,8 @@
 
 `request_cnt` holds one row per consumer (token subject) and second of the database clock with the
 number of calls, incremented by one statement per `/v1` call. The table is unlogged: a database crash
-only resets the counts of the current second, and no write-ahead log is written for a row that lives
-about a minute. docs/generated/schema.sql shows a plain table, because the data model convention has
+only resets the counts of the current second, and no write-ahead log is written for rows that live
+until the next purge. docs/generated/schema.sql shows a plain table, because the data model convention has
 no marker for persistence and `scripts.schema_compare` does not compare it. The change only adds a
 table, so the previous release keeps working while the migration runs (expand only, GR-DATA-017).
 Comments follow docs/generated/schema.sql.

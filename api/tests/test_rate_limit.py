@@ -22,10 +22,11 @@ from sqlalchemy import Engine, create_engine, func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core import readiness
-from app.core.audit import system_session, user_key
+from app.core.audit import SYSTEM_SUBJECT
 from app.core.db import database_url, get_session
 from app.core.settings import get_settings
 from app.main import create_app
+from app.reports.models import Consumer
 from app.request_limit.models import RequestCount
 from app.request_limit.repository import count_call, system_user_key
 from tests.oidc_issuer import Issuer
@@ -57,6 +58,24 @@ def instances(count: int, sessions: sessionmaker[Session], issuer: Issuer) -> It
 
 def subject() -> str:
     return f"consumer-{secrets.token_hex(4)}"
+
+
+def system_key(sessions: sessionmaker[Session]) -> int:
+    """The system user's key, read straight from the user table (independent of app.core.audit)."""
+    with sessions() as session:
+        key = session.scalar(select(Consumer.consumer_key).where(Consumer.subject_id == SYSTEM_SUBJECT))
+    assert key is not None
+    return key
+
+
+def creators(sessions: sessionmaker[Session], name: str) -> set[int]:
+    """Who created the counts of `name`."""
+    with sessions() as session:
+        return set(
+            session.scalars(
+                select(RequestCount.audit_create_by_consumer_key).where(RequestCount.subject_id == name)
+            )
+        )
 
 
 def windows(sessions: sessionmaker[Session], *subjects: str) -> int:
@@ -128,6 +147,8 @@ def test_the_21st_create_in_a_second_gets_429_and_another_consumer_does_not(
                 assert create(api, issuer, first).status_code == 422
             assert_limited(create(api, issuer, first))
             assert create(api, issuer, second).status_code == 422
+            # Counts stored through the API are created by the system user (the dependency's creator).
+            assert creators(sessions, first) == creators(sessions, second) == {system_key(sessions)}
 
         in_one_second(sessions, burst)
 
@@ -175,16 +196,20 @@ def test_a_refused_call_still_counts_and_the_next_second_is_free(
             for _ in range(2):
                 assert_limited(create(api, issuer, first))
             assert calls(sessions, first) == LIMIT + 2  # the two refused calls are counted too
-            with sessions() as session:  # the second's one count moves one second back
-                session.execute(
-                    update(RequestCount)
-                    .where(RequestCount.subject_id == first)
-                    .values(window_ts=RequestCount.window_ts - text("interval '1 second'"))
-                )
-                session.commit()
-            assert create(api, issuer, first).status_code == 422  # a new second: allowed again
+            names.append(first)
 
+        names: list[str] = []
         in_one_second(sessions, burst)
+        # Outside the retried burst: the subject's one second moves one second back.
+        assert windows(sessions, names[-1]) == 1
+        with sessions() as session:
+            session.execute(
+                update(RequestCount)
+                .where(RequestCount.subject_id == names[-1])
+                .values(window_ts=RequestCount.window_ts - text("interval '1 second'"))
+            )
+            session.commit()
+        assert create(api, issuer, names[-1]).status_code == 422  # a new second: allowed again
 
 
 def test_probes_and_refused_tokens_are_not_counted(
@@ -256,8 +281,6 @@ def test_the_counter_table_is_unlogged_and_created_by_the_system_user(
 ) -> None:
     name = subject()
     with sessions() as session:
-        with Session(bind=session.connection()) as own:
-            system = user_key(system_session(own))
         assert count_call(session, name, system_user_key(session)) == 1
         session.commit()
         persistence = session.scalar(
@@ -267,4 +290,4 @@ def test_the_counter_table_is_unlogged_and_created_by_the_system_user(
             select(RequestCount.audit_create_by_consumer_key).where(RequestCount.subject_id == name)
         )
     assert persistence == "u"
-    assert creator == system  # the system user of app.core.audit (core US-32)
+    assert creator == system_key(sessions)  # the system user (core US-32)

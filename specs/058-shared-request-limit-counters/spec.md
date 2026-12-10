@@ -90,7 +90,7 @@ An operator's purge deletes the counters of seconds older than a minute, so the 
 
 ### Key Entities
 
-- **Request count**: the number of calls one consumer made to the API in one second of the service's clock, kept only while the request limit needs it; identified by the consumer's token subject and the second.
+- **Request count**: the number of calls one consumer made to the API in one second of the database clock, kept until a purge runs more than a minute after that second; identified by the consumer's token subject and the second.
 
 ## Success Criteria *(mandatory)*
 
