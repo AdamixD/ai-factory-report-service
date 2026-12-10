@@ -13,12 +13,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.auth import get_validator
-from app.core.db import get_session
+from app.generation.service import Outcome
 from app.rendering.formats import day_iso
 from app.reports.models import Consumer, Report, ReportFile
 from tests.bom_data import bom, expected_file, line, single
 from tests.oidc_issuer import Issuer
+from tests.report_requests import client, drop_queue, render_all
 
 pytestmark = pytest.mark.db
 
@@ -40,15 +40,9 @@ def sessions(db_engine: Engine) -> sessionmaker[Session]:
 
 @pytest.fixture
 def api(app: FastAPI, sessions: sessionmaker[Session], issuer: Issuer) -> Iterator[TestClient]:
-    def session() -> Iterator[Session]:
-        with sessions() as value:
-            yield value
-
-    validator = issuer.validator()
-    app.dependency_overrides[get_session] = session
-    app.dependency_overrides[get_validator] = lambda: validator
-    with TestClient(app, raise_server_exceptions=False) as client:
-        yield client
+    drop_queue(sessions)
+    with client(app, sessions, issuer) as test_client:
+        yield test_client
 
 
 def token(issuer: Issuer, subject: str, roles: list[str], **claims: object) -> dict[str, str]:
@@ -66,22 +60,24 @@ def test_a_writer_creates_the_bill_and_its_file_is_the_reference(
 ) -> None:
     headers = token(issuer, "blade-maker", BLADE_MAKER)
     answer = api.post(PATH, json=bom(), headers=headers)
-    assert answer.status_code == 201, answer.text
+    assert answer.status_code == 202, answer.text
     body = answer.json()
     assert body["reportTypeCode"] == "bill_of_materials"
     assert body["formatCode"] == "csv"
     assert body["templateVersionNum"] == "1"
-    assert body["reportStatusCode"] == "available"
-    assert body["pageCnt"] is None
+    assert body["reportStatusCode"] == "queued"
+    assert (body["generationTs"], body["expiryTs"], body["pageCnt"]) == (None, None, None)
     assert body["fileName"] == "cfg-0042.csv"
-    generated = datetime.fromisoformat(body["generationTs"])
-    assert datetime.fromisoformat(body["expiryTs"]) - generated == timedelta(days=7)
     assert answer.headers["Location"] == f"/v1/reports/{body['id']}"
 
+    assert render_all(sessions) == [Outcome.AVAILABLE]
     metadata = api.get(answer.headers["Location"], headers=headers)
     assert metadata.status_code == 200
+    assert metadata.json()["reportStatusCode"] == "available"
     assert metadata.json()["formatCode"] == "csv"
     assert metadata.json()["pageCnt"] is None
+    generated = datetime.fromisoformat(metadata.json()["generationTs"])
+    assert datetime.fromisoformat(metadata.json()["expiryTs"]) - generated == timedelta(days=7)
 
     download = api.get(f"{answer.headers['Location']}/file", headers=headers)
     assert download.status_code == 200
@@ -100,21 +96,23 @@ def test_a_writer_creates_the_bill_and_its_file_is_the_reference(
 def test_a_line_value_that_is_not_qty_times_cost_is_accepted(api: TestClient, issuer: Issuer) -> None:
     data = single(qty=3, unitCost="1.00", lineValue="2.00")
     answer = api.post(PATH, json=data, headers=token(issuer, "blade-maker", BLADE_MAKER))
-    assert answer.status_code == 201, answer.text
+    assert answer.status_code == 202, answer.text
 
 
-def test_two_hundred_lines_are_written_within_the_generation_time(
-    api: TestClient, issuer: Issuer, caplog: pytest.LogCaptureFixture
+def test_two_hundred_lines_are_accepted_and_written_within_the_generation_time(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
 ) -> None:
     data = bom(lines=[line(description='Ostrze; "Pro" =1')] * 200, totalValue="620.00")
     started = time.perf_counter()
     with caplog.at_level("DEBUG"):
         answer = api.post(PATH, json=data, headers=token(issuer, "blade-maker", BLADE_MAKER))
-    assert time.perf_counter() - started < 3  # NFR-01, SC-005
-    assert answer.status_code == 201, answer.text
+        assert answer.status_code == 202, answer.text
+        assert render_all(sessions) == [Outcome.AVAILABLE]
+    assert time.perf_counter() - started < 30  # NFR-09: available within 30 s of acceptance
     logged = " ".join(f"{record.getMessage()} {record.__dict__}" for record in caplog.records)
-    assert "report_created" in logged
-    assert "Ostrze" not in logged  # BR-09, NFR-05: no text, part number or amount of the input
+    assert "report_accepted" in logged
+    assert "report_generation_finished" in logged
+    assert "Ostrze" not in logged  # BR-09, NFR-11: no text, part number or amount of the input
     assert "HN-200" not in logged
     assert "Premium 5" not in logged
     assert "620.00" not in logged
@@ -189,7 +187,7 @@ def test_only_a_writer_creates_a_bill(
 
 def test_another_consumer_cannot_read_the_bill(api: TestClient, issuer: Issuer) -> None:
     created = api.post(PATH, json=bom(), headers=token(issuer, "blade-maker", BLADE_MAKER))
-    assert created.status_code == 201
+    assert created.status_code == 202
     other = token(issuer, "formula-maker", FORMULA_MAKER)
     location = created.headers["Location"]
     assert api.get(location, headers=other).status_code == 404

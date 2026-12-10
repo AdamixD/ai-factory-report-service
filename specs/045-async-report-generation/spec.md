@@ -117,7 +117,7 @@ An operator follows a report from its acceptance to its end by the trace ID of t
 - **FR-010**: When a report ends available or failed, the service MUST log one entry with its report type, consumer, outcome, error code, time in the queue and generation time (NFR-13).
 - **FR-011**: A worker MUST stop gracefully on a termination signal: it takes no new report and finishes the current one.
 - **FR-012**: The worker MUST run from the same image and code as the API, started locally, in CI tests and in the image without changing a file managed by ai-factory-core.
-- **FR-013**: The API contract MUST describe 202 for both create operations, the report's new states, acceptance time and error code, the nullable rendering fields and the 409 of downloadReportFile, as version 0.5.0, a breaking change.
+- **FR-013**: The API contract `contracts/openapi.yaml` MUST describe 202 for both create operations, the report's new states, acceptance time and error code, the nullable rendering fields and the 409 of downloadReportFile, as version 0.5.0, a breaking change.
 
 ### Key Entities
 
@@ -156,6 +156,7 @@ An operator follows a report from its acceptance to its end by the trace ID of t
 | SRC-02@v2 | §1.1, §1.2, §1.3, §3.3, §4.1, §5.1, §5.2 | asynchronous generation, times, confidentiality, retention, logs and metrics |
 | docs/domain-model.md | BR-05, BR-07, BR-08, BR-09, BR-13, BR-14, BR-15, report lifecycle | rules and states |
 | ADR-0001 | docs/adr/ | the PDF engine, which stands |
+| contracts/openapi.yaml | 0.4.1, changed to 0.5.0 by this feature | createRecipeCard, createBillOfMaterials, getReport, downloadReportFile, Report |
 | US-07 | specs/044-report-retention-7-days/ (#44, #50) | retention from the generation time, reads from the time, the purge |
 | E7 | docs/roadmap.md (#43) | epic scope |
 | PO grilling | round 1 of US-06, 2026-12-10 (coordinator) | the Clarifications |

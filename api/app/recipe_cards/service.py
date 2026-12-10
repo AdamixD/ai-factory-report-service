@@ -1,21 +1,21 @@
-"""Creating a recipe card: render the input with the current template, store the report and its file.
+"""Creating a recipe card: accept the input as a queued report, render it later as a PDF.
 
-The input itself is never stored or logged (BR-09, NFR-05): only the rendered file and the
-report's metadata are kept, in one transaction (`app.reports.creation`). A failed rendering stores
-nothing (BR-06).
+The input is kept only while the report is queued or generating and is never logged
+(`app.reports.creation`, BR-09, NFR-11); the worker renders it with `render` (ADR-0002).
 """
 
 from __future__ import annotations
 
-import time
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 
 from app.core.audit import AuditedSession
 from app.recipe_cards.schemas import RecipeCardInput
 from app.rendering import pdf
 from app.rendering.formats import quantity_pl
-from app.reports.creation import create_report, safe_file_name
+from app.rendering.versions import current_version
+from app.reports.creation import Rendered, accept_report, safe_file_name
 from app.reports.models import Report
 
 REPORT_TYPE = "recipe_card"
@@ -52,18 +52,20 @@ class RecipeCardService:
         self.session = session
 
     def create(self, card: RecipeCardInput) -> Report:
-        """Render `card` as a PDF and store it as a new report of the caller (FR-01, FR-16)."""
-        generated_at = datetime.now(UTC)
-        started = time.perf_counter()
-        rendered = pdf.render(REPORT_TYPE, DOCUMENT, context(card, generated_at))
-        return create_report(
+        """Accept `card` as a new queued report of the caller with the current template (FR-21, BR-05)."""
+        return accept_report(
             self.session,
             report_type=REPORT_TYPE,
             format_code=FORMAT,
-            template_version=rendered.template_version,
-            content=rendered.content,
-            page_cnt=rendered.page_cnt,
+            template_version=current_version(REPORT_TYPE),
             file_name=file_name(card.code, card.version),
-            generated_at=generated_at,
-            render_ms=round((time.perf_counter() - started) * 1000),
+            input_json=card.model_dump(mode="json", by_alias=True),
+            accepted_at=datetime.now(UTC),
         )
+
+
+def render(input_json: dict[str, Any], template_version: int, generated_at: datetime) -> Rendered:
+    """Render a stored recipe card input as a PDF with the template version recorded at acceptance."""
+    card = RecipeCardInput.model_validate(input_json)
+    rendered = pdf.render(REPORT_TYPE, DOCUMENT, context(card, generated_at), template_version)
+    return Rendered(content=rendered.content, page_cnt=rendered.page_cnt)

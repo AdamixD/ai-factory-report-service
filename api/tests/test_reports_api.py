@@ -1,5 +1,5 @@
-"""GET /v1/reports/{reportId} and its file end to end on PostgreSQL (US-03: FR-03, FR-04, FR-12,
-FR-18, FR-19; spec Q2, Q3; US-07: FR-24)."""
+"""GET /v1/reports/{reportId} and its file end to end on PostgreSQL (US-03: FR-03, FR-12, FR-18,
+FR-19; spec Q2, Q3; US-07: FR-24; US-06: FR-23, FR-25, FR-27)."""
 
 from __future__ import annotations
 
@@ -17,10 +17,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session
 from app.reports.models import Report, ReportFile
-from app.reports.retention import RECORD_RETENTION, RETENTION
+from app.reports.retention import GENERATION_BOUND, RECORD_RETENTION, RETENTION
 from app.reports.service import purge
 from tests.oidc_issuer import Issuer
-from tests.report_requests import client, create, token
+from tests.recipe_card_data import card
+from tests.report_requests import WRITER, client, create, drop_queue, token
 
 pytestmark = pytest.mark.db
 
@@ -40,6 +41,7 @@ def sessions(db_engine: Engine) -> sessionmaker[Session]:
 
 @pytest.fixture
 def api(app: FastAPI, sessions: sessionmaker[Session], issuer: Issuer) -> Iterator[TestClient]:
+    drop_queue(sessions)
     with client(app, sessions, issuer) as test_client:
         yield test_client
 
@@ -214,6 +216,7 @@ def test_each_read_logs_its_outcome_and_no_contents(
 ) -> None:
     created = create(api, issuer)
     reader = token(issuer, "formula-maker", ["Report.Reader"])
+    caplog.clear()
     with caplog.at_level(logging.INFO, logger="app.reports.service"):
         api.get(f"/v1/reports/{created['id']}", headers=reader)
         api.get(f"/v1/reports/{created['id']}/file", headers=reader)
@@ -227,3 +230,77 @@ def test_each_read_logs_its_outcome_and_no_contents(
     assert entries[2][2] == 404
     logged = json.dumps([vars(r) for r in reads], default=str)
     assert "KN-07" not in logged
+
+
+def accept(api: TestClient, issuer: Issuer) -> str:
+    """A recipe card accepted through the API and left queued; its ID."""
+    answer = api.post("/v1/recipe-cards", json=card(), headers=token(issuer, "formula-maker", WRITER))
+    assert answer.status_code == 202, answer.text
+    return str(answer.json()["id"])
+
+
+def stored_as(sessions: sessionmaker[Session], report_id: str, **values: object) -> None:
+    with sessions() as session:
+        session.execute(update(Report).where(Report.report_uid == uuid.UUID(report_id)).values(**values))
+        session.commit()
+
+
+@pytest.mark.parametrize("status", ["queued", "generating"])
+def test_the_file_of_a_report_not_rendered_yet_answers_409_not_ready(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], status: str
+) -> None:
+    report_id = accept(api, issuer)
+    stored_as(sessions, report_id, report_status_code=status)
+    reader = token(issuer, "formula-maker", ["Report.Reader"])
+    assert api.get(f"/v1/reports/{report_id}", headers=reader).json()["reportStatusCode"] == status
+    answer = api.get(f"/v1/reports/{report_id}/file", headers=reader)
+    assert answer.status_code == 409
+    assert answer.headers["content-type"].startswith(PROBLEM)
+    assert answer.headers["Retry-After"] == "2"
+    assert answer.json()["code"] == "report-not-ready"
+    assert "KN-07" not in answer.text
+    assert "Phenoxyethanol" not in answer.text
+
+
+def test_the_file_of_a_failed_report_answers_409_failed_without_retry_after(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
+) -> None:
+    report_id = accept(api, issuer)
+    stored_as(
+        sessions,
+        report_id,
+        report_status_code="failed",
+        error_code="generation_failed",
+        failure_ts=datetime.now(UTC),
+    )
+    reader = token(issuer, "formula-maker", ["Report.Reader"])
+    metadata = api.get(f"/v1/reports/{report_id}", headers=reader).json()
+    assert (metadata["reportStatusCode"], metadata["errorCode"]) == ("failed", "generation_failed")
+    answer = api.get(f"/v1/reports/{report_id}/file", headers=reader)
+    assert answer.status_code == 409
+    assert answer.json()["code"] == "report-failed"
+    assert "Retry-After" not in answer.headers
+    assert "KN-07" not in answer.text
+
+
+def test_a_report_past_its_bound_reads_failed_without_a_worker(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
+) -> None:
+    report_id = accept(api, issuer)
+    stored_as(sessions, report_id, acceptance_ts=datetime.now(UTC) - GENERATION_BOUND)
+    reader = token(issuer, "formula-maker", ["Report.Reader"])
+    metadata = api.get(f"/v1/reports/{report_id}", headers=reader).json()
+    assert (metadata["reportStatusCode"], metadata["errorCode"]) == ("failed", "generation_timeout")
+    assert api.get(f"/v1/reports/{report_id}/file", headers=reader).json()["code"] == "report-failed"
+    with sessions() as session:  # a read never writes: the queued row and its input stay until recorded
+        report = session.scalars(select(Report).where(Report.report_uid == uuid.UUID(report_id))).one()
+        assert report.report_status_code == "queued"
+
+
+@pytest.mark.parametrize("suffix", ["", "/file"])
+def test_another_consumers_queued_report_answers_like_an_unknown_one(
+    api: TestClient, issuer: Issuer, suffix: str
+) -> None:
+    report_id = accept(api, issuer)
+    answer = api.get(f"/v1/reports/{report_id}{suffix}", headers=token(issuer, "blade-maker", BLADE_MAKER))
+    assert answer.status_code == 404

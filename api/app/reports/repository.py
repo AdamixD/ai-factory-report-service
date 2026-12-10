@@ -5,12 +5,13 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session, raiseload
 
-from app.reports.models import Consumer, Report, ReportFile
-from app.reports.retention import RECORD_RETENTION
+from app.reports.models import Consumer, Report, ReportFile, ReportInput
+from app.reports.retention import GENERATION_BOUND, GENERATION_TIMEOUT, PENDING, RECORD_RETENTION, deadline
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,7 @@ class Owned:
 
 
 def add_report(session: Session, report: Report) -> Report:
-    """Insert `report` with its file (one row each); the caller's transaction commits them."""
+    """Insert `report` with its file or its input; the caller's transaction commits them."""
     session.add(report)
     session.flush()
     return report
@@ -34,7 +35,7 @@ def find_report(session: Session, report_uid: uuid.UUID) -> Owned | None:
         select(Report, Consumer.subject_id)
         .join(Consumer, Consumer.consumer_key == Report.consumer_key)
         .where(Report.report_uid == report_uid)
-        .options(raiseload(Report.file))
+        .options(raiseload(Report.file), raiseload(Report.input))
     ).one_or_none()
     return None if row is None else Owned(report=row[0], owner_subject=row[1])
 
@@ -45,31 +46,117 @@ def file_content(session: Session, report_key: int) -> bytes | None:
 
 
 @dataclass(frozen=True)
+class Claimed:
+    """A report a worker took to render: what rendering needs, copied out of its transaction."""
+
+    report_key: int
+    report_uid: uuid.UUID
+    report_type_code: str
+    template_version_num: str
+    acceptance_ts: datetime
+    owner_subject: str
+    input_json: dict[str, Any]
+    trace_id: str
+
+
+def claim_next(session: Session, now: datetime) -> Claimed | None:
+    """Take the oldest queued report still within its bound and set it generating (ADR-0002).
+
+    `SKIP LOCKED` lets concurrent workers take different reports; the caller commits.
+    """
+    report = session.scalars(
+        select(Report)
+        .where(Report.report_status_code == "queued", Report.acceptance_ts > now - GENERATION_BOUND)
+        .order_by(Report.acceptance_ts, Report.report_key)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+        .options(raiseload(Report.file))
+    ).first()
+    if report is None:
+        return None
+    stored = session.get(ReportInput, report.report_key)
+    owner = session.scalar(select(Consumer.subject_id).where(Consumer.consumer_key == report.consumer_key))
+    assert stored is not None
+    assert owner is not None
+    report.report_status_code = "generating"
+    session.flush()
+    return Claimed(
+        report_key=report.report_key,
+        report_uid=report.report_uid,
+        report_type_code=report.report_type_code,
+        template_version_num=report.template_version_num,
+        acceptance_ts=report.acceptance_ts,
+        owner_subject=owner,
+        input_json=stored.input_json,
+        trace_id=stored.trace_id,
+    )
+
+
+def lock_generating(session: Session, report_key: int) -> Report | None:
+    """The report still generating, locked until the caller commits; None if it left that state."""
+    return session.scalars(
+        select(Report)
+        .where(Report.report_key == report_key, Report.report_status_code == "generating")
+        .with_for_update()
+    ).first()
+
+
+def delete_input(session: Session, report_keys: list[int]) -> None:
+    """Delete the inputs of these reports (NFR-11); the caller's transaction commits."""
+    if report_keys:
+        session.execute(delete(ReportInput).where(ReportInput.report_key.in_(report_keys)))
+
+
+def record_timeouts(session: Session, now: datetime) -> int:
+    """Set every report still queued or generating past its bound failed with a timeout and delete
+    its input (FR-25, BR-15). A report a worker is finishing is locked and skipped: the worker
+    records the timeout itself. The caller commits."""
+    reports = session.scalars(
+        select(Report)
+        .where(Report.report_status_code.in_(PENDING), Report.acceptance_ts <= now - GENERATION_BOUND)
+        .with_for_update(skip_locked=True)
+        .options(raiseload(Report.file), raiseload(Report.input))
+    ).all()
+    for report in reports:
+        # Through the unit of work, so the audit columns record the change (app.core.audit).
+        report.report_status_code = "failed"
+        report.error_code = GENERATION_TIMEOUT
+        report.failure_ts = deadline(report.acceptance_ts)
+    session.flush()
+    delete_input(session, [report.report_key for report in reports])
+    return len(reports)
+
+
+@dataclass(frozen=True)
 class Purged:
-    """What one purge changed: deleted records, deleted files, reports marked expired."""
+    """What one purge changed: deleted records, deleted files, reports marked expired or timed out."""
 
     records: int
     files: int
     expired: int
+    timed_out: int
 
 
 def purge(session: Session, now: datetime) -> Purged:
-    """Delete records one year past expiry, then the files of expired reports, then mark them
-    expired (BR-08); the caller's transaction commits. A second run at the same time changes nothing."""
+    """Record timeouts, delete records one year past expiry or failure, then the files of expired
+    reports, then mark them expired (BR-08, BR-15); the caller's transaction commits. A second run
+    at the same time changes nothing."""
+    timed_out = record_timeouts(session, now)
     records = session.execute(
-        delete(Report).where(Report.expiry_ts <= now - RECORD_RETENTION).returning(Report.report_key)
+        delete(Report)
+        .where(or_(Report.expiry_ts <= now - RECORD_RETENTION, Report.failure_ts <= now - RECORD_RETENTION))
+        .returning(Report.report_key)
     ).all()
     expired_keys = select(Report.report_key).where(Report.expiry_ts <= now)
     files = session.execute(
         delete(ReportFile).where(ReportFile.report_key.in_(expired_keys)).returning(ReportFile.report_key)
     ).all()
-    # Through the unit of work, so the audit columns record the change (app.core.audit).
     marked = session.scalars(
         select(Report)
         .where(Report.expiry_ts <= now, Report.report_status_code != "expired")
-        .options(raiseload(Report.file))
+        .options(raiseload(Report.file), raiseload(Report.input))
     ).all()
     for report in marked:
         report.report_status_code = "expired"
     session.flush()
-    return Purged(records=len(records), files=len(files), expired=len(marked))
+    return Purged(records=len(records), files=len(files), expired=len(marked), timed_out=timed_out)

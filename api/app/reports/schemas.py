@@ -20,25 +20,35 @@ class Report(BaseModel):
     report_type_code: Literal["recipe_card", "bill_of_materials"] = Field(alias="reportTypeCode")
     format_code: Literal["pdf", "csv"] = Field(alias="formatCode")
     template_version_num: str = Field(alias="templateVersionNum", pattern=r"^[1-9][0-9]*$")
-    report_status_code: Literal["available", "expired"] = Field(alias="reportStatusCode")
-    generation_ts: datetime = Field(alias="generationTs")
-    expiry_ts: datetime = Field(alias="expiryTs")
+    acceptance_ts: datetime = Field(alias="acceptanceTs")
+    report_status_code: Literal["queued", "generating", "available", "failed", "expired"] = Field(
+        alias="reportStatusCode"
+    )
+    generation_ts: datetime | None = Field(alias="generationTs")
+    expiry_ts: datetime | None = Field(alias="expiryTs")
     page_cnt: int | None = Field(alias="pageCnt", ge=1)
     file_name: str = Field(alias="fileName", min_length=1, max_length=200)
+    error_code: Literal["generation_timeout", "file_too_large", "generation_failed"] | None = Field(
+        alias="errorCode"
+    )
 
     @classmethod
-    def from_row(cls, row: models.Report, status_code: str | None = None) -> Report:
-        """The response for `row`; `status_code` overrides the stored status (a read computes it)."""
+    def from_row(
+        cls, row: models.Report, status_code: str | None = None, error_code: str | None = None
+    ) -> Report:
+        """The response for `row`; a read's computed status and error code override the stored ones."""
         return cls.model_validate(
             {
                 "id": row.report_uid,
                 "reportTypeCode": row.report_type_code,
                 "formatCode": row.format_code,
                 "templateVersionNum": row.template_version_num,
+                "acceptanceTs": row.acceptance_ts,
                 "reportStatusCode": status_code or row.report_status_code,
                 "generationTs": row.generation_ts,
                 "expiryTs": row.expiry_ts,
                 "pageCnt": row.page_cnt,
                 "fileName": row.file_name,
+                "errorCode": error_code if status_code else row.error_code,
             }
         )
