@@ -33,8 +33,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | api/app/core/rate_limit.py:55 | T005; spec Clarifications | The dependency now resolves and caches the creator of every count (`app.state.system_user_key`), but no test checks the creator of a count stored through the API; the repository test compares `system_user_key` with the same computation, so a wrong or wrongly cached key would pass every test. | open |
-| R2-2 | P3 | standards | api/tests/test_rate_limit.py:185 | – | The window shift runs inside the burst that `in_one_second` retries: after the shift the subject always has two seconds, so a failing final assertion is retried as a crossed second and ends as "three bursts in a row crossed a second", hiding the real failure. | open |
-| R2-3 | P3 | spec | specs/058-shared-request-limit-counters/spec.md:93 | plan decision 1 | The spec's Key Entities entry keeps the old definition ("the service's clock, kept only while the request limit needs it"); the glossary, models and plan now say the database clock and the first purge more than a minute after the second. | open |
+| R2-1 | P1 | standards | api/app/core/rate_limit.py:55 | T005; spec Clarifications | The dependency now resolves and caches the creator of every count (`app.state.system_user_key`), but no test checks the creator of a count stored through the API; the repository test compares `system_user_key` with the same computation, so a wrong or wrongly cached key would pass every test. | fixed in `8518467` |
+| R2-2 | P3 | standards | api/tests/test_rate_limit.py:185 | – | The window shift runs inside the burst that `in_one_second` retries: after the shift the subject always has two seconds, so a failing final assertion is retried as a crossed second and ends as "three bursts in a row crossed a second", hiding the real failure. | fixed in `8518467` |
+| R2-3 | P3 | spec | specs/058-shared-request-limit-counters/spec.md:93 | plan decision 1 | The spec's Key Entities entry keeps the old definition ("the service's clock, kept only while the request limit needs it"); the glossary, models and plan now say the database clock and the first purge more than a minute after the second. | fixed in `8518467` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `8518467`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
