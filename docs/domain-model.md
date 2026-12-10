@@ -52,7 +52,7 @@ Read a row as: each consumer requests 0..n reports; each report is requested by 
 | BR-02 | Dropped by CR-001: the lifetime and rotation of credentials are set in the identity provider. | CR-001 |
 | BR-03 | A consumer creates only the report types whose role its token carries. | FR-19 |
 | BR-04 | A consumer reads only the reports it requested; another consumer's report is treated as unknown. | grilling 2026-12-09 |
-| BR-05 | A template has exactly one current version; a report is rendered once, with the version current at its acceptance, and records that version. | grilling 2026-12-09; FR-16; CR-003 |
+| BR-05 | A template has exactly one current version; a report records the version current at its acceptance and is rendered once with it; a superseded version still renders the reports accepted with it. | grilling 2026-12-09; FR-16; CR-003 |
 | BR-06 | Dropped by CR-003: a report exists from the acceptance of its input (BR-14). | CR-003 |
 | BR-07 | An available report has one file in the one format of its report type; a queued, generating or failed report has none. | grilling 2026-12-09; CR-003 |
 | BR-08 | A report's file is kept for 7 days after the report became available, then deleted and the report expires; the record of an expired or failed report is kept for one more year, then deleted. | SRC-02@v2 §4.1; FR-24; CR-003 |
