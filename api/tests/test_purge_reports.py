@@ -1,4 +1,4 @@
-"""The purge of expired reports on PostgreSQL (US-03 story 3: FR-13, BR-08; spec Q1)."""
+"""The purge of expired reports on PostgreSQL (US-03 story 3, US-07 story 2: FR-24, BR-08; spec Q1)."""
 
 from __future__ import annotations
 
@@ -50,6 +50,11 @@ def add(sessions: sessionmaker[Session], expiry: datetime) -> uuid.UUID:
         return report.report_uid
 
 
+def generated(sessions: sessionmaker[Session], at: datetime) -> uuid.UUID:
+    """A report of the system user with a file, generated (and available) at `at`."""
+    return add(sessions, at + RETENTION)
+
+
 def found(sessions: sessionmaker[Session], uid: uuid.UUID) -> tuple[str, bool] | None:
     """The stored status and whether the file exists; None when the record is deleted."""
     with sessions() as session:
@@ -84,6 +89,17 @@ def test_the_purge_applies_retention_and_a_second_run_changes_nothing(
     assert found(sessions, gone) is None
 
     assert run(sessions, NOW) == (0, 0, 0)
+
+
+def test_the_purge_expires_a_report_7_days_after_it_became_available(
+    sessions: sessionmaker[Session],
+) -> None:
+    seven_days = generated(sessions, NOW - timedelta(days=7))
+    under_seven_days = generated(sessions, NOW - timedelta(days=7) + timedelta(seconds=1))
+
+    assert run(sessions, NOW) == (0, 1, 1)
+    assert found(sessions, seven_days) == ("expired", False)
+    assert found(sessions, under_seven_days) == ("available", True)
 
 
 def test_the_purge_records_the_system_user_as_the_updater(sessions: sessionmaker[Session]) -> None:
