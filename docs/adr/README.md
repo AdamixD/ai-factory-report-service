@@ -11,4 +11,4 @@ skill writes them.
 | ADR | Title | Status | Refined by |
 |---|---|---|---|
 | [ADR-0001](ADR-0001-render-pdf-reports-with-weasyprint-and-versioned-html-templates.md) | Render PDF reports with WeasyPrint and versioned HTML templates | accepted | ADR-0002 |
-| [ADR-0002](ADR-0002-generate-reports-asynchronously-with-a-postgresql-queue-and-a-worker-process.md) | Generate reports asynchronously with a PostgreSQL queue and a separate worker process | proposed | – |
+| [ADR-0002](ADR-0002-generate-reports-asynchronously-with-a-postgresql-queue-and-a-worker-process.md) | Generate reports asynchronously with a PostgreSQL queue and a separate worker process | accepted | – |
