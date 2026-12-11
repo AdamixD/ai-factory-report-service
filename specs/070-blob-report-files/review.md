@@ -36,12 +36,26 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | api/app/reports/service.py:101 | axis-standards 3; II | `_logged`, which docs/tech.md describes (a store failing after the answer started logs `report_file_stream_error` with the report ID and the SDK's type, then re-raises), has no test; only `_parts` is tested (also found on the spec axis). | open |
-| R2-2 | P2 | standards | api/app/reports/service.py:153 | GR-LOG-004 | The broken-row check (`file_size_cnt is None`) raises `ReportFileMissing` without a log entry naming the report, unlike the other path. | open |
-| R2-3 | P2 | data | docs/data-model.md:73 | GR-DATA-015; core ADR-0093 | `blob_name`'s class is only `personal` although its definition says the blob is also a business secret; GR-DATA-015 lists every class: `personal, confidential` (also in migration 0006's comment, schema.sql, model.json and this feature's data-model.md). | open |
-| R2-4 | P3 | standards | api/tests/test_generation.py:430 | – | The new discard test declares `monkeypatch` and never uses it. | open |
-| R2-5 | P3 | standards | api/tests/test_generation.py:479 | – | The comment `# a put would fail as generation_failed` hangs after the closing parenthesis of a split assertion. | open |
-| R2-6 | P3 | spec | specs/070-blob-report-files/plan.md:94 | plan 6 | Plan decision 6 does not name the stream wrapper and its log, nor the broken-row guard. | open |
-| R2-7 | P3 | spec | specs/070-blob-report-files/plan.md:65 | plan 2 | Plan decision 2 still says "the comments of `schema.sql`"; migration 0006 now writes only the column comment. | open |
+| R2-1 | P1 | standards | api/app/reports/service.py:101 | axis-standards 3; II | `_logged`, which docs/tech.md describes (a store failing after the answer started logs `report_file_stream_error` with the report ID and the SDK's type, then re-raises), has no test; only `_parts` is tested (also found on the spec axis). | fixed in `e0608cb` |
+| R2-2 | P2 | standards | api/app/reports/service.py:153 | GR-LOG-004 | The broken-row check (`file_size_cnt is None`) raises `ReportFileMissing` without a log entry naming the report, unlike the other path. | fixed in `e0608cb` |
+| R2-3 | P2 | data | docs/data-model.md:73 | GR-DATA-015; core ADR-0093 | `blob_name`'s class is only `personal` although its definition says the blob is also a business secret; GR-DATA-015 lists every class: `personal, confidential` (also in migration 0006's comment, schema.sql, model.json and this feature's data-model.md). | fixed in `e0608cb` |
+| R2-4 | P3 | standards | api/tests/test_generation.py:430 | – | The new discard test declares `monkeypatch` and never uses it. | fixed in `e0608cb` |
+| R2-5 | P3 | standards | api/tests/test_generation.py:479 | – | The comment `# a put would fail as generation_failed` hangs after the closing parenthesis of a split assertion. | fixed in `e0608cb` |
+| R2-6 | P3 | spec | specs/070-blob-report-files/plan.md:94 | plan 6 | Plan decision 6 does not name the stream wrapper and its log, nor the broken-row guard. | fixed in `e0608cb` |
+| R2-7 | P3 | spec | specs/070-blob-report-files/plan.md:65 | plan 2 | Plan decision 2 still says "the comments of `schema.sql`"; migration 0006 now writes only the column comment. | fixed in `e0608cb` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-11 – `e0608cb`
+
+Axes: spec, standards, data
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | specs/070-blob-report-files/plan.md:59 | plan 1 | Plan decision 1 still gives `blob_name` class `–` and moves the file's class into the table's description; the model gives the column `personal, confidential` in its definition. | deferred: #74 |
+| R3-2 | P3 | standards | api/tests/test_blob.py:21 | – | The test of `_logged`, a private helper of `app.reports.service`, sits in the blob store's test module; it belongs with the other `report_file_*` log tests in `api/tests/test_reports_api.py`. | deferred: #74 |
+| R3-3 | P3 | standards | api/tests/test_reports_api.py:395 | GR-ERR-004 | The broken-row test checks only `report_uid` of `report_file_missing`, not the ERROR level and the bare problem its sibling checks. | deferred: #74 |
+
+Verdict: pass with remarks
