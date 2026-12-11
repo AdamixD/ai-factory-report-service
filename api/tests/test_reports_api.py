@@ -22,6 +22,7 @@ from app.reports import service as report_service
 from app.reports.models import Report, ReportFile
 from app.reports.retention import GENERATION_BOUND, RECORD_RETENTION, RETENTION
 from app.reports.service import purge
+from tests.blob_fakes import FailingStore
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card
 from tests.report_requests import WRITER, client, create, drop_queue, stored_bytes, token
@@ -360,3 +361,21 @@ def test_a_report_that_expires_while_its_blob_is_fetched_answers_410(
     )
     assert answer.status_code == 410
     assert answer.json()["code"] == "report-expired"
+
+
+def test_a_download_while_the_store_is_unreachable_answers_500_and_the_metadata_still_reads(
+    app: FastAPI, api: TestClient, issuer: Issuer
+) -> None:
+    """T-03 edge case: a 500 problem as for an unreachable database; getReport needs no store."""
+    created = create(api, issuer)
+    reader = token(issuer, "formula-maker", ["Report.Reader"])
+    app.dependency_overrides[blob_store] = lambda: FailingStore("open")
+    try:
+        answer = api.get(f"/v1/reports/{created['id']}/file", headers=reader)
+        read = api.get(f"/v1/reports/{created['id']}", headers=reader)
+    finally:
+        del app.dependency_overrides[blob_store]
+    assert answer.status_code == 500
+    assert set(answer.json()) <= {"type", "title", "status", "trace_id"}
+    assert read.status_code == 200
+    assert read.json()["reportStatusCode"] == "available"

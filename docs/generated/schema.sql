@@ -83,9 +83,9 @@ CREATE TABLE report_file (
     CONSTRAINT ak1_report_file UNIQUE (blob_name),
     CONSTRAINT ck_report_file_blob_name CHECK (char_length(blob_name) BETWEEN 1 AND 100)
 );
-COMMENT ON TABLE report_file IS 'Report File: The rendered PDF or CSV file of a report, kept until the report expires; its bytes are one blob in the report files container of Azure Blob Storage, a business secret that may hold personal data, deleted with this row when the report expires (BR-08).';
+COMMENT ON TABLE report_file IS 'Report File: The rendered PDF or CSV file of a report, kept until the report expires.';
 COMMENT ON COLUMN report_file.report_key IS 'Report Key: The report this file belongs to.';
-COMMENT ON COLUMN report_file.blob_name IS 'Blob Name: Name of the blob in the report files container that holds the file''s bytes, such as <report_uid>.pdf; it carries no business data. The blob holds a formula''s composition or a configuration''s costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver''s name when the consumer sends it, so the blob may hold an employee''s personal data for the report''s 7 days. Rule: the report''s report_uid and its format_code as extension; deleted with its blob when the report expires (BR-08).';
+COMMENT ON COLUMN report_file.blob_name IS 'Blob Name: Name of the blob in the report files container that holds the file''s bytes, such as <report_uid>.pdf; the name carries no business data, its class is the class of the blob it names. The blob holds a formula''s composition or a configuration''s costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver''s name when the consumer sends it, so the blob may hold an employee''s personal data for the report''s 7 days; the class is personal, the stricter of the two, and the blob stays a business secret. Class: personal. Rule: the report''s report_uid (36 characters) and its format_code as extension, so 40 characters, within the limit; deleted with its blob when the report expires (BR-08).';
 COMMENT ON COLUMN report_file.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN report_file.audit_create_by_consumer_key IS 'Audit Create By Consumer Key: The user who created this row.';
 

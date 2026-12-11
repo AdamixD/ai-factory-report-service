@@ -18,11 +18,11 @@ the stored files. The contract is unchanged; the production credential is T-05's
 
 **Language/Version**: Python 3.14 (`api/.python-version`)
 
-**Primary Dependencies**: FastAPI, SQLAlchemy 2 with pg8000 (ADR-0055), Alembic; new: `azure-storage-blob` 12.31.1 (MIT; sync client)
+**Primary Dependencies**: FastAPI, SQLAlchemy 2 with pg8000 (core ADR-0055), Alembic; new: `azure-storage-blob` 12.31.1 (MIT; sync client)
 
 **Storage**: PostgreSQL 16 (report metadata, the blob's name); Azure Blob Storage, Azurite 3.38.0 of the core-managed `api/compose.yaml` (profile `blob`) locally and in CI
 
-**Testing**: pytest; tests marked `db` on the compose PostgreSQL and Azurite (a throwaway container per session); contract gates (`scripts.gates`), `scripts.db_checks`
+**Testing**: pytest; tests marked `db` on the compose PostgreSQL (core ADR-0055) and Azurite (a throwaway container per session); contract gates (`scripts.gates`), `scripts.db_checks`
 
 **Target Platform**: the existing container image (core US-26); nothing is deployed (E5)
 
@@ -62,7 +62,7 @@ Post-design re-check: unchanged, pass.
    package and the diagrams.
 2. **Migration 0006** (`api/migrations/versions/0006_report_file_blob.py`): `DELETE FROM report_file`
    (the PO's Q1: nothing deployed, the stored files are dropped), drop `file_bin`, add `blob_name`
-   `varchar(100) NOT NULL` with its AK constraint and the comments of `schema.sql`. One step, not
+   `varchar(200) NOT NULL` (the Name domain) with its AK constraint and the check of length 1..100 and the comments of `schema.sql`. One step, not
    expand/contract: no release runs it against data to keep (the PO's Q1). Downgrade restores
    `file_bin` on an emptied table. A Squawk rule the empty table makes moot is ignored in the
    migration with its reason.
@@ -77,7 +77,9 @@ Post-design re-check: unchanged, pass.
    `put(name, content)` (overwrite allowed: the name is the report's own),
    `open(name) -> Iterator[bytes] | None` (None when the blob does not exist; the first request is
    made before it returns, so a missing blob is known before the response starts),
-   `delete(name)` (a missing blob is not an error), `create_container()` (local and tests only).
+   `delete(name)` (a missing blob is not an error, logged `report_blob_absent`), `create_container()`
+   and `delete_container()` (local and tests only); every SDK error becomes a `BlobStoreError` that
+   carries the SDK's error type for the log, also for a part that fails mid-download.
    `blob_store()` returns the process's store (cached per settings); the API takes it as a FastAPI
    dependency, the scripts call it directly. Errors carry no content; the SDK's HTTP logger is set to
    WARNING so no request line is logged at INFO.
@@ -87,8 +89,8 @@ Post-design re-check: unchanged, pass.
    `report_file_store_error` with the exception type and sets `generation_failed`. In the outcome
    transaction: a report no longer generating, or one past its bound, gets its uploaded blob deleted
    (best effort, logged on failure); `make_available` records `ReportFile(blob_name=…)`. A failing
-   commit after the upload deletes the blob and re-raises. `step(sessions, store, clock)`; the render
-   worker script passes `blob_store()`.
+   commit after the upload deletes the blob and re-raises. `step(sessions, clock, *, store=None)`
+   defaults to `blob_store()`, so the render worker script is unchanged; tests pass a failing store.
 6. **Download** (`app/reports/service.py`, `app/reports/router.py`): `repository.file_blob_name`
    replaces `file_content`; the service opens the blob; no row → 410 as today; a missing blob → the
    state is read again at the current time: expired → 410 `report-expired`, otherwise log
@@ -99,8 +101,8 @@ Post-design re-check: unchanged, pass.
    `Content-Length` from `file_size_cnt`, so the headers equal today's.
 7. **Purge** (`app/reports/repository.py`, `app/reports/service.py`, `scripts/purge_reports.py`):
    `repository.purge` returns the blob names of every file it deletes (the expired ones and those of
-   records deleted one year later); `service.purge(session, now, store)` deletes those blobs before the
-   caller commits, so a store failure rolls the database back and the next run repeats it (spec edge
+   records deleted one year later); `service.purge(session, now, store=None)` (default `blob_store()`, so the purge script is
+   unchanged) deletes those blobs before the caller commits, so a store failure rolls the database back and the next run repeats it (spec edge
    case). `files_deleted` still counts them.
 8. **Tests**: `api/tests/conftest.py` gains a session fixture `blob_container` (a throwaway container
    `test-<hex>` on `BLOB_CONNECTION_STRING`, failing with a hint when the emulator is not reachable,

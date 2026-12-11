@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     # in production; production reads the account URL with the platform's identity, wired by T-05
     # (core US-31; until then azure.identity stays banned, GR-AUTH-006).
     blob_connection_string: SecretStr | None = None
-    blob_account_url: str = ""
+    blob_account_url: str = ""  # read by no code until T-05 wires the platform's identity
     blob_container: str = Field(default="report-files", min_length=3, max_length=63)
 
     @model_validator(mode="after")

@@ -23,7 +23,7 @@ dependencies = [
     "weasyprint==70.0",  # BSD-3-Clause; renders recipe cards to PDF (ADR-0001)
     "tzdata==2026.6",  # Apache-2.0; Europe/Warsaw of the printed generation time without system zoneinfo
     "jinja2==3.1.6",  # BSD-3-Clause; versioned HTML templates of the reports (ADR-0001)
-    "azure-storage-blob==12.31.1",
+    "azure-storage-blob==12.31.1",  # MIT; report files in Azure Blob Storage (app/core/blob.py, T-03)
 ]
 
 [dependency-groups]

@@ -33,7 +33,23 @@ time (the SDK's first request would otherwise fetch up to 32 MiB, a whole 10 MB 
 
 class BlobStoreError(RuntimeError):
     """The store failed: unreachable, refused or not configured. Its message names the operation and
-    the SDK's error type, never a file's content."""
+    the SDK's error type, never a file's content; `cause_type` is that type for the log."""
+
+    def __init__(self, message: str, cause_type: str | None = None) -> None:
+        super().__init__(message)
+        self.cause_type = cause_type or type(self).__name__
+
+
+def _failed(operation: str, exc: AzureError) -> BlobStoreError:
+    return BlobStoreError(f"{operation}: {type(exc).__name__}", type(exc).__name__)
+
+
+def _parts(chunks: Iterator[bytes]) -> Iterator[bytes]:
+    """The parts of a download; a failure fetching a later part is a `BlobStoreError` too."""
+    try:
+        yield from chunks
+    except AzureError as exc:
+        raise _failed("read", exc) from exc
 
 
 class BlobStoreUnavailable(BlobStoreError):
@@ -72,7 +88,7 @@ class BlobStore:
                 name, content, overwrite=True, content_settings=ContentSettings(content_type=media_type)
             )
         except AzureError as exc:
-            raise BlobStoreError(f"put: {type(exc).__name__}") from exc
+            raise _failed("put", exc) from exc
 
     def open(self, name: str) -> Iterator[bytes] | None:
         """The chunks of the blob `name`, or None when it does not exist. The first chunk is fetched
@@ -82,8 +98,8 @@ class BlobStore:
         except ResourceNotFoundError:
             return None
         except AzureError as exc:
-            raise BlobStoreError(f"open: {type(exc).__name__}") from exc
-        return downloader.chunks()
+            raise _failed("open", exc) from exc
+        return _parts(downloader.chunks())
 
     def delete(self, name: str) -> None:
         """Delete the blob `name`; a blob that does not exist is not an error."""
@@ -92,7 +108,7 @@ class BlobStore:
         except ResourceNotFoundError:
             logger.info("report_blob_absent", extra={"blob_name": name})
         except AzureError as exc:
-            raise BlobStoreError(f"delete: {type(exc).__name__}") from exc
+            raise _failed("delete", exc) from exc
 
     def create_container(self) -> None:
         """Create the container if it does not exist (locally and in tests; T-05 creates it in Azure)."""
@@ -101,7 +117,7 @@ class BlobStore:
         except ResourceExistsError:
             return  # already there: nothing to create
         except AzureError as exc:
-            raise BlobStoreError(f"create_container: {type(exc).__name__}") from exc
+            raise _failed("create_container", exc) from exc
 
     def delete_container(self) -> None:
         """Delete the container with its blobs (tests only)."""
@@ -110,7 +126,7 @@ class BlobStore:
         except ResourceNotFoundError:
             return  # already gone: nothing to delete
         except AzureError as exc:
-            raise BlobStoreError(f"delete_container: {type(exc).__name__}") from exc
+            raise _failed("delete_container", exc) from exc
 
 
 @lru_cache

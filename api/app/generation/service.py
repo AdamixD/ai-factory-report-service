@@ -129,7 +129,7 @@ def _stored(store: BlobStore, claimed: Claimed, rendered: Rendered) -> str | Non
     except BlobStoreError as exc:  # any error of the store fails the report (FR-25)
         logger.warning(
             "report_file_store_error",
-            extra={"report_uid": str(claimed.report_uid), "error_type": type(exc).__name__},
+            extra={"report_uid": str(claimed.report_uid), "error_type": exc.cause_type},
         )
         return None
     return name
@@ -143,7 +143,7 @@ def _discard(store: BlobStore, claimed: Claimed, name: str) -> None:
     except BlobStoreError as exc:  # logged, not raised: the report's outcome is already decided
         logger.warning(
             "report_file_discard_error",
-            extra={"report_uid": str(claimed.report_uid), "error_type": type(exc).__name__},
+            extra={"report_uid": str(claimed.report_uid), "error_type": exc.cause_type},
         )
 
 

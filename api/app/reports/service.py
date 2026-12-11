@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.authz import READ_REPORT, ReportAccess, authorize
 from app.core.audit import AuditedSession
 from app.core.auth import Principal
-from app.core.blob import BlobStore, blob_store
+from app.core.blob import BlobStore, BlobStoreError, blob_store
 from app.core.problems import DomainError
 from app.reports import repository
 from app.reports.creation import MEDIA_TYPES, log_timeouts
@@ -98,6 +98,18 @@ class ReportFileContent:
     file_name: str
 
 
+def _logged(chunks: Iterator[bytes], report_uid: str) -> Iterator[bytes]:
+    """The parts of a download; a store that fails after the answer started is logged with the
+    report's ID (the connection then breaks: the headers are gone)."""
+    try:
+        yield from chunks
+    except BlobStoreError as exc:
+        logger.error(
+            "report_file_stream_error", extra={"report_uid": report_uid, "error_type": exc.cause_type}
+        )
+        raise
+
+
 class ReportService:
     def __init__(self, session: AuditedSession, store: Annotated[BlobStore, Depends(blob_store)]) -> None:
         self.session = session
@@ -138,10 +150,11 @@ class ReportService:
                 "report_file_read", extra={"report_uid": str(report_uid), "outcome": HTTPStatus.GONE.value}
             )
             raise ReportExpired
-        assert report.file_size_cnt is not None
+        if report.file_size_cnt is None:  # an available report has its size (BR-07): a broken row
+            raise ReportFileMissing(str(report_uid))
         logger.info("report_file_read", extra={"report_uid": str(report_uid), "outcome": HTTPStatus.OK.value})
         return ReportFileContent(
-            chunks=chunks,
+            chunks=_logged(chunks, str(report_uid)),
             size=report.file_size_cnt,
             media_type=MEDIA_TYPES[report.format_code],
             file_name=report.file_name,

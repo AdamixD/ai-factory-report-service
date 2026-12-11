@@ -7,8 +7,12 @@ asynchronous generation and retention, FR-21..FR-27, under CR-003) and SRC-01@v1
 SRC-05@v1 and SRC-06@v1. The input of a report (a formula, a configuration) is kept only while the
 report is queued or generating (BR-09, NFR-11); the consistency checks of the inputs (BR-10, BR-11)
 and the rendering-only rule (BR-12) apply to requests, not to stored data, and their cases are the
-invariant vectors in `tests/vectors/`. A report file's bytes, up to 10 MB (BR-13), live outside the database in a
-private Azure Blob Storage container; `report_file` keeps the name of its blob (T-03). The request
+invariant vectors in `tests/vectors/`. A report file's bytes, up to 10 MB (BR-13), live outside the database as one blob in a
+private Azure Blob Storage container, deleted with its `report_file` row when the report expires
+(BR-08); the row keeps the blob's name and carries the class of its content (T-03). Migration 0006
+dropped the files stored in the database before T-03, so a report stored before it may read
+available without a file, a departure from BR-07 limited to databases that held reports then
+(nothing was deployed; the product owner's T-03 Q1). The request
 limit's counts (NFR-02) are shared by every API replica in `request_cnt`, which the migration
 creates unlogged: a database crash only resets the counts of the current second (ADR-0003); the
 convention has no marker for that, so the generated DDL shows a plain table. Terms:
@@ -59,14 +63,14 @@ Kind: transaction · Subject areas: Reports · Exposed: yes
 | failure_ts | Timestamp | yes | – | – | rule: not null exactly when the report is failed; its record is deleted one year later (BR-08) | – | When the report failed: when its rendering ended in an error, or its acceptance time plus the time bound for a timeout; null unless the report is failed; not shown in the API. | FR-24; FR-25; BR-08; BR-15 |
 
 ## report_file
-**Report File** – The rendered PDF or CSV file of a report, kept until the report expires; its bytes are one blob in the report files container of Azure Blob Storage, a business secret that may hold personal data, deleted with this row when the report expires (BR-08).
+**Report File** – The rendered PDF or CSV file of a report, kept until the report expires.
 Concept: report file · System of record: report-service
 Kind: technical · Subject areas: Reports
 
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
 |---|---|---|---|---|---|---|---|---|
 | report_key | Surrogate Key | no | PK, FK | – | – | – | The report this file belongs to. | FR-03 |
-| blob_name | Name | no | AK1 | – | length 1..100, rule: the report's report_uid and its format_code as extension; deleted with its blob when the report expires (BR-08) | – | Name of the blob in the report files container that holds the file's bytes, such as <report_uid>.pdf; it carries no business data. The blob holds a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver's name when the consumer sends it, so the blob may hold an employee's personal data for the report's 7 days. | FR-03; FR-20; FR-24; BR-08; BR-09; BR-13; SRC-02@v2 §3.3, §4.1; GLOSSARY approver |
+| blob_name | Name | no | AK1 | – | length 1..100, rule: the report's report_uid (36 characters) and its format_code as extension, so 40 characters, within the limit; deleted with its blob when the report expires (BR-08) | personal | Name of the blob in the report files container that holds the file's bytes, such as <report_uid>.pdf; the name carries no business data, its class is the class of the blob it names. The blob holds a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver's name when the consumer sends it, so the blob may hold an employee's personal data for the report's 7 days; the class is personal, the stricter of the two, and the blob stays a business secret. | FR-03; FR-20; FR-24; BR-07; BR-08; BR-09; BR-13; SRC-02@v2 §3.3, §4.1; GLOSSARY approver |
 
 ## report_input
 **Report Input** – The input a consumer sent to create one report, kept only while the report is queued or generating, with the trace ID of the request that accepted it.

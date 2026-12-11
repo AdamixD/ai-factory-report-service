@@ -1,7 +1,9 @@
 """Report files in Azure Blob Storage (T-03): report_file keeps the blob's name, not the bytes.
 
 `file_bin` is replaced by `blob_name` (docs/generated/schema.sql) in one step: the files stored so
-far are deleted with their rows, so their reports answer a download with 410 like an expired file.
+far are deleted with their rows, so their reports answer a download with 410 like an expired file;
+such a report still reads available without a file, a departure from BR-07 recorded in
+docs/data-model.md and limited to databases that held reports before this revision.
 No release has been deployed, so there is no data to keep (the product owner's T-03 Q1, 2026-12-11);
 a later model change on data in production goes expand/contract (GR-DATA-017). The first statement
 empties the table, so the Squawk rules ignored below guard against what cannot happen here: dropping
@@ -34,17 +36,15 @@ UPGRADE = (
     "CHECK (char_length(blob_name) BETWEEN 1 AND 100)",
 )
 COMMENTS = (
-    "COMMENT ON TABLE report_file IS 'Report File: The rendered PDF or CSV file of a report, kept "
-    "until the report expires; its bytes are one blob in the report files container of Azure Blob "
-    "Storage, a business secret that may hold personal data, deleted with this row when the report "
-    "expires (BR-08).'",
     "COMMENT ON COLUMN report_file.blob_name IS 'Blob Name: Name of the blob in the report files "
-    "container that holds the file''s bytes, such as <report_uid>.pdf; it carries no business data. "
-    "The blob holds a formula''s composition or a configuration''s costs, both business secrets, and "
-    "is the only copy of them the service keeps; a recipe card also prints the approver''s name when "
-    "the consumer sends it, so the blob may hold an employee''s personal data for the report''s 7 "
-    "days. Rule: the report''s report_uid and its format_code as extension; deleted with its blob "
-    "when the report expires (BR-08).'",
+    "container that holds the file''s bytes, such as <report_uid>.pdf; the name carries no business "
+    "data, its class is the class of the blob it names. The blob holds a formula''s composition or a "
+    "configuration''s costs, both business secrets, and is the only copy of them the service keeps; a"
+    " recipe card also prints the approver''s name when the consumer sends it, so the blob may hold "
+    "an employee''s personal data for the report''s 7 days; the class is personal, the stricter of "
+    "the two, and the blob stays a business secret. Class: personal. Rule: the report''s report_uid "
+    "(36 characters) and its format_code as extension, so 40 characters, within the limit; deleted "
+    "with its blob when the report expires (BR-08).'",
 )
 DOWNGRADE = (
     "DELETE FROM report_file",
@@ -52,8 +52,6 @@ DOWNGRADE = (
     "ALTER TABLE report_file ADD COLUMN file_bin bytea NOT NULL",
 )
 DOWNGRADE_COMMENTS = (
-    "COMMENT ON TABLE report_file IS 'Report File: The rendered PDF or CSV file of a report, kept "
-    "until the report expires.'",
     "COMMENT ON COLUMN report_file.file_bin IS 'File Binary: Bytes of the rendered PDF or CSV file; "
     "it shows a formula''s composition or a configuration''s costs, both business secrets, and is the"
     " only copy of them the service keeps. A recipe card also prints the approver''s name when the "

@@ -26,7 +26,7 @@ are listed with it. Tests marked `db` run on the compose PostgreSQL and Azurite.
 ## Phase 3: User Story 1 – the file is kept in object storage and downloaded as before (P1)
 
 - [x] T009 [US1] `Claimed.format_code` and `file_blob_name` (replacing `file_content`) in api/app/reports/repository.py; `make_available` records `ReportFile(blob_name=…)` in api/app/reports/creation.py (FR-001, plan 5, 6)
-- [x] T010 [US1] Upload in api/app/generation/service.py: after the size check, before the outcome transaction, `<reportUid>.<format>`; `step(sessions, store, clock)`; api/scripts/render_worker.py passes `blob_store()` (FR-001, FR-002, plan 5)
+- [x] T010 [US1] Upload in api/app/generation/service.py: after the size check, before the outcome transaction, `<reportUid>.<format>`; `step(sessions, clock, *, store=None)` defaulting to `blob_store()`, so api/scripts/render_worker.py is unchanged (FR-001, FR-002, plan 5)
 - [x] T011 [US1] Download from the store in api/app/reports/service.py and a `StreamingResponse` with `Content-Length` in api/app/reports/router.py (FR-005, plan 6)
 - [x] T012 [US1] Update the tests that read `file_bin` (api/tests/test_recipe_cards_api.py, test_bills_of_materials_api.py, test_reports_api.py, test_purge_reports.py, test_generation.py, test_render_worker.py, migration_rows.py and the migration tests) to the blob; test that a rendered report's blob is `<reportId>.pdf` / `.csv` with the rendered bytes, the database holds no bytes, and the download's bytes and headers equal the rendered file's; a file of about 10 MB arrives in more than one chunk (SC-001, SC-002, SC-005)
 
@@ -38,7 +38,7 @@ are listed with it. Tests marked `db` run on the compose PostgreSQL and Azurite.
 
 ## Phase 5: User Story 3 – expired files leave the storage (P3)
 
-- [x] T016 [US3] `repository.purge` returns the blob names of the files it deletes (expired and records past one year); `service.purge(session, now, store)` deletes them before the commit; api/scripts/purge_reports.py passes `blob_store()` (FR-007, plan 7)
+- [x] T016 [US3] `repository.purge` returns the blob names of the files it deletes (expired and records past one year); `service.purge(session, now, store=None)` (default `blob_store()`, so api/scripts/purge_reports.py is unchanged) deletes them before the commit (FR-007, plan 7)
 - [x] T017 [US3] Tests in api/tests/test_purge_reports.py: the expired report's blob is deleted and the other kept; a missing blob is no error; a store failing in the purge leaves the database unchanged; a second run deletes nothing (SC-004)
 
 ## Phase 6: Polish

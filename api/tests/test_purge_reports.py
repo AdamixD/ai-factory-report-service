@@ -12,7 +12,7 @@ from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session, user_key
-from app.core.blob import BlobStore, BlobStoreError, blob_store
+from app.core.blob import BlobStoreError, blob_store
 from app.core.db import database_url
 from app.core.settings import get_settings
 from app.reports.models import Report, ReportFile, ReportInput
@@ -21,6 +21,7 @@ from app.reports.service import purge
 from app.request_limit.models import RequestCount
 from app.request_limit.repository import count_call, system_user_key
 from scripts import purge_reports
+from tests.blob_fakes import FailingStore, has_blob
 
 pytestmark = pytest.mark.db
 
@@ -127,12 +128,8 @@ def run(sessions: sessionmaker[Session], now: datetime) -> tuple[int, int, int]:
     return result.records, len(result.blob_names), result.expired
 
 
-def has_blob(uid: uuid.UUID) -> bool:
-    return blob_store().open(f"{uid}.pdf") is not None
-
-
 def test_the_purge_applies_retention_and_a_second_run_changes_nothing(
-    sessions: sessionmaker[Session],
+    sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
 ) -> None:
     available = add(sessions, NOW + timedelta(days=1))
     expired_now = add(sessions, NOW)
@@ -140,7 +137,10 @@ def test_the_purge_applies_retention_and_a_second_run_changes_nothing(
     last_day = add(sessions, NOW - RECORD_RETENTION + timedelta(seconds=1))
     gone = add(sessions, NOW - RECORD_RETENTION)
 
-    assert run(sessions, NOW) == (1, 4, 3)  # the files of the 3 expired reports and of the deleted record
+    with caplog.at_level(logging.INFO, logger="app.reports.service"):
+        assert run(sessions, NOW) == (1, 4, 3)  # the files of the 3 expired reports and the deleted record
+    logged = [r.__dict__["files_deleted"] for r in caplog.records if r.getMessage() == "reports_purged"]
+    assert logged == [4]
     assert [has_blob(uid) for uid in (available, expired_now, expired, last_day, gone)] == [
         True,
         False,
@@ -259,16 +259,6 @@ def test_the_purge_tolerates_a_blob_already_gone(sessions: sessionmaker[Session]
     assert found(sessions, uid) == ("expired", False)
 
 
-class BrokenStore(BlobStore):
-    """A store that cannot be reached."""
-
-    def __init__(self) -> None:
-        super().__init__(get_settings())
-
-    def delete(self, name: str) -> None:
-        raise BlobStoreError("delete: ServiceRequestError")
-
-
 def test_a_store_that_fails_rolls_the_purge_back_and_the_next_run_repeats_it(
     sessions: sessionmaker[Session],
 ) -> None:
@@ -277,7 +267,7 @@ def test_a_store_that_fails_rolls_the_purge_back_and_the_next_run_repeats_it(
     with sessions() as session:
         system_session(session)
         with pytest.raises(BlobStoreError):
-            purge(session, NOW, BrokenStore())
+            purge(session, NOW, FailingStore("delete"))
     assert found(sessions, uid) == ("available", True)
     assert has_blob(uid)
     run(sessions, NOW)

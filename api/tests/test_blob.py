@@ -6,13 +6,16 @@ Tests marked `db` run on the emulator of api/compose.yaml in the session's throw
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
+from azure.core.exceptions import ServiceResponseError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
 from app.core import readiness
-from app.core.blob import CHUNK_BYTES, BlobStore, BlobStoreUnavailable
+from app.core.blob import CHUNK_BYTES, BlobStore, BlobStoreError, BlobStoreUnavailable, _parts
 from app.core.db import database_url
 from app.core.settings import Settings, get_settings
 
@@ -23,12 +26,12 @@ def test_production_refuses_a_connection_string() -> None:
 
 
 def test_production_reads_the_account_url_without_a_connection_string() -> None:
-    settings = Settings(
+    settings = Settings(  # no ValidationError: production names the account, not a connection string
         environment="production",
         blob_connection_string=None,
         blob_account_url="https://example.blob.core.windows.net",
     )
-    assert settings.blob_connection_string is None
+    assert settings.blob_account_url == "https://example.blob.core.windows.net"
 
 
 def test_a_store_without_a_connection_string_fails_on_use_never_when_built() -> None:
@@ -96,3 +99,17 @@ def test_a_10_mb_file_opens_in_parts(store: BlobStore) -> None:
     assert len(parts) > 1
     assert max(len(part) for part in parts) <= CHUNK_BYTES
     assert b"".join(parts) == content
+
+
+def test_a_part_that_fails_mid_download_is_a_store_error_with_the_sdks_type() -> None:
+    """R1-3: a later part's failure is a `BlobStoreError` like the first request's."""
+
+    def chunks() -> Iterator[bytes]:
+        yield b"first"
+        raise ServiceResponseError("connection reset")
+
+    parts = _parts(chunks())
+    assert next(parts) == b"first"
+    with pytest.raises(BlobStoreError) as raised:
+        next(parts)
+    assert raised.value.cause_type == "ServiceResponseError"
