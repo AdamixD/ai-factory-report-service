@@ -43,7 +43,7 @@ are listed with it. Tests marked `db` run on the compose PostgreSQL and Azurite.
 
 ## Phase 6: Polish
 
-- [ ] T018 docs/tech.md (report files in Blob Storage, settings, emulator commands, upload/download/purge, 500 on a missing blob, T-05's credential and lifecycle rule) and docs/structure.md (`app/core/blob.py`); api/.env.example if present (FR-012, plan 10)
+- [x] T018 docs/tech.md (report files in Blob Storage, settings, emulator commands, upload/download/purge, 500 on a missing blob, T-05's credential and lifecycle rule) and docs/structure.md (`app/core/blob.py`); api/.env.example if present (FR-012, plan 10)
 - [ ] T019 All checks in api/: ruff, mypy, lint-imports, pytest (with Azurite), `scripts.db_checks`, `scripts.gates all --base origin/develop`; no file of .factory/manifest.json changed (SC-006); quickstart.md by hand
 - [ ] T020 docs/roadmap.md: T-03 `done` with its pull request, in its own commit
 

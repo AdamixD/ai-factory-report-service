@@ -77,7 +77,8 @@ api/
 │   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
 │   │                        readiness (managed: /ready, the database and the migration state),
 │   │                        rate_limit (the product's: 20 requests per second per consumer, NFR-02,
-│   │                        counted in request_limit's shared table)
+│   │                        counted in request_limit's shared table), blob (the product's: the
+│   │                        container of report files in Azure Blob Storage, T-03)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   ├── limits.py            limits of the requirements: the request body (NFR-03), the report file (BR-13)
 │   ├── rendering/           versions.py (the current template version of a report type), pdf.py
