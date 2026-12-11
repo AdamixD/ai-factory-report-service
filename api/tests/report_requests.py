@@ -15,6 +15,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.auth import get_validator
+from app.core.blob import blob_store
 from app.core.db import get_session
 from app.generation.service import Outcome, step
 from app.reports.models import Report
@@ -77,3 +78,10 @@ def create(api: TestClient, issuer: Issuer, subject: str = "formula-maker") -> d
     body: dict[str, Any] = read.json()
     assert body["reportStatusCode"] == "available", body
     return body
+
+
+def stored_bytes(blob_name: str) -> bytes:
+    """The bytes of the blob `blob_name` in the session's container of report files (T-03)."""
+    chunks = blob_store().open(blob_name)
+    assert chunks is not None, f"no blob {blob_name}"
+    return b"".join(chunks)

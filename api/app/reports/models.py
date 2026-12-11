@@ -17,7 +17,6 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
-    LargeBinary,
     String,
     UniqueConstraint,
     Uuid,
@@ -115,10 +114,13 @@ class Report(Base):
 
 
 class ReportFile(Base):
-    """The rendered PDF or CSV file of a report (confidential), kept until the report expires."""
+    """The rendered PDF or CSV file of a report, kept until the report expires; its bytes are the blob
+    `blob_name` in Azure Blob Storage (`app.core.blob`)."""
 
     __tablename__ = "report_file"
     __table_args__ = (
+        UniqueConstraint("blob_name", name="ak1_report_file"),
+        CheckConstraint("char_length(blob_name) BETWEEN 1 AND 100", name="ck_report_file_blob_name"),
         Index("if1_report_file", "report_key"),
         Index("if2_report_file", "audit_create_by_consumer_key"),
     )
@@ -128,7 +130,7 @@ class ReportFile(Base):
         ForeignKey("report.report_key", name="fk_report_report_file", ondelete="CASCADE"),
         primary_key=True,
     )
-    file_bin: Mapped[bytes] = mapped_column(LargeBinary)
+    blob_name: Mapped[str] = mapped_column(String(200))
     audit_create_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     audit_create_by_consumer_key: Mapped[int] = mapped_column(
         BigInteger,

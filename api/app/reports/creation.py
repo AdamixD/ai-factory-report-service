@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 
 UNSAFE_FILE_CHARACTERS = re.compile(r"[^A-Za-z0-9._-]")
 
+MEDIA_TYPES = {"pdf": "application/pdf", "csv": "text/csv"}
+"""The media type of a report's file by its format, stored with its blob and sent on download."""
+
 
 @dataclass(frozen=True)
 class Rendered:
@@ -70,17 +73,24 @@ def accept_report(
     return report
 
 
+def blob_name(report_uid: str, format_code: str) -> str:
+    """The name of the blob of a report's file: its public ID and its format (T-03); never its file
+    name, which carries the input's codes."""
+    return f"{report_uid}.{format_code}"
+
+
 def make_available(
-    report: Report, rendered: Rendered, generated_at: datetime, available_at: datetime
+    report: Report, rendered: Rendered, stored_as: str, generated_at: datetime, available_at: datetime
 ) -> None:
-    """Store the file of a generating report and make it available (BR-07); it expires 7 days after
-    `available_at` (FR-24, BR-08). The caller has checked its size, deletes its input and commits."""
+    """Record the file of a generating report, stored as the blob `stored_as`, and make it available
+    (BR-07); it expires 7 days after `available_at` (FR-24, BR-08). The caller has checked its size and
+    stored it, deletes its input and commits."""
     report.report_status_code = "available"
     report.generation_ts = generated_at
     report.expiry_ts = available_at + RETENTION
     report.page_cnt = rendered.page_cnt
     report.file_size_cnt = len(rendered.content)
-    report.file = ReportFile(file_bin=rendered.content)
+    report.file = ReportFile(blob_name=stored_as)
 
 
 def make_failed(report: Report, error_code: str, failed_at: datetime) -> None:
