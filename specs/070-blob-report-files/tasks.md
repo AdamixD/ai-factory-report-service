@@ -18,7 +18,7 @@ are listed with it. Tests marked `db` run on the compose PostgreSQL and Azurite.
 ## Phase 2: Foundational
 
 - [ ] T004 Settings `blob_connection_string` (SecretStr, refused in production), `blob_account_url`, `blob_container` in api/app/core/settings.py; test in api/tests/test_blob.py that production refuses a connection string (FR-009, plan 3)
-- [ ] T005 Client api/app/core/blob.py: `BlobStore` (`put`, `open`, `delete`, `create_container`), `BlobStoreUnavailable`, `blob_store()`; the SDK's HTTP logging at WARNING; tests in api/tests/test_blob.py marked `db` (put and open the same bytes, open of a missing blob is None, delete of a missing blob passes) and unmarked (no settings → `BlobStoreUnavailable` on use, never at construction) (FR-009, FR-010, plan 4)
+- [ ] T005 Client api/app/core/blob.py: `BlobStore` (`put`, `open`, `delete`, `create_container`), `BlobStoreUnavailable`, `blob_store()`; the SDK's HTTP logging at WARNING; tests in api/tests/test_blob.py marked `db` (put and open the same bytes, open of a missing blob is None, delete of a missing blob passes) and unmarked (no settings → `BlobStoreUnavailable` on use, never at construction; `/ready` answers 200 with no Blob settings, FR-011) (FR-009, FR-010, FR-011, plan 4)
 - [ ] T006 Test fixtures in api/tests/conftest.py: session `blob_container` (throwaway `test-<hex>` container on `BLOB_CONNECTION_STRING`, a hint and a failure when Azurite is not reachable), `store`, and the `app` fixture overriding `blob_store` (plan 8)
 - [ ] T007 Model `ReportFile.blob_name` (data-model.md (this feature) `report_file.blob_name`) in api/app/reports/models.py (plan 1)
 - [ ] T008 Migration api/migrations/versions/0006_report_file_blob.py: delete the stored files, drop `file_bin`, add `blob_name` with `ak1_report_file` and the comments of schema.sql; downgrade; `scripts.db_checks` passes (FR-008, plan 2)
@@ -44,7 +44,7 @@ are listed with it. Tests marked `db` run on the compose PostgreSQL and Azurite.
 ## Phase 6: Polish
 
 - [ ] T018 docs/tech.md (report files in Blob Storage, settings, emulator commands, upload/download/purge, 500 on a missing blob, T-05's credential and lifecycle rule) and docs/structure.md (`app/core/blob.py`); api/.env.example if present (FR-012, plan 10)
-- [ ] T019 All checks in api/: ruff, mypy, lint-imports, pytest (with Azurite), `scripts.db_checks`, `scripts.gates all --base origin/develop`; quickstart.md by hand
+- [ ] T019 All checks in api/: ruff, mypy, lint-imports, pytest (with Azurite), `scripts.db_checks`, `scripts.gates all --base origin/develop`; no file of .factory/manifest.json changed (SC-006); quickstart.md by hand
 - [ ] T020 docs/roadmap.md: T-03 `done` with its pull request, in its own commit
 
 ## Dependencies
