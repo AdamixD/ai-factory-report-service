@@ -16,7 +16,7 @@ the stored files. The contract is unchanged; the production credential is T-05's
 
 ## Technical Context
 
-**Language/Version**: Python 3.13 (`api/.python-version`)
+**Language/Version**: Python 3.14 (`api/.python-version`)
 
 **Primary Dependencies**: FastAPI, SQLAlchemy 2 with pg8000 (ADR-0055), Alembic; new: `azure-storage-blob` 12.31.1 (MIT; sync client)
 

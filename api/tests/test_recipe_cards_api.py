@@ -21,7 +21,7 @@ from app.rendering import pdf
 from app.reports.models import Consumer, Report, ReportFile, ReportInput
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card, full_card, long_card, text_of
-from tests.report_requests import client, drop_queue, render_all
+from tests.report_requests import client, drop_queue, render_all, stored_bytes
 
 pytestmark = pytest.mark.db
 
@@ -112,8 +112,10 @@ def test_a_writer_gets_202_with_a_queued_report_and_the_worker_renders_it(
         assert consumer.subject_id == "formula-maker"
         assert report.audit_create_by_consumer_key == consumer.consumer_key
         assert stored.audit_create_by_consumer_key == user_key(system_session(session))
-        assert report.file_size_cnt == len(stored.file_bin)
-        assert "Nr receptury KN-07 Wersja 3" in text_of(stored.file_bin)
+        assert stored.blob_name == f"{report.report_uid}.pdf"  # the report's ID, never its file name (T-03)
+        content = stored_bytes(stored.blob_name)
+        assert report.file_size_cnt == len(content)
+        assert "Nr receptury KN-07 Wersja 3" in text_of(content)
 
 
 def test_a_consumer_is_recorded_once(
@@ -197,7 +199,7 @@ def test_a_card_with_every_detail_prints_them_and_logs_none(
     assert answer.json()["templateVersionNum"] == "2"
     with sessions() as session:
         report = session.scalars(select(Report).where(Report.report_uid == answer.json()["id"])).one()
-        text = text_of(session.get_one(ReportFile, report.report_key).file_bin)
+        text = text_of(stored_bytes(session.get_one(ReportFile, report.report_key).blob_name))
     assert "Zatwierdził: Anna Nowak" in text
     assert "Wersja nieaktualna \N{EN DASH} zastąpiona wersją 4" in text
     assert "Odchylenia Dotyczy Opis" in text
@@ -347,5 +349,5 @@ def test_a_report_is_rendered_with_the_template_version_recorded_at_acceptance(
     assert render_all(sessions) == [Outcome.AVAILABLE]
     with sessions() as session:
         report = session.scalars(select(Report).where(Report.report_uid == answer.json()["id"])).one()
-        text = text_of(session.get_one(ReportFile, report.report_key).file_bin)
+        text = text_of(stored_bytes(session.get_one(ReportFile, report.report_key).blob_name))
     assert ("Zatwierdził: Anna Nowak" in text) is printed

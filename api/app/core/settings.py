@@ -11,7 +11,7 @@ import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -36,6 +36,20 @@ class Settings(BaseSettings):
 
     # The list of upstreams; empty means `contracts/upstreams.yaml` of the repository.
     upstreams_file: str = ""
+
+    # Report files in Azure Blob Storage (T-03, app/core/blob.py). The connection string is for the
+    # emulator of api/compose.yaml locally and in CI only (`UseDevelopmentStorage=true`) and is refused
+    # in production; production reads the account URL with the platform's identity, wired by T-05
+    # (core US-31; until then azure.identity stays banned, GR-AUTH-006).
+    blob_connection_string: SecretStr | None = None
+    blob_account_url: str = ""
+    blob_container: str = Field(default="report-files", min_length=3, max_length=63)
+
+    @model_validator(mode="after")
+    def _no_connection_string_in_production(self) -> Settings:
+        if self.environment == "production" and self.blob_connection_string is not None:
+            raise ValueError("BLOB_CONNECTION_STRING is refused in production: use BLOB_ACCOUNT_URL (T-05)")
+        return self
 
 
 @lru_cache

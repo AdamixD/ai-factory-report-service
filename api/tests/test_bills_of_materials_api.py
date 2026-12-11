@@ -18,7 +18,7 @@ from app.rendering.formats import day_iso
 from app.reports.models import Consumer, Report, ReportFile
 from tests.bom_data import bom, expected_file, line, single
 from tests.oidc_issuer import Issuer
-from tests.report_requests import client, drop_queue, render_all
+from tests.report_requests import client, drop_queue, render_all, stored_bytes
 
 pytestmark = pytest.mark.db
 
@@ -94,7 +94,9 @@ def test_a_writer_creates_the_bill_and_its_file_is_the_reference(
         consumer = session.get_one(Consumer, report.consumer_key)
         stored = session.get_one(ReportFile, report.report_key)
         assert consumer.subject_id == "blade-maker"
-        assert report.file_size_cnt == len(stored.file_bin) == len(download.content)
+        assert stored.blob_name == f"{report.report_uid}.csv"
+        assert report.file_size_cnt == len(download.content)
+        assert stored_bytes(stored.blob_name) == download.content
 
 
 def test_a_line_value_that_is_not_qty_times_cost_is_accepted(api: TestClient, issuer: Issuer) -> None:

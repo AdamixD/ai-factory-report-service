@@ -1,7 +1,11 @@
-"""Shared fixtures. Tests marked `db` run on the PostgreSQL of `compose.yaml` (ADR-0055).
+"""Shared fixtures. Tests marked `db` run on the PostgreSQL of `compose.yaml` (ADR-0055) and its
+Azure Blob Storage emulator (T-03, core T-74).
 
-A missing database fails the run (never a skip): start it with
-`docker compose -f api/compose.yaml up -d --wait db`.
+A missing database or emulator fails the run (never a skip): start them with
+`docker compose -f api/compose.yaml up -d --wait db idp azurite` and set
+`BLOB_CONNECTION_STRING=UseDevelopmentStorage=true`. Report files go to a throwaway container of the
+session (`BLOB_CONTAINER` set for the session), which every store of the process
+(`app.core.blob.blob_store`) uses; it is deleted at the end.
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ from hypothesis import settings
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import DBAPIError
 
+from app.core.blob import BlobStore, BlobStoreError, blob_store
 from app.core.db import database_url
 from app.core.settings import get_settings
 
@@ -26,6 +31,10 @@ API = Path(__file__).resolve().parents[1]
 # Gate 3 reads the canon at import; without it there is nothing to collect (scripts/gates.py).
 collect_ignore_glob = [] if (API.parent / "contracts" / "openapi.yaml").is_file() else ["contract/*"]
 HINT = "PostgreSQL is not reachable: run `docker compose -f api/compose.yaml up -d --wait db` (ADR-0055)"
+BLOB_HINT = (
+    "The Blob Storage emulator is not reachable: run `docker compose -f api/compose.yaml up -d --wait "
+    "azurite` and set BLOB_CONNECTION_STRING=UseDevelopmentStorage=true (T-03, core T-74)"
+)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -86,3 +95,34 @@ def db_engine(database: str) -> Iterator[Engine]:
     engine = create_engine(database_url(get_settings(), database))
     yield engine
     engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def blob_container() -> Iterator[BlobStore]:
+    """The session's throwaway container of report files on the emulator, deleted at the end."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("BLOB_CONTAINER", f"test-{secrets.token_hex(4)}")
+        get_settings.cache_clear()
+        blob_store.cache_clear()
+        store = blob_store()
+        try:
+            store.create_container()
+        except BlobStoreError as exc:  # no connection string, or the emulator is not running
+            pytest.fail(f"{BLOB_HINT}: {exc}")
+        yield store
+        store.delete_container()
+    get_settings.cache_clear()
+    blob_store.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _report_files(request: pytest.FixtureRequest) -> None:
+    """Every test marked `db` stores report files in the session's container."""
+    if request.node.get_closest_marker("db") is not None:
+        request.getfixturevalue("blob_container")
+
+
+@pytest.fixture
+def store(blob_container: BlobStore) -> BlobStore:
+    """The store of report files the application and the worker use in this test."""
+    return blob_container

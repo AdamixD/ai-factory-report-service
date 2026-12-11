@@ -40,9 +40,9 @@ def find_report(session: Session, report_uid: uuid.UUID) -> Owned | None:
     return None if row is None else Owned(report=row[0], owner_subject=row[1])
 
 
-def file_content(session: Session, report_key: int) -> bytes | None:
-    """The bytes of a report's file; None when the purge deleted it."""
-    return session.scalar(select(ReportFile.file_bin).where(ReportFile.report_key == report_key))
+def file_blob_name(session: Session, report_key: int) -> str | None:
+    """The name of the blob that holds a report's file (T-03); None when the purge deleted it."""
+    return session.scalar(select(ReportFile.blob_name).where(ReportFile.report_key == report_key))
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,7 @@ class Claimed:
     report_key: int
     report_uid: uuid.UUID
     report_type_code: str
+    format_code: str
     template_version_num: str
     acceptance_ts: datetime
     owner_subject: str
@@ -84,6 +85,7 @@ def claim_next(session: Session, now: datetime) -> Claimed | None:
         report_key=report.report_key,
         report_uid=report.report_uid,
         report_type_code=report.report_type_code,
+        format_code=report.format_code,
         template_version_num=report.template_version_num,
         acceptance_ts=report.acceptance_ts,
         owner_subject=owner,
@@ -152,28 +154,35 @@ def record_timeouts(session: Session, now: datetime) -> list[TimedOut]:
 
 @dataclass(frozen=True)
 class Purged:
-    """What one purge changed: deleted records, deleted files, reports marked expired or timed out."""
+    """What one purge changed: deleted records, the blobs of the deleted files, reports marked expired
+    or timed out."""
 
     records: int
-    files: int
+    blob_names: list[str]
     expired: int
     timed_out: list[TimedOut]
 
 
 def purge(session: Session, now: datetime) -> Purged:
     """Record timeouts, delete records one year past expiry or failure, then the files of expired
-    reports, then mark them expired (BR-08, BR-15); the caller's transaction commits. A second run
-    at the same time changes nothing."""
+    reports, then mark them expired (BR-08, BR-15); the caller deletes the returned blobs and commits.
+    A second run at the same time changes nothing."""
     timed_out = record_timeouts(session, now)
-    records = session.execute(
-        delete(Report)
-        .where(or_(Report.expiry_ts <= now - RECORD_RETENTION, Report.failure_ts <= now - RECORD_RETENTION))
-        .returning(Report.report_key)
-    ).all()
+    past_retention = or_(
+        Report.expiry_ts <= now - RECORD_RETENTION, Report.failure_ts <= now - RECORD_RETENTION
+    )
+    # Every file of an expired report, those of records deleted below with them (only an available
+    # report has a file, and one past its record's retention is past its expiry).
+    blob_names = list(
+        session.scalars(
+            select(ReportFile.blob_name)
+            .join(Report, Report.report_key == ReportFile.report_key)
+            .where(Report.expiry_ts <= now)
+        )
+    )
+    records = session.execute(delete(Report).where(past_retention).returning(Report.report_key)).all()
     expired_keys = select(Report.report_key).where(Report.expiry_ts <= now)
-    files = session.execute(
-        delete(ReportFile).where(ReportFile.report_key.in_(expired_keys)).returning(ReportFile.report_key)
-    ).all()
+    session.execute(delete(ReportFile).where(ReportFile.report_key.in_(expired_keys)))
     marked = session.scalars(
         select(Report)
         .where(Report.expiry_ts <= now, Report.report_status_code != "expired")
@@ -182,4 +191,4 @@ def purge(session: Session, now: datetime) -> Purged:
     for report in marked:
         report.report_status_code = "expired"
     session.flush()
-    return Purged(records=len(records), files=len(files), expired=len(marked), timed_out=timed_out)
+    return Purged(records=len(records), blob_names=blob_names, expired=len(marked), timed_out=timed_out)

@@ -7,6 +7,7 @@ from http import HTTPStatus
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Response
+from fastapi.responses import StreamingResponse
 
 from app.core.auth import Principal, current_principal, require_role
 from app.core.problems import problem_responses
@@ -81,11 +82,12 @@ def get_report(report_id: ReportId, service: Service, principal: Caller, respons
 )
 def download_report_file(report_id: ReportId, service: Service, principal: Caller) -> Response:
     file = service.file(report_id, principal)
-    return Response(
-        content=file.content,
+    return StreamingResponse(  # from its blob, one part at a time (T-03)
+        file.chunks,
         media_type=file.media_type,
         headers={
             "Content-Disposition": f'attachment; filename="{file.file_name}"',
             "Cache-Control": NO_STORE,
+            "Content-Length": str(file.size),
         },
     )

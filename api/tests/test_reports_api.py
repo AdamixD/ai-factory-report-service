@@ -1,5 +1,6 @@
-"""GET /v1/reports/{reportId} and its file end to end on PostgreSQL (US-03: FR-03, FR-12, FR-18,
-FR-19; spec Q2, Q3; US-07: FR-24; US-06: FR-23, FR-25, FR-27)."""
+"""GET /v1/reports/{reportId} and its file end to end on PostgreSQL and the Blob Storage emulator
+(US-03: FR-03, FR-12, FR-18, FR-19; spec Q2, Q3; US-07: FR-24; US-06: FR-23, FR-25, FR-27; T-03:
+FR-005, FR-006)."""
 
 from __future__ import annotations
 
@@ -16,12 +17,14 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session
+from app.core.blob import blob_store
+from app.reports import service as report_service
 from app.reports.models import Report, ReportFile
 from app.reports.retention import GENERATION_BOUND, RECORD_RETENTION, RETENTION
 from app.reports.service import purge
 from tests.oidc_issuer import Issuer
 from tests.recipe_card_data import card
-from tests.report_requests import WRITER, client, create, drop_queue, token
+from tests.report_requests import WRITER, client, create, drop_queue, stored_bytes, token
 
 pytestmark = pytest.mark.db
 
@@ -87,11 +90,12 @@ def test_the_owner_downloads_the_stored_file(
     assert answer.headers["Cache-Control"] == "no-store"
     with sessions() as session:
         stored = session.scalars(
-            select(ReportFile.file_bin)
+            select(ReportFile.blob_name)
             .join(Report, Report.report_key == ReportFile.report_key)
             .where(Report.report_uid == uuid.UUID(created["id"]))
         ).one()
-    assert answer.content == stored
+    assert answer.content == stored_bytes(stored)
+    assert answer.headers["Content-Length"] == str(len(answer.content))
 
 
 def test_a_csv_report_is_downloaded_as_text_csv(
@@ -315,3 +319,44 @@ def test_another_consumers_pending_or_failed_report_answers_like_an_unknown_one(
         stored_as(sessions, report_id, report_status_code=status)
     answer = api.get(f"/v1/reports/{report_id}{suffix}", headers=token(issuer, "blade-maker", BLADE_MAKER))
     assert answer.status_code == 404
+
+
+def test_an_available_report_whose_blob_is_missing_answers_500_and_logs_it(
+    api: TestClient, issuer: Issuer, caplog: pytest.LogCaptureFixture
+) -> None:
+    """T-03 Q3: a server error with a bare problem, and one error entry for operations."""
+    created = create(api, issuer)
+    blob_store().delete(f"{created['id']}.pdf")
+    with caplog.at_level(logging.INFO):
+        answer = api.get(
+            f"/v1/reports/{created['id']}/file", headers=token(issuer, "formula-maker", ["Report.Reader"])
+        )
+    assert answer.status_code == 500
+    assert answer.headers["content-type"] == "application/problem+json"
+    assert set(answer.json()) <= {"type", "title", "status", "trace_id"}  # GR-ERR-004
+    missing = [r for r in caplog.records if r.getMessage() == "report_file_missing"]
+    assert [(r.levelname, r.__dict__["report_uid"]) for r in missing] == [("ERROR", created["id"])]
+    read = api.get(f"/v1/reports/{created['id']}", headers=token(issuer, "formula-maker", ["Report.Reader"]))
+    assert read.json()["reportStatusCode"] == "available"  # the metadata needs no store
+
+
+def test_a_report_that_expires_while_its_blob_is_fetched_answers_410(
+    api: TestClient, issuer: Issuer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T-03 story 2, scenario 3: the purge deleted the blob between the read of the row and the fetch."""
+    created = create(api, issuer)
+    blob_store().delete(f"{created['id']}.pdf")
+    later = datetime.now(UTC) + timedelta(days=8)
+    calls = iter([datetime.now(UTC), later])
+
+    class Moving(datetime):
+        @classmethod
+        def now(cls, tz: object = None) -> datetime:  # type: ignore[override]
+            return next(calls)
+
+    monkeypatch.setattr(report_service, "datetime", Moving)
+    answer = api.get(
+        f"/v1/reports/{created['id']}/file", headers=token(issuer, "formula-maker", ["Report.Reader"])
+    )
+    assert answer.status_code == 410
+    assert answer.json()["code"] == "report-expired"

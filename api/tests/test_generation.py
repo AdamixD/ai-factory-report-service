@@ -1,5 +1,5 @@
-"""The render worker's step on PostgreSQL (US-06: FR-002..FR-004, FR-008..FR-010, SC-004..SC-006;
-ADR-0002)."""
+"""The render worker's step on PostgreSQL and the Blob Storage emulator (US-06: FR-002..FR-004,
+FR-008..FR-010, SC-004..SC-006; ADR-0002; T-03: FR-001..FR-004, SC-003)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session
+from app.core.blob import BlobStore, BlobStoreError, blob_store
 from app.core.db import database_url
 from app.core.logging import trace_id_var
 from app.core.settings import get_settings
@@ -364,3 +365,109 @@ def test_a_finish_that_fails_logs_the_report_under_its_trace_id_and_never_the_sq
     assert aborted[0][1]["report_uid"] == str(uid)
     assert "render_worker_step_failed" in " ".join(texts)
     assert "SECRET-VALUE" not in " ".join(texts)
+
+
+def has_blob(uid: uuid.UUID) -> bool:
+    return blob_store().open(f"{uid}.pdf") is not None
+
+
+class RefusingStore(BlobStore):
+    """A store that refuses every upload."""
+
+    def __init__(self) -> None:
+        super().__init__(get_settings())
+
+    def put(self, name: str, content: bytes, media_type: str) -> None:
+        raise BlobStoreError("put: ServiceRequestError")
+
+
+def test_the_file_is_stored_as_the_reports_blob(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
+) -> None:
+    """T-03 story 1, scenario 1: the blob `<reportId>.pdf` holds the file, the row only its name."""
+    uid = accept(api, issuer)
+    assert step(sessions) is Outcome.AVAILABLE
+    with sessions() as session:
+        report = session.scalars(select(Report).where(Report.report_uid == uid)).one()
+        stored = session.get_one(ReportFile, report.report_key)
+    assert stored.blob_name == f"{uid}.pdf"
+    chunks = blob_store().open(stored.blob_name)
+    assert chunks is not None
+    assert len(b"".join(chunks)) == report.file_size_cnt
+
+
+def test_a_refused_upload_fails_the_report_at_once_without_a_retry(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
+) -> None:
+    """T-03 story 2, scenario 1 (Q2, SC-003): generation_failed in the same step, input deleted."""
+    uid = accept(api, issuer)
+    with caplog.at_level(logging.WARNING, logger="app.generation.service"):
+        assert step(sessions, store=RefusingStore()) is Outcome.FAILED
+    report, kept, has_file = row(sessions, uid)
+    assert (report.report_status_code, report.error_code, kept, has_file) == (
+        "failed",
+        "generation_failed",
+        False,
+        False,
+    )
+    errors = [r for r in caplog.records if r.getMessage() == "report_file_store_error"]
+    assert [(r.__dict__["report_uid"], r.__dict__["error_type"]) for r in errors] == [
+        (str(uid), "BlobStoreError")
+    ]
+    assert step(sessions) is Outcome.IDLE  # nothing is retried
+
+
+def test_the_blob_of_a_report_failed_meanwhile_is_deleted(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T-03 FR-004: the purge failed the report while it was rendered; no row names the blob."""
+    uid = accept(api, issuer)
+    render = generation.RENDERERS["recipe_card"]
+
+    def overtaken(input_json: dict[str, Any], version: int, at: datetime) -> Rendered:
+        with sessions() as session:
+            system_session(session)
+            purge(session, datetime.now(UTC) + GENERATION_BOUND)
+            session.commit()
+        return render(input_json, version, at)
+
+    monkeypatch.setitem(generation.RENDERERS, "recipe_card", overtaken)
+    assert step(sessions) is Outcome.SKIPPED
+    assert not has_blob(uid)
+
+
+def test_the_blob_of_a_rendering_past_its_bound_is_deleted(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session]
+) -> None:
+    uid = accept(api, issuer)
+    late = datetime.now(UTC) + GENERATION_BOUND + timedelta(seconds=1)
+    assert step(sessions, clock_after(3, late)) is Outcome.FAILED
+    assert not has_blob(uid)
+
+
+def test_the_blob_of_a_finish_that_fails_is_deleted(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    uid = accept(api, issuer)
+    available = make_available
+
+    def refused(report: Report, *args: Any) -> None:
+        available(report, *args)
+        report.file_name = "x" * 201  # varchar(200) refuses it, so the commit fails
+
+    monkeypatch.setattr(generation, "make_available", refused)
+    with pytest.raises(Exception, match="value too long"):
+        step(sessions)
+    assert not has_blob(uid)
+
+
+def test_a_file_over_the_limit_is_never_uploaded(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T-03 FR-002, BR-13: the size check comes before the upload."""
+    uid = accept(api, issuer)
+    monkeypatch.setattr(generation, "REPORT_FILE_LIMIT", 10)
+    assert step(sessions, store=RefusingStore()) is Outcome.FAILED  # a put would fail as generation_failed
+    report, _, _ = row(sessions, uid)
+    assert report.error_code == "file_too_large"
+    assert not has_blob(uid)

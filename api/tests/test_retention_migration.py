@@ -91,7 +91,8 @@ def test_a_report_past_its_new_expiry_answers_expired_until_the_purge_removes_it
     with client(app, sessions, issuer) as api:
         assert api.get(f"/v1/reports/{uid}", headers=reader).json()["reportStatusCode"] == "expired"
         assert api.get(f"/v1/reports/{uid}/file", headers=reader).status_code == 410
-        assert stored(database, uid) == (SEVEN_DAYS, "available", True)
+        # Migration 0006 dropped the files stored in the database (T-03 Q1); the record stays.
+        assert stored(database, uid) == (SEVEN_DAYS, "available", False)
         with sessions() as session:
             system_session(session)
             purge(session, datetime.now(UTC))

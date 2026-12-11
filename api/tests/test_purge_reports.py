@@ -1,4 +1,5 @@
-"""The purge on PostgreSQL (US-03 story 3, US-07 story 2, US-06 story 2: FR-24, FR-25, BR-08, BR-15)."""
+"""The purge on PostgreSQL and the Blob Storage emulator (US-03 story 3, US-07 story 2, US-06 story 2,
+T-03 story 3: FR-24, FR-25, BR-08, BR-15)."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.audit import system_session, user_key
+from app.core.blob import BlobStore, BlobStoreError, blob_store
 from app.core.db import database_url
 from app.core.settings import get_settings
 from app.reports.models import Report, ReportFile, ReportInput
@@ -31,10 +33,13 @@ def sessions(db_engine: Engine) -> sessionmaker[Session]:
 
 
 def add(sessions: sessionmaker[Session], expiry: datetime) -> uuid.UUID:
-    """A report of the system user with a file, expiring at `expiry`."""
+    """A report of the system user with its file in its blob, expiring at `expiry`."""
+    uid = uuid.uuid4()
+    blob_store().put(f"{uid}.pdf", b"pdf", "application/pdf")
     with sessions() as session:
         system_session(session)
         report = Report(
+            report_uid=uid,
             consumer_key=user_key(session),
             report_type_code="recipe_card",
             format_code="pdf",
@@ -46,7 +51,7 @@ def add(sessions: sessionmaker[Session], expiry: datetime) -> uuid.UUID:
             page_cnt=1,
             file_name="KN-07_v3.pdf",
             file_size_cnt=3,
-            file=ReportFile(file_bin=b"pdf"),
+            file=ReportFile(blob_name=f"{uid}.pdf"),
         )
         session.add(report)
         session.commit()
@@ -119,7 +124,11 @@ def run(sessions: sessionmaker[Session], now: datetime) -> tuple[int, int, int]:
         system_session(session)
         result = purge(session, now)
         session.commit()
-    return result.records, result.files, result.expired
+    return result.records, len(result.blob_names), result.expired
+
+
+def has_blob(uid: uuid.UUID) -> bool:
+    return blob_store().open(f"{uid}.pdf") is not None
 
 
 def test_the_purge_applies_retention_and_a_second_run_changes_nothing(
@@ -131,7 +140,14 @@ def test_the_purge_applies_retention_and_a_second_run_changes_nothing(
     last_day = add(sessions, NOW - RECORD_RETENTION + timedelta(seconds=1))
     gone = add(sessions, NOW - RECORD_RETENTION)
 
-    assert run(sessions, NOW) == (1, 3, 3)
+    assert run(sessions, NOW) == (1, 4, 3)  # the files of the 3 expired reports and of the deleted record
+    assert [has_blob(uid) for uid in (available, expired_now, expired, last_day, gone)] == [
+        True,
+        False,
+        False,
+        False,
+        False,
+    ]
     assert found(sessions, available) == ("available", True)
     assert found(sessions, expired_now) == ("expired", False)
     assert found(sessions, expired) == ("expired", False)
@@ -233,3 +249,37 @@ def test_the_purge_deletes_request_counts_older_than_a_minute_and_logs_how_many(
             session.scalars(select(RequestCount.subject_id).where(RequestCount.subject_id.like("purge-%")))
         )
     assert left == {"purge-current"}
+
+
+def test_the_purge_tolerates_a_blob_already_gone(sessions: sessionmaker[Session]) -> None:
+    """T-03 story 3, scenario 2: the file's record goes even when its blob is missing."""
+    uid = add(sessions, NOW - timedelta(days=1))
+    blob_store().delete(f"{uid}.pdf")
+    run(sessions, NOW)
+    assert found(sessions, uid) == ("expired", False)
+
+
+class BrokenStore(BlobStore):
+    """A store that cannot be reached."""
+
+    def __init__(self) -> None:
+        super().__init__(get_settings())
+
+    def delete(self, name: str) -> None:
+        raise BlobStoreError("delete: ServiceRequestError")
+
+
+def test_a_store_that_fails_rolls_the_purge_back_and_the_next_run_repeats_it(
+    sessions: sessionmaker[Session],
+) -> None:
+    """T-03 edge case: nothing changes in the database, so the next run deletes the same files."""
+    uid = add(sessions, NOW - timedelta(days=1))
+    with sessions() as session:
+        system_session(session)
+        with pytest.raises(BlobStoreError):
+            purge(session, NOW, BrokenStore())
+    assert found(sessions, uid) == ("available", True)
+    assert has_blob(uid)
+    run(sessions, NOW)
+    assert found(sessions, uid) == ("expired", False)
+    assert not has_blob(uid)
