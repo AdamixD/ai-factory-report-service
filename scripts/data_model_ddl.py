@@ -80,8 +80,8 @@ def column_sql(model: dm.Model, col: dm.Column) -> str:
 
 def column_comment(model: dm.Model, col: dm.Column) -> str:
     text = f"{col.name}: {col.definition}"
-    if col.data_class != "–":
-        text += f" Class: {col.data_class}."
+    if col.data_class:
+        text += f" Class: {', '.join(col.data_class)}."
     if col.rule:
         text += f" Validation rule: {col.rule}."
     rules = [m.group(1) for m in map(dm.BUSINESS_RULE.match, col.constraints) if m]

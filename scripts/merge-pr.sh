@@ -5,7 +5,10 @@
 #
 # 1. refuse unless the pull request is open, not a draft and has an allowed base;
 #    --hotfix (ADR-0065): head hotfix/<N>-<slug>, base main, title fix: #<N> ..., a merged
-#    pull request into develop for issue N, and no develop commit that main lacks in the head
+#    pull request into develop for issue N, and no develop commit that main lacks in the head;
+#    a work-branch head <type>/<N>-<slug> (not develop, not sync/): refuse when the work on issue N
+#    is withdrawn (scripts/ci/withdrawal_rules.py: closed as not planned, its row dropped on
+#    develop, the withdrawal record, or its intake issue withdrawn; FR-51, ADR-0082)
 # 2. refuse unless the tip of the base branch has green CI (an init commit with only dispatched
 #    runs counts them, #320); a red develop takes a sync pull request that develop's
 #    scripts/ci/sync_exemption.py finds exempt, when step 4 finds Core sync (#393, ADR-0077)
@@ -13,14 +16,17 @@
 #    of that exact head, re-read base and head; repeat if either moved.
 #    Into develop (and --hotfix) the update is local (scripts/update-pr-branch.sh), because
 #    GitHub's server-side update ignores merge=union (ADR-0003). --release never updates develop
-#    (#290, ADR-0066): main may be ahead only by commits that add nothing develop lacks.
+#    (#290, ADR-0066): main may be ahead only by commits that add nothing develop lacks. --release also
+#    takes a release branch chore/<R>-release-vX.Y.Z (#635, core ADR-0111: develop's tip plus a merge of main
+#    with develop's tree, from scripts/release.py release-branch), checked every round against the
+#    tips of main and develop and never updated.
 # 4. into develop: when the base has .github/workflows/core-sync.yml, refuse unless every
 #    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064); onto a
 #    red develop (step 2) refuse without that workflow, and unless the merged head is still exempt
 # 5. confirm (unless --yes), then merge only that head (--match-head-commit):
-#    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
+#    squash into develop and for --hotfix, merge commit for --release; a squash
 #    commit's body is the pull request description without HTML comments, followed
-#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-46)
+#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-48)
 #
 # Contract: specs/001-merge-train/contracts/merge-pr-cli.md
 # Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,
@@ -34,7 +40,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -257,8 +263,17 @@ log "#$pr \"$title\" ($head -> $base) in $repo"
 [ "$state" = "OPEN" ] || die 1 "#$pr is $state, not OPEN"
 [ "$is_draft" = "false" ] || die 1 "#$pr is a draft"
 [ "$cross" = "false" ] || die 1 "#$pr comes from a fork; not supported"
+release_branch=0
 if [ "$release" -eq 1 ]; then
-  [ "$base" = "main" ] && [ "$head" = "develop" ] || die 1 "--release is only for develop -> main"
+  [ "$base" = "main" ] || die 1 "--release is only for develop -> main or chore/<R>-release-vX.Y.Z -> main, got $head -> $base"
+  if [ "$head" != "develop" ]; then
+    # The release branch (#635, core ADR-0111); its name is the release-prep branch's (process_rules.py RELEASE_BRANCH).
+    [[ "$head" =~ ^chore/([1-9][0-9]*)-release-v([0-9]+\.[0-9]+\.[0-9]+)$ ]] \
+      || die 1 "--release is only for develop -> main or chore/<R>-release-vX.Y.Z -> main, got $head -> $base"
+    [ "$title" = "chore(release): #${BASH_REMATCH[1]} v${BASH_REMATCH[2]}" ] \
+      || die 1 "the release branch $head is titled 'chore(release): #${BASH_REMATCH[1]} v${BASH_REMATCH[2]}', got '$title' (#635)"
+    release_branch=1
+  fi
   method="--merge" method_name="merge commit"
 elif [ "$hotfix" -eq 1 ]; then
   [[ "$head" =~ ^hotfix/([1-9][0-9]*)- ]] && [ "$base" = "main" ] \
@@ -280,6 +295,21 @@ for r in $(git remote); do
   case "$url" in *"$repo"|*"$repo.git"|*"$repo/") remote="$r"; break ;; esac
 done
 [ -n "$remote" ] || die 1 "no git remote points at $repo; run the train from a clone of it"
+# Withdrawn work never merges (FR-51, ADR-0082): this stops a parallel session that finishes a pull
+# request for work withdrawn in the meantime. The roadmap row is read on develop, never on the head.
+if [[ "$head" =~ ^([a-z]+)/([1-9][0-9]*)- ]] && [ "${BASH_REMATCH[1]}" != "sync" ]; then
+  work_issue="${BASH_REMATCH[2]}"
+  git fetch -q "$remote" "+refs/heads/develop:refs/remotes/$remote/develop" 2>/dev/null \
+    || log "cannot fetch develop from $remote: the roadmap row is read from the last fetched $remote/develop"
+  rc=0
+  withdrawn="$(python3 -B "$(cd "$(dirname "$0")" && pwd)/ci/withdrawal_rules.py" check --repo "$repo" \
+    --issue "$work_issue" --roadmap-ref "$remote/develop")" || rc=$?
+  case "$rc" in
+    0) ;;
+    1) die 1 "${withdrawn}; the work is withdrawn, so #$pr is not merged (ADR-0082)" ;;
+    *) die 1 "cannot read whether the work on issue #$work_issue is withdrawn (see the error above)" ;;
+  esac
+fi
 if [ "$release" -eq 0 ]; then
   update_script="$(cd "$(dirname "$0")" && pwd)/update-pr-branch.sh"
   [ -x "$update_script" ] || die 1 "missing $update_script"
@@ -290,12 +320,17 @@ fi
 # request may move develop (GR-GIT-004). Main is ahead of develop after every release by its
 # release merge commit (develop takes squash commits); scripts/ci/check_base_is_current.py, the
 # check of CI `Base is current`, accepts it when it adds nothing develop lacks (GR-GIT-005).
+# A release branch (#635) is checked every round: it must contain main's and develop's tips, carry develop's
+# tree, and main must add nothing develop lacks (the provenance proof); the train never updates it.
 release_current() {
   git fetch -q "$remote" "+refs/heads/main:refs/remotes/$remote/main" "+refs/heads/develop:refs/remotes/$remote/develop" \
     || die 1 "cannot fetch main and develop from $remote"
+  git cat-file -e "$2^{commit}" 2>/dev/null || git fetch -q "$remote" "+refs/heads/$head:refs/remotes/$remote/$head" \
+    || die 1 "cannot fetch $head from $remote"
   python3 -B "$(cd "$(dirname "$0")" && pwd)/ci/check_base_is_current.py" \
-    --base-ref main --head-ref develop --base "$1" --head "$2" --pr "$pr"
+    --base-ref main --head-ref "$head" --base "$1" --head "$2" --pr "$pr" --develop "$remote/develop"
 }
+develop_tip() { git rev-parse -q --verify "refs/remotes/$remote/develop" 2>/dev/null || true; }
 if [ "$hotfix" -eq 1 ]; then
   # ADR-0006, ADR-0065: the change reaches develop first, through fix/<N>-<slug> (any head of issue N
   # counts); the rule is scripts/ci/process_rules.py's, which the router shares.
@@ -353,14 +388,19 @@ while :; do
   head_sha="$(pr_field headRefOid)"
   behind="$(behind_by "$base_sha" "$head_sha")"
   log "round $round: $base ${base_sha:0:7}, head ${head_sha:0:7}, behind by $behind"
-  if [ "$release" -eq 1 ] && [ "$behind" -gt 0 ]; then
+  if [ "$release" -eq 1 ] && { [ "$behind" -gt 0 ] || [ "$release_branch" -eq 1 ]; }; then
     rc=0; current="$(release_current "$base_sha" "$head_sha")" || rc=$?
     case "$rc" in
       0) log "$current"; log "merging without an update (#290)" ;;
-      1) die 1 "${current#::error::}" ;;
+      1) current="${current#::error::}"
+         if [[ "$title" =~ ^chore\(release\):\ \#([0-9]+)\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+           current="${current//<R>/${BASH_REMATCH[1]}}"; current="${current//<X.Y.Z>/${BASH_REMATCH[2]}}"
+         fi
+         die 1 "$current" ;;
       *) die 1 "cannot compare main and develop (see the error above)" ;;
     esac
     behind=0
+    checked_develop="$(develop_tip)"
   fi
 
   if [ "$dry_run" -eq 1 ]; then
@@ -398,8 +438,12 @@ while :; do
 
   now_base="$(branch_sha "$base")"
   now_head="$(pr_field headRefOid)"
-  if [ "$now_base" != "$base_sha" ] || [ "$now_head" != "$head_sha" ]; then
-    log "$base or head moved while waiting; starting a new round"
+  now_develop="${checked_develop:-}"
+  if [ "$release_branch" -eq 1 ]; then  # a release branch carries develop's tip: develop must not move (#635)
+    now_develop="$(branch_sha develop)"
+  fi
+  if [ "$now_base" != "$base_sha" ] || [ "$now_head" != "$head_sha" ] || [ "$now_develop" != "${checked_develop:-}" ]; then
+    log "$base, develop or head moved while waiting; starting a new round"
     base_sha="$now_base"
     round=$((round + 1))
     continue

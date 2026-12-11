@@ -1,13 +1,13 @@
 ---
-description: "Create the work branch <type>/<issue>-<slug> and name the spec directory after the GitHub issue"
+description: "Create the work branch <type>/<issue>-<slug>, claim the GitHub issue and name the spec directory after it"
 ---
 
 # Create the AI Factory work branch
 
-Create the work branch `<type>/<issue>-<slug>` and determine the spec directory
-`specs/<issue, 3 digits>-<slug>` for the feature (constitution, "Branching and
-Delivery"; ADR-0004). This command creates the **branch only**; the spec directory
-and its files are created by the core specify command.
+Create the work branch `<type>/<issue>-<slug>`, claim the issue, and determine the
+spec directory `specs/<issue, 3 digits>-<slug>` for the feature (constitution,
+"Branching and Delivery"; ADR-0004). This command creates the **branch only**; the
+spec directory and its files are created by the core specify command.
 
 ## User Input
 
@@ -43,11 +43,17 @@ Run once, from the repository root:
 - It refuses an invalid type or issue, an existing branch, or an existing spec
   directory for the same issue. Report the error and stop; do not retry with
   another number or name.
+- After creating the branch it claims the issue for the person running it
+  (`gh issue edit <number> --add-assignee @me`): the claim shows the work as In
+  Progress in Jira (core ADR-0109). Choosing the item is the approval for the
+  claim, in the lead's session and in a worker alike. When the claim cannot be
+  made (no `gh`, not signed in, refused) the script warns, keeps the branch and
+  exits 0: report the warning and the command it names, and go on.
 
 ## Output
 
-The script prints JSON with `BRANCH_NAME`, `FEATURE_NUM`, `SPECIFY_FEATURE_DIRECTORY`
-and `BASE`. Report the branch name, then continue the specify command with
+The script prints JSON with `BRANCH_NAME`, `FEATURE_NUM`, `SPECIFY_FEATURE_DIRECTORY`,
+`BASE` and `CLAIMED`. Report the branch name and whether the issue is claimed, then continue the specify command with
 `SPECIFY_FEATURE_DIRECTORY` set to the printed value: it counts as **explicitly
 provided**, so the specify command uses it as-is instead of generating a
 sequential number.

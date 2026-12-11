@@ -14,7 +14,7 @@ remarks`, `blocked`, or `no round yet`; the gate line says "gate passed" or "gat
 The comment never says the change is approved, and it carries no ADR, FR or NFR IDs and no
 justification of itself: it is written for the reader of the pull request.
 
-Only a pull request into develop has a review record (FR-46, ADR-0041); a pull request into main
+Only a pull request into develop has a review record (FR-48, ADR-0041); a pull request into main
 (--target-branch main) gets the heading `AI review: not needed` and one short line, with no gate
 line (Bug #217, ADR-0065):
 the hotfix line for a `hotfix/` head (--head-branch; the hotfix's second pull request, reviewed in

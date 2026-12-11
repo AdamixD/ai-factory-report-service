@@ -56,9 +56,11 @@ contract.
 
 ### VII. Core-Managed and Local Layers
 The process, skills, rules, checks and workflows come from ai-factory-core.
-Generated and managed files (`CLAUDE.md`, `.claude/rules/af-*`,
-`.claude/skills/af-*`, `.claude/skills/speckit-*`, `.specify/` except this file,
-`.github/workflows/`, `scripts/`) change only through core; the product
+Generated and managed files – for Claude Code `CLAUDE.md`, `.claude/rules/af-*`,
+`.claude/skills/af-*`, `.claude/agents/af-*`, `.claude/skills/speckit-*`; for GitHub
+Copilot `.github/skills/af-*`, `.github/agents/af-*`, `.github/hooks/af-*`,
+`.github/instructions/af-*`, `.github/skills/speckit-*`; and `.specify/` except this
+file, `.github/workflows/`, `scripts/` – change only through core; the product
 customises only its local layer (`.factory/local/`). A guardrail with severity
 `must` is enforced by a CI check; a rule that cannot be checked is guidance.
 

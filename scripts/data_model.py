@@ -99,7 +99,7 @@ AUDIT_COLUMNS = {  # suffix after the prefix -> (definition, user column)
 AUDIT_LEVELS = {"full": ("create_ts", "create_by", "update_ts", "update_by"), "create": ("create_ts", "create_by"),
                 "none": ()}
 AUDIT_PHRASES = {"create_by": ("creates", "is created by"), "update_by": ("last updates", "is last updated by")}
-CLASSES = ("–", "personal", "special", "confidential")
+DATA_CLASSES = ("personal", "special", "confidential")  # a column holds none, one or several, in this order (GR-DATA-015, ADR-0093)
 NULLS = {"yes": True, "no": False}
 ON_DELETE = {"restrict": "RESTRICT", "cascade": "CASCADE", "set null": "SET NULL"}
 REL_TYPES = {"identifying": "Identifying", "non-identifying": "Non-Identifying", "subtype": "Subtype"}
@@ -207,7 +207,7 @@ class Column:
     keys: list[str]
     rule: str | None
     constraints: list[str]
-    data_class: str
+    data_class: tuple[str, ...]  # empty for '–'
     definition: str
     origin: str
     audit: bool = False
@@ -360,14 +360,14 @@ class Model:
         return sorted({c.physical for t in self.tables for c in t.columns if self.is_core(c, SURROGATE_KEY)})
 
     def to_json(self) -> str:
-        """`model.json` (format 1, `.factory/schemas/data-model.schema.json`)."""
+        """`model.json` (format 2, `.factory/schemas/data-model.schema.json`)."""
         cfg = self.config
 
         def datatype(value: tuple) -> dict:
             return {"type": value[0], "length": value[1], "scale": value[2]}
 
         data = {
-            "format": 1,
+            "format": 2,
             "model": {
                 "name": cfg.name, "schema": cfg.schema, "audit_prefix": cfg.audit_prefix, "user_table": cfg.user_table,
                 "subject_areas": self.subject_areas(),
@@ -387,7 +387,7 @@ class Model:
                     "physical": c.physical, "name": c.name, "position": c.position, "domain": c.domain,
                     "nullable": c.nullable, "pk": c.pk, "ak": [{"number": n, "position": p} for n, p in c.ak],
                     "fk": c.fk, "if": c.inversion, "rule": c.rule, "constraints": c.constraints,
-                    "data_class": c.data_class, "definition": c.definition, "origin": c.origin, "audit": c.audit,
+                    "data_class": list(c.data_class), "definition": c.definition, "origin": c.origin, "audit": c.audit,
                     "generated": c.generated,
                 } for c in t.columns],
             } for t in self.tables],
@@ -785,8 +785,9 @@ def parse_table(name: str, body: list[str], findings: list[Finding]) -> Table | 
             continue
         if null not in NULLS:
             findings.append(Finding(None, "ERROR", where, f"Null is 'yes' or 'no', not {null!r}"))
-        if data_class not in CLASSES:
-            findings.append(Finding(None, "ERROR", where, f"Class {data_class!r} is not one of {', '.join(CLASSES)}"))
+        classes, problem = parse_classes(data_class)
+        if problem:
+            findings.append(Finding(None, "ERROR", where, problem))
         keys = [] if key in ("–", "") else split_top(key)
         for token in keys:
             if token not in ("PK", "FK") and not AK.match(token):
@@ -794,9 +795,29 @@ def parse_table(name: str, body: list[str], findings: list[Finding]) -> Table | 
         if not origin:
             findings.append(Finding(None, "ERROR", where, "Origin is required ('–' only for _key and _uid columns)"))
         table.columns.append(Column(col, domain, NULLS.get(null, False), keys, None if rule in ("–", "") else rule,
-                                    [] if constraint in ("–", "") else constraint_parts(constraint), data_class,
+                                    [] if constraint in ("–", "") else constraint_parts(constraint), classes,
                                     "" if definition == "–" else definition, origin))
     return table
+
+
+def parse_classes(cell: str) -> tuple[tuple[str, ...], str | None]:
+    """The data classes of a Class cell (GR-DATA-015, ADR-0093): `–`, or one or more of personal,
+    special, confidential, comma-separated in that order; `special` already marks personal data.
+    Returns the classes and the format problem, or None."""
+    if cell == "–":
+        return (), None
+    items = [item.strip() for item in cell.split(",")]
+    known = tuple(item for item in items if item in DATA_CLASSES)
+    if len(known) != len(items):
+        return known, (f"Class {cell!r} is '–' or one or more of {', '.join(DATA_CLASSES)}, comma-separated "
+                       "('–' stands alone)")
+    if len(set(items)) != len(items):
+        return known, f"Class {cell!r} lists a class twice"
+    if "personal" in items and "special" in items:
+        return known, f"Class {cell!r}: special already marks personal data; drop personal"
+    if list(known) != sorted(known, key=DATA_CLASSES.index):
+        return known, f"Class {cell!r}: list the classes in the order {', '.join(DATA_CLASSES)}"
+    return known, None
 
 
 def parse_rules(body: list[str], findings: list[Finding]) -> list[Rule]:
@@ -878,7 +899,7 @@ def complete(model: Model) -> None:
                 definition, by_user = AUDIT_COLUMNS[suffix]
                 physical = f"{cfg.audit_prefix}_{suffix}_{model.user_key}" if by_user else f"{cfg.audit_prefix}_{suffix}"
                 domain = next(d.name for d in model.domains if d.core == (SURROGATE_KEY if by_user else TIMESTAMP))
-                t.columns.append(Column(physical, domain, False, ["FK"] if by_user else [], None, [], "–", definition,
+                t.columns.append(Column(physical, domain, False, ["FK"] if by_user else [], None, [], (), definition,
                                         "–", audit=True))
         written = [c for c in t.columns if not c.audit]
         ordered = [c for c in written if c.pk] + [c for c in written if not c.pk] + [c for c in t.columns if c.audit]

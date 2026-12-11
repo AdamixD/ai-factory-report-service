@@ -88,15 +88,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001)
+      # The title's type fits its branch, its only scope is chore(release) (GR-GIT-001); the branch
+      # is <type>/<issue>-<slug> (GR-GIT-003).
+      - name: Title, commits and branch follow Conventional Commits with the issue number (GR-GIT-001, GR-GIT-003)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
-      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
-        env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD" --head-branch "$HEAD_REF"
       # Into develop only: a pull request into main carries changes checked on their way into develop.
       - name: A breaking change carries ! in the title (GR-GIT-009, core ADR-0074)
         if: github.event.pull_request.base.ref != 'main'
@@ -157,8 +156,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
-      # copied next to the check; without one nothing is exempt. The process rules
+      # The sync exemption (ADR-0064) is decided by sync_exemption.py next to the check: on a head
+      # sync/<N>-core-vX.Y.Z whose merge base has core-sync.yml (which proves the head's files equal the
+      # tag's), core's copy at the tag vX.Y.Z (public core, no token; it exempts only when the head's lock
+      # names that tag), else – or when that download fails – the merge base's copy; never the pull
+      # request's (core ADR-0112, core #640). Without one nothing is exempt. The process rules
       # (process_rules.py, core ADR-0065) come from the head with the check.
       - name: Lean path (docs/ only) or a complete new spec directory
         env:
@@ -169,9 +171,23 @@ jobs:
           mkdir -p "$dir"
           cp scripts/ci/check_spec_artifacts.py scripts/ci/process_rules.py "$dir/"
           base="$(git merge-base "origin/$BASE_REF" HEAD)"
-          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
-            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          helper=""
+          if [[ "$HEAD_REF" =~ ^sync/[1-9][0-9]*-core-(v[0-9]+\.[0-9]+\.[0-9]+)$ ]] \
+              && git cat-file -e "$base:.github/workflows/core-sync.yml" 2>/dev/null; then
+            tag="${BASH_REMATCH[1]}"
+            if curl -fsSL --retry 3 --max-time 30 -o "$dir/sync_exemption.py" \
+                "https://raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/$tag/scripts/ci/sync_exemption.py"; then
+              helper="ai-factory-core $tag"
+            else
+              rm -f "$dir/sync_exemption.py"
+              echo "::warning title=Sync exemption::no helper from ai-factory-core at $tag; the merge base's decides"
+            fi
           fi
+          if [ -z "$helper" ] && git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+            helper="the merge base"
+          fi
+          echo "Sync exemption helper: ${helper:-none (nothing is exempt)}"
           python3 "$dir/check_spec_artifacts.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
   sources:
@@ -187,8 +203,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement (ADR-0025)
-        run: python3 scripts/ci/check_roadmap.py
+      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement; a pull request that closes its item's issue carries the done row, and a requirement whose items ended is implemented (ADR-0025)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_roadmap.py ${HEAD_REF:+--head-branch "$HEAD_REF"}
 
   contract:
     name: Contract

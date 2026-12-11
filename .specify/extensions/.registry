@@ -2,9 +2,9 @@
   "schema_version": "1.0",
   "extensions": {
     "ai-factory": {
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "local",
-      "manifest_hash": "sha256:50366faf4c3cf7bda33ddfe7065d72b51f302618df4a105336194e4765a1b7e1",
+      "manifest_hash": "sha256:2018dac6c08b1349b190e99e821dab56cf8d28a63512f64290b055b30d556de5",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
@@ -12,8 +12,10 @@
           "speckit.ai-factory.feature"
         ]
       },
-      "registered_skills": [],
-      "installed_at": "2026-12-09T05:27:55.841414+00:00"
+      "registered_skills": [
+        "speckit-ai-factory-feature"
+      ],
+      "installed_at": "2026-12-11T18:11:14.483247+00:00"
     }
   }
 }

@@ -1,0 +1,178 @@
+# Product workflow tracker-sync (managed by ai-factory-core; copied by factory init, then owned by
+# product sync, FR-07, ADR-0021). Do not edit here: change stacks/common/managed/tracker-sync.yml in core.
+name: tracker-sync
+
+# The Jira overlay's one writer (core FR-49, core ADR-0078; core docs/runbooks/jira-overlay.md). The bot
+# scripts/tracker_sync.py mirrors develop and main into the Jira project of .factory/factory.yaml:
+# mode `project` after a push to develop or main (through the relay) and on an issue's event (opened,
+# assigned, unassigned, closed, reopened: a claim is In Progress, core ADR-0109), `full` on the
+# schedule in working hours, any mode (and a dry-run) when dispatched – by hand, by the router ("check
+# Jira") or by the relay. CI and the merge train never call Jira; only this workflow does.
+#
+# Job `profile` reads `external-tracker` without any secret. Job `jira` runs only with
+# `external-tracker: jira`: GitHub creates an Environment that a running job references, so a
+# product without the overlay never gets one. The Environment `jira` holds the secret JIRA_TOKEN
+# (the platform account's token, scoped to Jira) and the optional variable JIRA_USER, and lets only
+# develop and main deploy to it; a dispatch from another branch is refused there. GitHub runs an
+# issue's event on the default branch, which must be develop or main.
+#
+# A run that the merge train counts – a push to develop or main, a pull request's event (opened,
+# reopened, ready for review, closed) – never reaches the token and never waits in the concurrency
+# group: only job `relay` runs, with no secret, no Environment and only `actions: write`. After a
+# push it checks out the pushed commit and dispatches on the pushed branch; after a pull request's
+# event it checks out develop (never the pull request) and dispatches on develop. A checked-out commit without
+# scripts/tracker_sync.py (a product before its first sync of the overlay) passes with a notice and dispatches
+# nothing (core #640), so the sync pull request that brings the bot is not blocked by it. With the overlay it
+# dispatches this workflow in mode `project` – a dispatch is the one event GITHUB_TOKEN may start –
+# three times at most, 10 s apart. GitHub keeps one pending run per group and cancels the older one, so
+# a push run waiting there could be cancelled and stop the merge train (core #619, core ADR-0110). The
+# relay skips a pull request from a fork and Dependabot's, whose read-only token cannot dispatch
+# (core ADR-0109).
+#
+# The projection (`project`, `full`; core spec 429) reads the issues and pull requests with the
+# workflow's token, the history of main and develop and the release tags from a full checkout, and
+# the roadmap of develop. The intake gate (core spec 435, FR-53) writes issues with the same token:
+# an intake issue per Jira ticket in "Ready for AI Intake Review", its block while unclaimed, a
+# comment per change after, and the close of a "not this product" issue; the issue text reaches the
+# bot only through the API, never a shell, and the workflow has no pull_request_target. Each run of
+# job `jira` leaves its JSON report as the artifact `tracker-sync-report` (a relay run leaves none); a
+# run with an alarm fails (core ADR-0081), and the router reads the report of the latest run of the
+# bot (core ADR-0110).
+on:
+  push:
+    branches: [develop, main]
+  issues:
+    types: [opened, assigned, unassigned, closed, reopened]
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+  schedule:
+    - cron: "17 6-16 * * 1-5"   # hourly, Monday to Friday, 06:17-16:17 UTC (core ADR-0078: working hours)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "bootstrap: check the Jira project; project: projection of the pushed work; full: every ticket"
+        type: choice
+        options: [bootstrap, project, full]
+        default: bootstrap
+      dry-run:
+        description: "Send no write to Jira; list the writes instead"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: Profile
+    if: github.event_name != 'push' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      tracker: ${{ steps.read.outputs.tracker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read external-tracker from .factory/factory.yaml (core FR-49)
+        id: read
+        run: |
+          set -euo pipefail
+          tracker="$(python3 scripts/tracker_sync.py --print-tracker)"
+          echo "tracker=$tracker" >> "$GITHUB_OUTPUT"
+          if [ "$tracker" = jira ]; then
+            echo "external-tracker: jira – job Jira runs"
+          else
+            echo "external-tracker: $tracker – the overlay is off, job Jira is skipped and nothing calls Jira"
+          fi
+
+  jira:
+    name: Jira
+    needs: profile
+    if: needs.profile.outputs.tracker == 'jira' && github.event_name != 'push' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: jira
+    timeout-minutes: 30
+    # One writer at a time: a bot run waits for the one in progress and is never cancelled midway; GitHub
+    # keeps one pending run, the latest, which projects the state as it is then. Only bot runs (issues,
+    # schedule, dispatch) wait here, never a run the merge train counts (core #619, core ADR-0110).
+    concurrency:
+      group: tracker-sync
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write   # the intake gate (core spec 435)
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # main, develop and the tags: the Done rule and fixVersions (core ADR-0081)
+      - name: tracker-sync (core ADR-0078)
+        env:
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JIRA_USER: ${{ vars.JIRA_USER }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            issues) mode=project ;;
+            schedule) mode=full ;;
+            workflow_dispatch) mode="$INPUT_MODE" ;;
+            *) echo "::error title=tracker-sync::unexpected event $EVENT"; exit 1 ;;
+          esac
+          args=(--mode "$mode" --report tracker-sync-report.json)
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 scripts/tracker_sync.py "${args[@]}"
+      - name: Keep the report (alarms included) for the router
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tracker-sync-report
+          path: tracker-sync-report.json
+          if-no-files-found: ignore
+
+  relay:
+    name: Relay
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write   # the dispatch of this workflow on develop or the pushed branch, nothing else (core ADR-0109, core ADR-0110)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # a pull request: develop, never the pull request's code; a push: the pushed commit of develop or main
+          ref: ${{ github.event_name == 'pull_request' && 'develop' || github.sha }}
+          persist-credentials: false
+      - name: Dispatch mode project (core ADR-0109, core ADR-0110)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TARGET: ${{ github.event_name == 'pull_request' && 'develop' || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/tracker_sync.py ]; then
+            echo "::notice title=tracker-sync relay::$TARGET has no scripts/tracker_sync.py yet (the Jira overlay arrives with a core sync); nothing is dispatched"
+            exit 0
+          fi
+          tracker="$(python3 scripts/tracker_sync.py --print-tracker)"
+          if [ "$tracker" != jira ]; then
+            echo "external-tracker: $tracker on $TARGET – the overlay is off, nothing is dispatched"
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh workflow run tracker-sync.yml --repo "$REPOSITORY" --ref "$TARGET" -f mode=project -f dry-run=false; then
+              echo "dispatched tracker-sync in mode project on $TARGET"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning title=tracker-sync relay::dispatch attempt $attempt of 3 failed; retrying in 10 s"
+              sleep 10
+            fi
+          done
+          echo "::error title=tracker-sync relay::the dispatch failed 3 times; rerun this job (the hourly full run catches Jira up meanwhile)"
+          exit 1

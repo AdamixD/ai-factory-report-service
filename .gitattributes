@@ -16,4 +16,9 @@ docs/requirements/changes.md merge=register
 docs/adr/README.md merge=register
 docs/roadmap.md merge=register
 docs/sources/README.md merge=union
+
+# The dashboard bundle that product sync installs from core's Release (ai-factory-core US-17): its
+# files are hashed byte for byte, so git never converts their line endings, and GitHub collapses
+# them as generated in the sync pull request.
+/.factory/dashboard/** -text linguist-generated=true
 # AI-FACTORY:END

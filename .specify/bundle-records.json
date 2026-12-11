@@ -1,46 +1,46 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-09T05:28:00Z",
+  "updated_at": "2026-12-11T18:11:15Z",
   "bundles": [
     {
       "bundle_id": "ai-factory",
-      "version": "0.1.2",
-      "installed_at": "2026-12-09T05:27:59Z",
+      "version": "0.1.5",
+      "installed_at": "2026-12-11T18:11:15Z",
       "contributed_components": [],
       "required_components": [
         {
           "kind": "extensions",
           "id": "ai-factory",
-          "version": "0.1.1"
+          "version": "0.2.0"
         },
         {
           "kind": "presets",
           "id": "ai-factory-base",
-          "version": "0.1.2",
+          "version": "0.1.4",
           "priority": 10,
           "strategy": "replace"
         }
       ],
       "installed_versions": {
-        "extensions:ai-factory": "0.1.1",
-        "presets:ai-factory-base": "0.1.2"
+        "extensions:ai-factory": "0.2.0",
+        "presets:ai-factory-base": "0.1.4"
       }
     },
     {
       "bundle_id": "ai-factory-fastapi",
-      "version": "0.1.0",
-      "installed_at": "2026-12-09T05:28:00Z",
+      "version": "0.1.3",
+      "installed_at": "2026-12-11T18:11:15Z",
       "contributed_components": [],
       "required_components": [
         {
           "kind": "extensions",
           "id": "ai-factory",
-          "version": "0.1.1"
+          "version": "0.2.0"
         },
         {
           "kind": "presets",
           "id": "ai-factory-base",
-          "version": "0.1.2",
+          "version": "0.1.4",
           "priority": 10,
           "strategy": "replace"
         },
@@ -53,8 +53,8 @@
         }
       ],
       "installed_versions": {
-        "extensions:ai-factory": "0.1.1",
-        "presets:ai-factory-base": "0.1.2",
+        "extensions:ai-factory": "0.2.0",
+        "presets:ai-factory-base": "0.1.4",
         "presets:ai-factory-fastapi": "0.1.0"
       }
     }

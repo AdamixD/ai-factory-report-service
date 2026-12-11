@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Commit message and branch name check (constitution VIII, NFR-07, GR-GIT-001, GR-GIT-003).
+"""Commit message and branch name check (constitution VIII, NFR-13, GR-GIT-001, GR-GIT-003).
 
 Subjects follow Conventional Commits with the GitHub issue number:
 `<type>[(scope)][!]: #<issue> <description>`, e.g. `feat: #12 add router`.
@@ -9,6 +9,14 @@ subject on develop) and the subject of every non-merge commit in `--range`
 (merge commits come from the merge train's branch update and are skipped).
 `Co-Authored-By` is not checked: whether an agent contributed is not knowable
 from the commit.
+
+The title, with `--head-branch`, also follows its head (GR-GIT-001, spec 380): its type is one
+the branch type allows (`process_rules.TITLE_TYPES`: feat/ feat or fix; fix/ fix, ci, test or
+build; chore/ chore, ci, test or build; docs/ docs; refactor/ refactor; hotfix/ fix; sync/ and
+spike/ chore; head develop chore), its only scope is `chore(release)`, required on a release
+head (`chore/<N>-release-vX.Y.Z`, `develop`) and refused elsewhere, and a description longer
+than 70 characters warns without failing. Without `--head-branch` only the scope is checked.
+The branch's commits keep the syntax check alone: they are squashed into the title.
 
 `--head-branch` checks the pull request branch (GR-GIT-003): `<type>/<issue>-<slug>`
 with a branch type, the issue number not padded and a lowercase kebab-case slug in
@@ -29,11 +37,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from process_rules import BRANCH, BRANCH_TYPES, RELEASE_HEAD  # noqa: E402
+from process_rules import BRANCH, BRANCH_TYPES, RELEASE_HEAD, title_problems  # noqa: E402
 
 TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test")
-SUBJECT = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9-]*\))?!?: #[1-9][0-9]* \S")
+SUBJECT = re.compile(rf"^({'|'.join(TYPES)})(?:\(([a-z0-9][a-z0-9-]*)\))?!?: #[1-9][0-9]* (\S.*)$")
 EXAMPLE = "feat: #12 add router"
+TITLE_DESCRIPTION_LIMIT = 70  # characters after `#<issue> `; longer warns (spec 380 FR-005)
 
 
 def check_subject(subject: str) -> str | None:
@@ -41,6 +50,21 @@ def check_subject(subject: str) -> str | None:
     if SUBJECT.match(subject):
         return None
     return f"GR-GIT-001 – not '<type>[(scope)][!]: #<issue> <description>' (e.g. '{EXAMPLE}'; types: {', '.join(TYPES)})"
+
+
+def check_title(title: str, head_branch: str | None) -> tuple[list[str], list[str]]:
+    """(errors, warnings) of a pull request title on its head branch (GR-GIT-001, spec 380)."""
+    if msg := check_subject(title):
+        return [msg], []
+    match = SUBJECT.match(title)
+    title_type, scope, description = match.group(1), match.group(2), match.group(3)
+    head = None if head_branch is None or check_branch(head_branch) else head_branch
+    errors = [f"GR-GIT-001 – {problem}" for problem in title_problems(title_type, scope, head)]
+    warnings = []
+    if len(description) > TITLE_DESCRIPTION_LIMIT:
+        warnings.append(f"the description has {len(description)} characters, more than {TITLE_DESCRIPTION_LIMIT};"
+                        " shorten it (GR-GIT-001)")
+    return errors, warnings
 
 
 def check_branch(name: str) -> str | None:
@@ -71,8 +95,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("give --title, --range, --head-branch or several")
 
     errors: list[str] = []
-    if args.title is not None and (msg := check_subject(args.title)):
-        errors.append(f"pull request title {args.title!r}: {msg}")
+    warnings: list[str] = []
+    if args.title is not None:
+        title_errors, title_warnings = check_title(args.title, args.head_branch)
+        errors += [f"pull request title {args.title!r}: {msg}" for msg in title_errors]
+        warnings += [f"pull request title {args.title!r}: {msg}" for msg in title_warnings]
     if args.head_branch is not None and (msg := check_branch(args.head_branch)):
         errors.append(f"branch {args.head_branch!r}: {msg}")
     if args.rev_range is not None:
@@ -85,10 +112,13 @@ def main(argv: list[str] | None = None) -> int:
             if msg := check_subject(subject):
                 errors.append(f"commit {sha} {subject!r}: {msg}")
 
+    for warning in warnings:
+        print(f"::warning::{warning}")
     for error in errors:
         print(f"::error::{error}")
     if errors:
-        print("Fix: reword the title or the commits (git rebase -i, or git commit --amend for the last one);"
+        print("Fix: reword the title (its type from the branch, no scope but chore(release) on a release head)"
+              " or the commits (git rebase -i, or git commit --amend for the last one);"
               " a wrong branch name needs a new branch (git branch -m, then a new pull request).")
         return 1
     print("Commit messages: ok")

@@ -9,6 +9,10 @@
   "Refined by" column lists the ADRs whose `refines` name the row, exactly as `ADR-0002, ADR-0005`
   (ascending, comma and space) or `–` when none.
   An index without the column passes while no ADR has `refines` (#354).
+- Every FR and NFR row of docs/requirements/requirements.md and every CR row of
+  docs/requirements/changes.md has as many cells as its table's header; cells split on `|` not
+  preceded by `\\` (`cells()`, the one splitter of the register rows; a `|` inside a code span is
+  written `\\|`, #574).
 - Requirement IDs (FR-NN, NFR-NN) in docs/requirements/requirements.md are unique, their
   status is `proposed`, `accepted`, `implemented`, `verified`, `deprecated` or
   `deprecated (→ ID)`, and the target of a deprecation has a row (#354).
@@ -59,6 +63,29 @@ REQ_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d{2,})\s*\|")
 CR_ROW = re.compile(r"^\|\s*(CR-\d{3,})\s*\|")
 CR_REF = re.compile(r"\bCR-\d{3,}\b")
 REQ_REF = re.compile(r"\b(?:FR|NFR)-\d{2,}\b")
+CELL_SPLIT = re.compile(r"(?<!\\)\|")  # the cell boundary of GFM and of scripts/merge_registers.py (#574)
+SEPARATOR = re.compile(r"^\|(?:\s*:?-{3,}:?\s*\|)+\s*$")
+
+
+def cells(line: str) -> list[str]:
+    """The stripped cells of a register row (#574): split on `|` not preceded by `\\`, as GFM splits a
+    table row before inline parsing and as the register merge driver (`scripts/merge_registers.py`)
+    does; the outer pipes give no cell, and an escaped `\\|` stays in its cell as written.
+
+    The one splitter of the register rows: `register_rows`, `check_changes`, the cell-count rule,
+    `check_consistency.py` and the dashboard contract (`scripts/factory_dashboard.py`) use it.
+    """
+    parts = CELL_SPLIT.split(line.strip())
+    if parts and not parts[0].strip():
+        parts = parts[1:]
+    if parts and not parts[-1].strip():
+        parts = parts[:-1]
+    return [part.strip() for part in parts]
+
+
+def unescape(text: str) -> str:
+    """A cell's text as a reader sees it: `\\|` becomes `|`."""
+    return text.replace("\\|", "|")
 
 
 def frontmatter(text: str) -> dict[str, str]:
@@ -190,9 +217,30 @@ def register_rows(root: Path) -> list[tuple[int, str, str]]:
         return rows
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if match := REQ_ROW.match(line):
-            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-            rows.append((number, match.group(1), cells[-1]))
+            rows.append((number, match.group(1), cells(line)[-1]))
     return rows
+
+
+def cell_counts(root: Path, rel: Path, row: re.Pattern[str]) -> list[str]:
+    """`file:line ID has N cells, the header has M` for every row of `rel` matching `row` whose cell
+    count differs from its table's header, the line before the `|---|` separator (#574): GitHub would
+    render it under the wrong columns, and a reader would shift its fields."""
+    path = root / rel
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    errors: list[str] = []
+    header: int | None = None
+    for number, line in enumerate(lines, start=1):
+        if not line.lstrip().startswith("|"):
+            header = None
+        elif SEPARATOR.match(line.strip()) and number > 1:
+            header = len(cells(lines[number - 2]))
+        elif header is not None and (match := row.match(line)):
+            count = len(cells(line))
+            if count != header:
+                errors.append(f"{rel.as_posix()}:{number} {match.group(1)} has {count} cells, the header has {header}")
+    return errors
 
 
 def check_requirements(root: Path) -> list[str]:
@@ -202,6 +250,7 @@ def check_requirements(root: Path) -> list[str]:
     rows = register_rows(root)
     ids = [req for _, req, _ in rows]
     errors = [f"duplicate requirement ID {i}" for i, c in Counter(ids).items() if c > 1]
+    errors += cell_counts(root, REQUIREMENTS, REQ_ROW)
     for line, req, status in rows:
         match = REQ_STATUS.match(status)
         if not match:
@@ -278,12 +327,13 @@ def check_changes(root: Path) -> list[str]:
         for line in path.read_text(encoding="utf-8").splitlines():
             if match := CR_ROW.match(line):
                 ids.append(match.group(1))
-                rows[match.group(1)] = [cell.strip() for cell in line.strip().strip("|").split("|")]
+                rows[match.group(1)] = cells(line)
     errors += [f"duplicate change request ID {i}" for i, c in Counter(ids).items() if c > 1]
+    errors += cell_counts(root, CHANGES, CR_ROW)
 
     known = requirement_ids(root)
-    for cr, cells in rows.items():
-        named = cells[3] if len(cells) > 3 else ""
+    for cr, row in rows.items():
+        named = row[3] if len(row) > 3 else ""
         errors += [f"{cr} names {req}, which is not in {REQUIREMENTS}"
                    for req in dict.fromkeys(REQ_REF.findall(named)) if req not in known]
 

@@ -16,8 +16,8 @@ the decisions that hang off it.
 
 ## Pick the level
 
-- **Feature**: one issue, before `/speckit-specify`. Short; the output is the
-  grounded input.
+- **Feature**: one issue, before `/speckit-specify` (as your agent invokes it).
+  Short; the output is the grounded input.
 - **Product or epic**: a new product, an epic, or new or changed requirements.
   Also read [references/product-level.md](references/product-level.md) and follow
   it alongside the steps below; it writes `docs/product.md` in the format of
@@ -39,7 +39,8 @@ the decisions that hang off it.
    first round.
 2. **Find the frontier**: the decisions whose prerequisites are already settled.
    A decision that depends on an answer still open belongs to a later round.
-   Facts are your job: look them up in the repository or with a sub-agent, and
+   Facts are your job: look them up in the repository, yourself or with a helper agent
+   where your tool can start one, and
    ask the maintainer only for decisions.
 3. **Ask the round**: the whole frontier at once, one question per decision,
    each standing on its own, with

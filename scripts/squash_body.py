@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Squash commit body from a pull request description (FR-46, ADR-0030; spec 057 FR-011).
+"""Squash commit body from a pull request description (FR-48, ADR-0030; spec 057 FR-011).
 
 Reads the description on stdin and prints it without complete HTML comments
 (`<!-- … -->`, the template's guidance), with runs of blank lines collapsed and

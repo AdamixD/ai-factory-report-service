@@ -3,7 +3,7 @@ schema_version: "1.0"
 preset:
   id: ai-factory-base
   name: "AI Factory base"
-  version: "0.1.2"
+  version: "0.1.4"
   description: "AI Factory process for every repository: the product constitution and a Sources section in every spec"
   author: ai-factory-core
   repository: https://github.com/AdamixD/ai-factory-core

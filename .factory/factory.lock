@@ -2,7 +2,13 @@
   "schema": 1,
   "core": {
     "repository": "AdamixD/ai-factory-core",
-    "tag": "v0.3.5",
-    "commit": "b2097606350650334b4a48cf60e1df82f38d05cd"
+    "tag": "v0.4.1",
+    "commit": "a39f1252f31afdd73b4a6453cc2080da3d89d56d"
+  },
+  "assets": {
+    "dashboard": {
+      "name": "ai-factory-dashboard-v0.4.1.tar.gz",
+      "sha256": "ddd5be7229ca86f3d35f3eaccf81bdff8c460cdeae66ed47ca8ab391908f6d84"
+    }
   }
 }

@@ -87,7 +87,7 @@ One table per horizon with exactly the header above. Columns:
 | `done` | merged | – |
 | `needs-clarification` | open questions block it | the questions and `decide-at: <stage>` |
 | `deferred` | consciously outside the current scope | the return condition |
-| `dropped` | no longer applies | the reason and, after a change request, its ID from `docs/requirements/changes.md` (for example `CR-003`; CI `Document IDs` checks it exists) |
+| `dropped` | no longer applies | the reason and, after a change request, its ID from `docs/requirements/changes.md` (for example `CR-003`; CI `Document IDs` checks it exists); after a withdrawal in the chat, the record line `Withdrawn by @<login> (on behalf of <name>): <reason>` (core ADR-0082) |
 
 Horizons (and **Done**, see below): **Now** holds the current epic's row first, then its user stories and
 tasks (issues only for the nearest one to three `ready` ones); **Next** the next
@@ -153,6 +153,7 @@ row in Now when Now holds user stories or tasks, and its state follows its items
 | none has started | `planned` or `ready` |
 | some are `in-progress` or `done`, not all `done` | `in-progress` |
 | all `done` | `done` |
+| withdrawn in the chat (core ADR-0082): the rest `dropped` | `dropped` (its `done` items stay) |
 
 Its FR column is `–` or the FRs of its items; its Issue column is the epic's
 issue. When the epic is `done` and the next one becomes current, the finished

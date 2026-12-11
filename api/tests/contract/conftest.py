@@ -5,6 +5,11 @@ overrides for gate 3 (a fake of each upstream, never a real URL or secret) live 
 `tests/contract/overrides.py`, a function `apply(app: FastAPI) -> None` this fixture calls when the
 module exists.
 
+A request limit of the product's own (core T-56): gate 3 sends every case with one token, so the
+product raises its limit in `overrides.py`. That lifts it only for gate 3's client, the application
+this fixture builds; a test of the product's own must still prove the limit and its 429, or the
+limit has no test at all.
+
 An invariant refusal (core #403): a cross-field business rule (`x-invariants` of the canon, FR-29)
 is not in the request's JSON Schema, so Schemathesis sends schema-valid bodies that break it, and
 the application refuses them with 422 as the canon says. `invariant_refusal` tells that 422 apart
@@ -16,8 +21,11 @@ check (ST202) for that response; every other check still runs.
 A state rule's conflict (core #447): a rule over stored state is named in `x-invariants` on the
 operation itself and refused with 409, the vector's `errorCode` being the problem's `code`.
 `conflict_failure` binds that 409 to the vectors: on such an operation, a 409 with any other
-code fails gate 3. A 409 on an operation without its own `x-invariants` is a conflict with
-stored state the vectors do not describe, and Schemathesis accepts it as before.
+code fails gate 3. A state precondition that no vector can express (the version is not a draft,
+a referenced row is unknown or inactive) is listed by its code in `x-preconditions` on the
+operation itself (core #486); gate 3 accepts those codes too, and an operation that declares only
+`x-preconditions` is bound the same way. A 409 on an operation that declares neither is a conflict
+with stored state the canon does not name, and Schemathesis accepts it as before.
 
 No NUL in generated text (core #447): PostgreSQL refuses `\\x00` in text and `app/core/problems.py`
 answers it with 422 `text_invalid`, which no canon can declare for every string; so
@@ -46,6 +54,7 @@ TOKEN = "contract-test"
 OVERRIDES = "tests.contract.overrides"  # the product's, optional
 VECTORS = Path(__file__).resolve().parents[3] / "tests" / "vectors"
 INVARIANTS = "x-invariants"
+PRECONDITIONS = "x-preconditions"
 UNPROCESSABLE = 422
 CONFLICT = 409
 
@@ -149,31 +158,56 @@ def invariant_refusal(
     return all(isinstance(error, Mapping) and error.get("code") in codes for error in errors)
 
 
+def operation_strings(operation: Mapping[str, Any], key: str) -> set[str]:
+    """The strings of the list the operation object itself holds under `key`; anything that is not
+    a list gives none."""
+    values = operation.get(key)
+    return {value for value in values if isinstance(value, str)} if isinstance(values, list) else set()
+
+
 def operation_invariants(operation: Mapping[str, Any]) -> set[str]:
     """The names the operation object itself declares in `x-invariants` (rules over stored
     state); its request body's names are the 422 path's (`declared_invariants`)."""
-    names = operation.get(INVARIANTS)
-    return {name for name in names if isinstance(name, str)} if isinstance(names, list) else set()
+    return operation_strings(operation, INVARIANTS)
+
+
+def operation_preconditions(operation: Mapping[str, Any]) -> set[str]:
+    """The codes the operation object itself lists in `x-preconditions`: its refusals over stored
+    state that no vector describes (core #486)."""
+    return operation_strings(operation, PRECONDITIONS)
 
 
 def conflict_failure(
     operation: Mapping[str, Any], status: int, body: object, vectors: Path = VECTORS
 ) -> str | None:
-    """Why a 409 breaks the canon, or None: on an operation that declares `x-invariants` itself,
-    the problem's `code` must be an `errorCode` of those invariants' vector files (core #447).
-    Any other status, and a 409 of an operation without its own `x-invariants`, gives None."""
+    """Why a 409 breaks the canon, or None: on an operation that declares `x-invariants` or
+    `x-preconditions` itself, the problem's `code` must be an `errorCode` of those invariants'
+    vector files (core #447) or one of the listed preconditions (core #486). Any other status, and
+    a 409 of an operation that declares neither, gives None."""
     names = operation_invariants(operation)
-    if status != CONFLICT or not names:
+    preconditions = operation_preconditions(operation)
+    if status != CONFLICT or not (names or preconditions):
         return None
-    codes = invariant_codes(names, vectors)
+    codes = invariant_codes(names, vectors) | preconditions
     code = body.get("code") if isinstance(body, Mapping) else None
     if isinstance(code, str) and code in codes:
         return None
-    expected = ", ".join(sorted(codes)) or f"none: no vector file of {', '.join(sorted(names))} names one"
+    declarations = ((INVARIANTS, names), (PRECONDITIONS, preconditions))
+    declared = " and ".join(f"{key} {sorted(found)}" for key, found in declarations if found)
+    if not preconditions:
+        allowed = "one of their vectors' errorCodes"
+    elif not names:
+        allowed = "one of the listed preconditions"
+    else:
+        allowed = "one of the invariants' vector errorCodes or a listed precondition"
+    unbacked = sorted(name for name in names if not invariant_codes({name}, vectors))
+    expected = ", ".join(sorted(codes)) or "none"
+    if unbacked:
+        expected += f"; no vector file of {', '.join(unbacked)} names one"
     received = f'code "{code}"' if isinstance(code, str) else "no code"
     return (
-        f"409 with {received}; the operation declares x-invariants {sorted(names)}, so a 409 must "
-        f"carry one of their vectors' errorCodes as the problem's code (expected: {expected})"
+        f"409 with {received}; the operation declares {declared}, so a 409 must carry {allowed} "
+        f"as the problem's code (expected: {expected})"
     )
 
 

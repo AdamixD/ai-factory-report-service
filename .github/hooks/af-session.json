@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "python3 scripts/factory_status.py --brief --format copilot --offline",
+        "powershell": "python scripts/factory_status.py --brief --format copilot --offline",
+        "cwd": ".",
+        "timeoutSec": 30
+      }
+    ]
+  }
+}

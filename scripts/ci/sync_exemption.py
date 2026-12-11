@@ -25,8 +25,11 @@ This script does not regenerate anything: the exemption is safe only together wi
 required job `Core sync` (workflow core-sync.yml, run as on the base branch), which checks out
 core at the lock's tag and runs `factory_sync.py --product <product> --check` (ADR-0064). Any
 other `sync/` head is checked like a `feat/` head (ADR-0042). The three checks import this
-file as a sibling module; product CI puts the merge base's copy next to them, so a pull
-request cannot change the rule for itself (none at the merge base: nothing is exempt).
+file as a sibling module; product CI puts next to them core's copy at the tag `vX.Y.Z` of a
+`sync/<issue>-core-vX.Y.Z` head whose merge base has `.github/workflows/core-sync.yml` (the rule of
+the release being synced, downloaded from public core), else – or when the download fails – the
+merge base's copy, never the pull request's, so a pull request cannot change the rule for itself
+(none: nothing is exempt; core ADR-0112, core #640).
 Standalone on purpose: next to a check copied from the head it must work without
 scripts/ci/process_rules.py, so it keeps its own SYNC_BRANCH; scripts/tests/test_process_rules.py
 fails when it differs from the module's (core ADR-0065).
@@ -52,7 +55,7 @@ LOCK = ".factory/factory.lock"
 # Files installed by Spec Kit that sync replaces (the same constant as generator/factory/speckit.py;
 # a generator test keeps them equal). A pattern ending in `/**` matches everything below it.
 SPECKIT_PATHS = {
-    "include": (".specify/**", ".claude/skills/speckit-*/**"),
+    "include": (".specify/**", ".claude/skills/speckit-*/**", ".github/skills/speckit-*/**"),
     "exclude": (".specify/memory/constitution.md", ".specify/templates/overrides/**"),
 }
 # Spec Kit paths that `--check` does not compare, so never exempt: a `.cache` component (catalog
