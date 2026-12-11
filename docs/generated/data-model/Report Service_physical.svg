@@ -86,7 +86,7 @@
 <rect x="672" y="720" width="240" height="96" fill="#fff" stroke="#000"/>
 <text x="680" y="738" font-size="13.4" fill="#0048be">report_key (FK)</text>
 <path d="M 672 747 L 912 747" stroke="#000"/>
-<text x="680" y="765" font-size="13.4">file_bin</text>
+<text x="680" y="765" font-size="13.4">blob_name</text>
 <text x="680" y="782" font-size="13.4">audit_create_ts</text>
 <text x="680" y="799" font-size="13.4" fill="#0048be">audit_create_by_consumer_key (FK)</text>
 <text x="978" y="714" font-size="16.08" font-weight="bold">report_input</text>

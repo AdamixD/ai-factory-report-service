@@ -9,6 +9,7 @@ Report,report,Table,XIF1Report,,,,true,IF1
 Report,report,Table,XIF2Report,,,,true,IF2
 Report,report,Table,XIF3Report,,,,true,IF3
 Report File,report_file,Table,XPKReport File,,,,true,PK
+Report File,report_file,Table,XAK1Report File,,,,true,AK1
 Report File,report_file,Table,XIF1Report File,,,,true,IF1
 Report File,report_file,Table,XIF2Report File,,,,true,IF2
 Report Input,report_input,Table,XPKReport Input,,,,true,PK

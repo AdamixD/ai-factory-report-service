@@ -925,7 +925,7 @@
       "physical": "report_file",
       "name": "Report File",
       "kind": "technical",
-      "definition": "The rendered PDF or CSV file of a report, kept until the report expires.",
+      "definition": "The rendered PDF or CSV file of a report, kept until the report expires; its bytes are one blob in the report files container of Azure Blob Storage, a business secret that may hold personal data, deleted with this row when the report expires (BR-08).",
       "concept": "report file",
       "system_of_record": "report-service",
       "subject_areas": [
@@ -958,23 +958,27 @@
           "generated": null
         },
         {
-          "physical": "file_bin",
-          "name": "File Binary",
+          "physical": "blob_name",
+          "name": "Blob Name",
           "position": 2,
-          "domain": "Binary",
+          "domain": "Name",
           "nullable": false,
           "pk": false,
-          "ak": [],
+          "ak": [
+            {
+              "number": 1,
+              "position": 1
+            }
+          ],
           "fk": [],
           "if": [],
           "rule": null,
           "constraints": [
-            "rule: deleted when the report expires (BR-08)"
+            "length 1..100",
+            "rule: the report's report_uid and its format_code as extension; deleted with its blob when the report expires (BR-08)"
           ],
-          "data_class": [
-            "personal"
-          ],
-          "definition": "Bytes of the rendered PDF or CSV file; it shows a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps. A recipe card also prints the approver's name when the consumer sends it, so the file may hold an employee's personal data for the report's 7 days; the class is personal, the stricter of the two, and the file stays a business secret.",
+          "data_class": [],
+          "definition": "Name of the blob in the report files container that holds the file's bytes, such as <report_uid>.pdf; it carries no business data. The blob holds a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver's name when the consumer sends it, so the blob may hold an employee's personal data for the report's 7 days.",
           "origin": "FR-03; FR-20; FR-24; BR-08; BR-09; BR-13; SRC-02@v2 §3.3, §4.1; GLOSSARY approver",
           "audit": false,
           "generated": null
@@ -1667,6 +1671,16 @@
       "type": "PK",
       "columns": [
         "report_key"
+      ],
+      "relationship": null
+    },
+    {
+      "table": "report_file",
+      "name": "XAK1Report File",
+      "physical": "ak1_report_file",
+      "type": "AK1",
+      "columns": [
+        "blob_name"
       ],
       "relationship": null
     },

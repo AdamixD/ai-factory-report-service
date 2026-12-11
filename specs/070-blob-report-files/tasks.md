@@ -11,9 +11,9 @@ are listed with it. Tests marked `db` run on the compose PostgreSQL and Azurite.
 
 ## Phase 1: Setup
 
-- [ ] T001 Lock `azure-storage-blob==12.31.1` in api/pyproject.toml and api/uv.lock (`uv add`); `uv run python -m scripts.check_licenses` passes, or api/licence-exceptions.toml names what it needs (plan 9)
-- [ ] T002 Model change (af-derive-model): docs/data-model.md `report_file.blob_name` replaces `report_file.file_bin` as data-model.md (this feature) "report_file" says; the introduction drops the GR-DATA-018 deviation (plan 1)
-- [ ] T003 Regenerate docs/generated/schema.sql and docs/generated/data-model/ (`scripts/data_model_ddl.py`, `data_model_package.py`, the diagrams), each `--check` passes; look at both diagrams (plan 1)
+- [x] T001 Lock `azure-storage-blob==12.31.1` in api/pyproject.toml and api/uv.lock (`uv add`); `uv run python -m scripts.check_licenses` passes, or api/licence-exceptions.toml names what it needs (plan 9)
+- [x] T002 Model change (af-derive-model): docs/data-model.md `report_file.blob_name` replaces `report_file.file_bin` as data-model.md (this feature) "report_file" says; the introduction drops the GR-DATA-018 deviation (plan 1)
+- [x] T003 Regenerate docs/generated/schema.sql and docs/generated/data-model/ (`scripts/data_model_ddl.py`, `data_model_package.py`, the diagrams), each `--check` passes; look at both diagrams (plan 1)
 
 ## Phase 2: Foundational
 

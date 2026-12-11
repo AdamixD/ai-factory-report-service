@@ -1,6 +1,7 @@
 Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Position,Sort Order
 XAK1Consumer,,Index,Subject Identifier,subject_id,,,1,ASC
 XAK1Report,,Index,Report UID,report_uid,,,1,ASC
+XAK1Report File,,Index,Blob Name,blob_name,,,1,ASC
 XAK1Request Count,,Index,Subject Identifier,subject_id,,,1,ASC
 XAK1Request Count,,Index,Window Timestamp,window_ts,,,2,ASC
 XIF1Consumer,,Index,Audit Create By Consumer Key,audit_create_by_consumer_key,,,1,ASC
