@@ -161,7 +161,7 @@ from `rental.start_date` to `rental.end_date`.
 | Key | `PK` (several columns: a composite key), `AK<n>` (alternate key n; members in column order, so AK1 on two columns is AK1.1 and AK1.2), `FK` (the relationship says to which table); comma-separated; `–` when none |
 | Validation rule | the name of a rule under `## Validation rules`, or `–` |
 | Constraint | comma-separated, within the domain: `length a..b` (text domains, `b` at most the domain's length), `range a..b`, `> x`, `>= x`, `< x`, `<= x` (numeric domains), `pattern <regex>` (text domains; write a bar as `\|`; a comma stays in the regex unless what follows it starts another constraint), `check: <column> <op> <column>` (same ordered type; op `>=`, `<=`, `>`, `<`, `<>`), `rule: <text>` (a rule a check cannot hold: across tables or a process; cites its `BR-NN`; a comma stays in the text as in `pattern`); `–` when none |
-| Class | `–`, `personal` (identifies a person), `special` (a special category of GDPR art. 9), `confidential` (a business secret) |
+| Class | `–`, or one or more of `personal` (identifies a person), `special` (a special category of GDPR art. 9, which is personal data too, so never beside `personal`), `confidential` (a business secret), comma-separated in that order: `personal`, `personal, confidential` (a trade secret about a person); one class is written alone, and `model.json` holds the classes as a list (`[]`, `["personal"]`; GR-DATA-015, core ADR-0093) |
 | Definition | what the value is, with its unit or its foreign key's role; what null means for a nullable column |
 | Origin | at least one of: a GLOSSARY term, an FR ID, a `BR-NN`, a prototype schema file, a source citation `SRC-NN@vN §<section>`; `–` only for `_key` and `_uid` columns |
 | Validation rule section | `### <Rule Name>` (Title Case), then `List – <definition>` with a table `\| Value \| Display name \|` (values in lower snake case), or `Range <min>..<max> – <definition>` (numeric domains). Its physical name replaces every run of other characters than letters and digits with `_` |
@@ -275,8 +275,10 @@ database change: it needs a migration in the backend stack.
   relationship's Physical Name in the package), `ck_<table>_<column>` (the column's constraints
   and its validation rule together); a name over 63 bytes is an error.
 - Comments: a table gets `<Logical Name>: <definition>`; a column `<Logical Name>: <definition>`,
-  then `Class: <class>.`, `Validation rule: <rule>.` and `Rule: <text>.` when present; a foreign
-  key both phrases with the logical names and the cardinality.
+  then `Class: <class>[, <class>].`, `Validation rule: <rule>.` and `Rule: <text>.` when present; a foreign
+  key both phrases with the logical names and the cardinality. The database holds the same
+  comments: from P4 a change of only a comment needs a migration that sets it, and the backend
+  stack's schema comparison checks them (core ADR-0093).
 - Computed values are not in the DDL. A model with `No stored entities` has no `schema.sql`.
 
 ## The model package

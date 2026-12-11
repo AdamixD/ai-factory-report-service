@@ -88,15 +88,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001)
+      # The title's type fits its branch, its only scope is chore(release) (GR-GIT-001); the branch
+      # is <type>/<issue>-<slug> (GR-GIT-003).
+      - name: Title, commits and branch follow Conventional Commits with the issue number (GR-GIT-001, GR-GIT-003)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
-      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
-        env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD" --head-branch "$HEAD_REF"
       # Into develop only: a pull request into main carries changes checked on their way into develop.
       - name: A breaking change carries ! in the title (GR-GIT-009, core ADR-0074)
         if: github.event.pull_request.base.ref != 'main'
@@ -187,8 +186,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement (ADR-0025)
-        run: python3 scripts/ci/check_roadmap.py
+      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement; a pull request that closes its item's issue carries the done row, and a requirement whose items ended is implemented (ADR-0025)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_roadmap.py ${HEAD_REF:+--head-branch "$HEAD_REF"}
 
   contract:
     name: Contract

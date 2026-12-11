@@ -20,9 +20,11 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field, GetJsonSchemaHandler, RootModel
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
+from sqlalchemy import create_engine
 
 from scripts import gates, schema_compare
 from tests.contract import conftest as contract
+from tests.databases import throwaway_database
 
 PROBLEM = {"$ref": "#/components/schemas/Problem"}
 
@@ -371,6 +373,97 @@ def test_the_schema_comparison_tells_identity_kinds_apart() -> None:
     ]
 
 
+def test_the_schema_comparison_prints_the_migration_of_a_comment_change() -> None:
+    """A comment-only change of the model needs a migration (core ADR-0093); the statements are printed."""
+    expected = {
+        "TABLE item": "Item: A thing.",
+        "COLUMN item.owner_name": "Owner Name: The owner's name. Class: personal, confidential.",
+        "CONSTRAINT fk_group_item ON item": "Group groups Item.",
+    }
+    actual = {
+        "TABLE item": "Item: A thing.",
+        "COLUMN item.owner_name": "Owner Name: The owner's name. Class: personal.",
+        "COLUMN item.old_name": "Old Name: Gone.",
+    }
+    found, upgrade, downgrade = schema_compare.comment_differences(expected, actual)
+    assert found == [
+        "comment on COLUMN item.old_name: schema.sql has None, the migrations have 'Old Name: Gone.'",
+        "comment on COLUMN item.owner_name: schema.sql has \"Owner Name: The owner's name. Class: personal, "
+        'confidential.", the migrations have "Owner Name: The owner\'s name. Class: personal."',
+        "comment on CONSTRAINT fk_group_item ON item: schema.sql has 'Group groups Item.', the migrations have None",
+    ]
+    assert upgrade == [
+        "COMMENT ON COLUMN item.old_name IS NULL;",
+        "COMMENT ON COLUMN item.owner_name IS 'Owner Name: The owner''s name. Class: personal, confidential.';",
+        "COMMENT ON CONSTRAINT fk_group_item ON item IS 'Group groups Item.';",
+    ]
+    assert downgrade == [
+        "COMMENT ON COLUMN item.old_name IS 'Old Name: Gone.';",
+        "COMMENT ON COLUMN item.owner_name IS 'Owner Name: The owner''s name. Class: personal.';",
+        "COMMENT ON CONSTRAINT fk_group_item ON item IS NULL;",
+    ]
+    assert schema_compare.comment_differences(expected, dict(expected)) == ([], [], [])
+    hint = schema_compare.migration_hint(upgrade, downgrade)
+    assert "def upgrade() -> None:\n    op.execute('COMMENT ON COLUMN item.old_name IS NULL;')" in hint
+    assert "    op.execute(\"COMMENT ON CONSTRAINT fk_group_item ON item IS 'Group groups Item.';\")" in hint
+    assert "def downgrade() -> None:" in hint
+
+
+def test_the_schema_comparison_compares_comments_only_once_the_structure_is_equal() -> None:
+    rest: dict[str, object] = {
+        part: () for part in ("primary key", "foreign keys", "unique", "checks", "indexes")
+    }
+    wide: dict[str, dict[str, object]] = {"t": {"columns": {"c": ("TEXT", True, "None", None)}, **rest}}
+    narrow: dict[str, dict[str, object]] = {
+        "t": {"columns": {"c": ("VARCHAR(10)", True, "None", None)}, **rest}
+    }
+    want = {"COLUMN t.c": "C: New."}
+    got = {"COLUMN t.c": "C: Old."}
+    found, upgrade, downgrade = schema_compare.compare((wide, want), (narrow, got))
+    assert [line.split(":")[0] for line in found] == ["table t, column c"]
+    assert (upgrade, downgrade) == ([], [])
+    found, upgrade, downgrade = schema_compare.compare((wide, want), (wide, got))
+    assert found == ["comment on COLUMN t.c: schema.sql has 'C: New.', the migrations have 'C: Old.'"]
+    assert upgrade == ["COMMENT ON COLUMN t.c IS 'C: New.';"]
+    assert downgrade == ["COMMENT ON COLUMN t.c IS 'C: Old.';"]
+
+
+@pytest.mark.db
+def test_the_schema_comparison_reads_the_comments_of_tables_columns_and_constraints() -> None:
+    """The comments come from pg_description, keyed by their COMMENT ON target; the printed
+    statements make two databases equal."""
+    with throwaway_database() as first, throwaway_database() as second:
+        engines = [create_engine(first), create_engine(second)]
+        try:
+            for engine in engines:
+                with engine.begin() as connection:
+                    connection.exec_driver_sql(
+                        "CREATE TABLE item_group (item_group_key bigint PRIMARY KEY);"
+                        "CREATE TABLE item (item_key bigint PRIMARY KEY, owner_name text,"
+                        " item_group_key bigint CONSTRAINT fk_item_group_item REFERENCES item_group);"
+                    )
+            with engines[0].begin() as connection:
+                connection.exec_driver_sql(
+                    "COMMENT ON TABLE item IS 'Item: A thing.';"
+                    "COMMENT ON COLUMN item.owner_name IS 'Owner Name: The owner''s name. Class: personal, confidential.';"
+                    "COMMENT ON CONSTRAINT fk_item_group_item ON item IS 'Item Group groups Item.';"
+                )
+            expected = schema_compare.comments(engines[0])
+            assert expected == {
+                "TABLE item": "Item: A thing.",
+                "COLUMN item.owner_name": "Owner Name: The owner's name. Class: personal, confidential.",
+                "CONSTRAINT fk_item_group_item ON item": "Item Group groups Item.",
+            }
+            _, upgrade, _ = schema_compare.comment_differences(expected, schema_compare.comments(engines[1]))
+            with engines[1].begin() as connection:
+                for statement in upgrade:
+                    connection.exec_driver_sql(statement)
+            assert schema_compare.comments(engines[1]) == expected
+        finally:
+            for engine in engines:
+                engine.dispose()
+
+
 def test_the_model_may_run_ahead_of_the_first_migration_until_p5(
     tmp_path: Path, stage: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -541,24 +634,27 @@ def test_gate_3_rejects_an_invariant_without_its_vector_file(vectors: Path) -> N
 
 def conflict_canon() -> dict[str, Any]:
     """`commitCard` declares the state rule `cards-total` on the operation and the body rule
-    `share` on its request body; `archiveCard` answers 409 without an invariant of its own."""
+    `share` on its request body; `archiveCard` answers 409 without an invariant of its own;
+    `lockCard` lists state preconditions beside `cards-total` and `closeCard` only preconditions
+    (core #486)."""
     body = {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Line"}}}}
     responses = {"204": {"description": "ok"}, "409": {"description": "no"}}
+
+    def post(operation_id: str, **extra: object) -> dict[str, Any]:
+        return {
+            "post": operation(
+                "Thing.Author", operationId=operation_id, requestBody=body, responses=responses, **extra
+            )
+        }
+
     document = canon_document(
-        _v1_cards_commit={
-            "post": operation(
-                "Thing.Author",
-                operationId="commitCard",
-                requestBody=body,
-                responses=responses,
-                **{"x-invariants": ["cards-total"]},
-            )
-        },
-        _v1_cards_archive={
-            "post": operation(
-                "Thing.Author", operationId="archiveCard", requestBody=body, responses=responses
-            )
-        },
+        _v1_cards_commit=post("commitCard", **{"x-invariants": ["cards-total"]}),
+        _v1_cards_archive=post("archiveCard"),
+        _v1_cards_lock=post(
+            "lockCard",
+            **{"x-invariants": ["cards-total"], "x-preconditions": ["card-not-draft", "card-unknown"]},
+        ),
+        _v1_cards_close=post("closeCard", **{"x-preconditions": ["card-not-draft"]}),
     )
     document["components"]["schemas"]["Line"] = {
         "type": "object",
@@ -687,6 +783,96 @@ def test_gate_3_binds_the_409_of_a_positive_case_only(state_vectors: Path) -> No
     assert judge("/v1/cards/commit", None, wrong) is None
     assert judge("/v1/cards/archive", True, wrong) is None
     assert judge("/v1/cards/commit", True, Response(422, problem("x"))) is None
+    # an operation with only x-preconditions is bound for positive cases too (core #486)
+    assert judge("/v1/cards/close", True, wrong) is not None
+    assert judge("/v1/cards/close", True, Response(409, conflict("card-not-draft"))) is None
+    assert judge("/v1/cards/close", False, wrong) is None
+
+
+# Gate 3 and state preconditions (core #486): a 409 may carry a code the operation lists in
+# x-preconditions; the list also binds an operation without x-invariants
+
+
+def test_gate_3_reads_only_the_strings_the_operation_lists_as_preconditions() -> None:
+    paths, listed = conflict_canon()["paths"], contract.operation_preconditions
+    assert listed(paths["/v1/cards/lock"]["post"]) == {"card-not-draft", "card-unknown"}
+    assert listed(paths["/v1/cards/commit"]["post"]) == set()
+    assert listed({"x-preconditions": "card-not-draft"}) == set()
+    assert listed({"x-preconditions": ["card-not-draft", 7, None]}) == {"card-not-draft"}
+    # a list in the request body is not the operation's
+    nested = {"requestBody": {"content": {"application/json": {"schema": {"x-preconditions": ["x"]}}}}}
+    assert listed(nested) == set()
+
+
+CLOSE = "x-preconditions ['card-not-draft']"  # what `closeCard` declares, as a failure names it
+
+
+@pytest.mark.parametrize(
+    ("path", "code"),
+    [
+        pytest.param("/v1/cards/lock", "card-not-draft", id="a precondition beside invariants"),
+        pytest.param("/v1/cards/lock", "card-unknown", id="another precondition beside invariants"),
+        pytest.param("/v1/cards/lock", "cards-total-missing", id="a vector's code beside preconditions"),
+        pytest.param("/v1/cards/close", "card-not-draft", id="a precondition alone"),
+    ],
+)
+def test_gate_3_accepts_a_409_with_a_listed_precondition(state_vectors: Path, path: str, code: str) -> None:
+    assert conflict_failure(path, 409, conflict(code), state_vectors) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "declared", "expected"),
+    [
+        pytest.param(
+            "/v1/cards/lock",
+            conflict("cards-locked"),
+            "x-invariants ['cards-total'] and x-preconditions ['card-not-draft', 'card-unknown']",
+            "card-not-draft, card-unknown, cards-total-excess, cards-total-missing",
+            id="another code beside both",
+        ),
+        pytest.param(
+            "/v1/cards/close",
+            conflict("cards-total-missing"),
+            CLOSE,
+            "card-not-draft",
+            id="another operation's vector code",
+        ),
+        pytest.param("/v1/cards/close", conflict(), CLOSE, "card-not-draft", id="no code"),
+        pytest.param("/v1/cards/close", conflict(7), CLOSE, "card-not-draft", id="a code not a string"),
+        pytest.param(
+            "/v1/cards/close",
+            conflict(errors=[{"pointer": "", "code": "card-not-draft"}]),
+            CLOSE,
+            "card-not-draft",
+            id="code only in errors",
+        ),
+    ],
+)
+def test_gate_3_fails_a_409_with_a_code_neither_vectors_nor_preconditions_name(
+    state_vectors: Path, path: str, body: object, declared: str, expected: str
+) -> None:
+    failure = conflict_failure(path, 409, body, state_vectors)
+    assert failure is not None
+    code = body.get("code") if isinstance(body, dict) else None
+    received = f'409 with code "{code}";' if isinstance(code, str) else "409 with no code;"
+    assert failure.startswith(received)
+    assert f"declares {declared}," in failure
+    assert f"(expected: {expected})" in failure
+
+
+def test_gate_3_names_an_invariant_without_codes_beside_preconditions(state_vectors: Path) -> None:
+    (state_vectors / "cards-total.json").unlink()
+    assert conflict_failure("/v1/cards/lock", 409, conflict("card-unknown"), state_vectors) is None
+    failure = conflict_failure("/v1/cards/lock", 409, conflict("cards-total-missing"), state_vectors)
+    assert failure is not None
+    assert "expected: card-not-draft, card-unknown; no vector file of cards-total names one" in failure
+
+
+def test_gate_3_keeps_the_wording_of_an_operation_with_only_invariants(state_vectors: Path) -> None:
+    failure = conflict_failure("/v1/cards/commit", 409, conflict("card-not-draft"), state_vectors)
+    assert failure is not None
+    wording = "declares x-invariants ['cards-total'], so a 409 must carry one of their vectors' errorCodes"
+    assert wording in failure
 
 
 # Gate 3 sends no NUL in text (core #447): core answers it with 422 `text_invalid`

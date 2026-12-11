@@ -1,15 +1,30 @@
 #!/usr/bin/env bash
-# Reject pushes that update or delete protected branches (ADR-0002).
+# Reject pushes that update or delete protected branches (ADR-0002), and the first push of a
+# work branch whose issue's type its branch type does not take (core ADR-0076, ADR-0040).
 # Enable once per clone:  git config core.hooksPath scripts/hooks
 # Changes reach main and develop only through pull requests merged with
 # scripts/merge-pr.sh (skill af-merge). Creating main or develop on a remote
 # that does not have it yet is allowed: the first push of a new product
 # (docs/runbooks/bootstrap.md) has no pull request to go through (core ADR-0042).
+# A new work branch `<type>/<issue>-<slug>` is checked with the rule of CI `Issue type`
+# (scripts/ci/check_issue_type.py) before it reaches the remote, so a wrong type never needs a
+# rename of a pushed branch (#366 -> #367). Without gh, python3 or a GitHub remote, or when
+# GitHub does not answer, it warns and the push goes on: CI checks it again.
 set -euo pipefail
 
 protected_re='^refs/heads/(main|develop)$'
 remote_name="${1:-remote}"
 status=0
+check="$(cd "$(dirname "$0")/.." && pwd)/ci/check_issue_type.py"
+
+# The GitHub repository of the remote, OWNER/NAME, or nothing.
+github_repo() {
+  local url
+  url="$(git remote get-url "$remote_name" 2>/dev/null || true)"
+  if [[ "$url" =~ github\.com[:/]([^/]+)/([^/]+)$ ]]; then
+    echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
+  fi
+}
 
 # stdin: <local-ref> <local-sha> <remote-ref> <remote-sha>
 while read -r _ local_sha remote_ref remote_sha; do
@@ -27,6 +42,26 @@ while read -r _ local_sha remote_ref remote_sha; do
     echo "pre-push: refusing to $action protected branch '$branch' on $remote_name." >&2
     echo "pre-push: open a pull request and merge it with scripts/merge-pr.sh (ADR-0002)." >&2
     status=1
+    continue
+  fi
+  # The first push of a branch: its issue's type against the branch type (core ADR-0076).
+  if [[ "$remote_ref" == refs/heads/* ]] && [[ "${remote_sha:-}" =~ ^0+$ ]] && ! [[ "$local_sha" =~ ^0+$ ]]; then
+    branch="${remote_ref#refs/heads/}"
+    repo="$(github_repo)"
+    if [ -z "$repo" ]; then
+      continue  # not a GitHub remote: nothing to ask
+    fi
+    if ! command -v python3 >/dev/null || [ ! -f "$check" ]; then
+      echo "pre-push: warning: cannot check the issue type of '$branch' (python3 or $check missing); CI checks it." >&2
+      continue
+    fi
+    if ! output="$(python3 "$check" --head-branch "$branch" --repo "$repo" --warn-unavailable 2>&1)"; then
+      echo "pre-push: refusing the first push of '$branch': ${output#::error::}" >&2
+      echo "pre-push: name the branch after its issue's type, or give the issue the type the branch takes." >&2
+      status=1
+    elif [[ "$output" == warning:* ]]; then
+      echo "pre-push: $output" >&2
+    fi
   fi
 done
 

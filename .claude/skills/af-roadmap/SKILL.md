@@ -86,7 +86,15 @@ applies as written.
      open branch or pull request is `in-progress`; a `planned` item whose `after:`
      items are all `done`, that has no open question and whose context is in the
      repository becomes `ready`. The current epic's state follows its items (the
-     reference's table).
+     reference's table). Between refreshes the pull request that closes an item's
+     issue (`Closes #<issue>`) sets its row `done` itself, and CI `Roadmap` fails it
+     otherwise; a requirement whose items have all ended (`done` or `dropped`, one
+     `done`) is `implemented` (af-requirements; CI `Roadmap` checks it). In core,
+     `scripts/release.py prepare` sets the release Task's row `done`, and on a minor
+     release the current epic's – the one write to this file outside this skill
+     (core ADR-0076). `python3 scripts/ci/check_consistency.py` lists the rows, issues and
+     `proposed` decisions that disagree with GitHub; the router's gate `consistency`
+     blocks the stage move until they agree.
    - **Context in the repository** (core ADR-0044): a contributor who sees only
      the repository must be able to start a `ready` item. With an issue, its body
      (`gh issue view <n> --json body`) carries the sections of the reference's
@@ -113,6 +121,15 @@ applies as written.
    - **Change requests** (`docs/requirements/changes.md`): an item that no
      longer applies becomes `dropped` with the reason and the `CR-NNN`; new FR get
      items; IDs are never reused.
+   - **Withdrawn work** (core FR-51, core ADR-0082; the router's withdrawal,
+     `scripts/withdraw.py`): set each row the script listed `dropped`, with its record
+     line `Withdrawn by @<login> (on behalf of <name>): <reason>` in Notes. For an
+     epic, its `E` row and its unfinished rows; its `done` rows stay. Never set
+     `dropped` on work merged into `develop` (the script refuses it): it ends `done`
+     on what exists, or a revert comes as new work. The change goes in a small `docs/`
+     pull request on the branch of the Task `Record the withdrawal of <subject>` the
+     script opened (`Closes #<task>`; never a branch of the withdrawn issue, which the
+     gate `withdrawn` stops), merged through `af-merge`; `dropped` wins over a live branch.
    - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
      `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
      the highest on `develop`, in the working tree and in every open pull request
@@ -122,17 +139,30 @@ applies as written.
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
    and the nearest items without one that are `ready` or held back in step 3 for
-   missing context (the maintainer's yes names them, core FR-31), at most three; and the sections to add to `ready` items'
-   issues that lack them (`gh issue edit <n> --body-file …`). For each new issue,
+   missing context (the maintainer's yes names them, core FR-31), at most three; the sections to add to `ready` items'
+   issues that lack them (`gh issue edit <n> --body-file …`); and, when the roadmap change
+   goes in a pull request and no open Task carries it, the **planning Task** its branch takes
+   (step 6), a task `T-<nn>` (the next ID, step 3) that names the change (`T-07 Move E4 into
+   Now at P4`). Its row stands under the current epic, and the same pull request sets it
+   `done`, since it closes the Task: every open Task but the deferred-findings and withdrawal
+   Tasks has a row (`check_consistency.py`, drift `no-row`). For each new issue,
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
    maintainer's answers; what neither holds goes under Open questions, and an item
-   with open questions stays `planned` until they are settled. Ask the maintainer once;
+   with open questions stays `planned` until they are settled. A body stays within
+   30,000 characters, the Jira description it becomes (core ADR-0102): paraphrase source
+   material and link it instead of pasting it; `check_consistency.py` lists a longer one
+   (drift `long-body`). An item that comes from
+   an intake issue #N (an intake session on #N, or the maintainer names it) gets a body
+   whose first line is `From #N` (`From <owner>/<repo>#N` across repositories), never a
+   copy of the block between the `jira:` markers: `tracker-sync` then links its ticket
+   "relates to" the intake ticket (core FR-57, core FR-53); one intake per item. Ask the maintainer once;
    on a yes, create the epic's issue first, then each item's:
    ```bash
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …
    gh issue create --type "User Story" --parent <epic issue> --title "US-05 …" --body …
    gh issue create --type Task --parent <epic issue> --title "T-01 …" --body …
+   gh issue create --type Task --parent <epic issue> --title "T-02 Move E2 into Now at P2" --body …   # the planning Task
    ```
    and write each `#<number>` into its row; never a label in place of the type. When `gh` refuses a type because the
    repository's owner has none of that name, create that issue again without
@@ -156,4 +186,16 @@ applies as written.
    (usually `af-grilling` at feature level for the first `ready` item;
    `af-prototype` for the P2 acceptance task). The roadmap change goes in a
    `docs/` pull request (lean path), together with the requirement change that
-   caused it. Done when the maintainer has the stage, the gate and the next step.
+   caused it, before the work of a new `US-` or `T-` row starts: the router refuses a
+   `feat/` branch whose item has no row on `develop`, and the row on `develop` gives the
+   item its Jira ticket (core ADR-0109); a row that travels only with its work has none.
+   It goes on the branch `docs/<task>-<slug>` of a **Task** issue: an open Task whose
+   work is this change (the withdrawal's Task in step 3, a task row's own issue), or the
+   planning Task of step 4; the description says `Closes #<task>` and `Refs #<epic issue>`.
+   Never the epic's issue: CI `Issue type` refuses it, since a `docs/` branch takes only a
+   Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly
+   (core ADR-0040, core ADR-0043). Never the issue of an item the change only plans: a `Closes`
+   would end that item, and CI `Roadmap` would demand its row `done`. Until the planning Task
+   exists (no yes, or no `gh`), propose it, say that the branch will be
+   `docs/<the Task's number>-<slug>`, and leave the change uncommitted in the working tree. Done when the
+   maintainer has the stage, the gate and the next step.

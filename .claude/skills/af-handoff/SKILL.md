@@ -41,6 +41,11 @@ state of the work (core FR-45). It is never committed.
    - a ready prompt for the next session.
 
    Redact secrets and personal data.
-3. **Report** the handoff path and the decision list from step 1 to the
+3. **Keep the claim.** A handoff pauses the work: the issue stays assigned and its
+   Jira ticket stays In Progress (core ADR-0109). Only when the maintainer says the
+   item is abandoned – nobody will finish it from this branch – remove the claim
+   (`gh issue edit <N> --remove-assignee @me`) and say so in the handoff. Done when
+   the handoff says whether the claim stays.
+4. **Report** the handoff path and the decision list from step 1 to the
    maintainer. When the next session focuses on something named by the
    maintainer, tailor the handoff to it.

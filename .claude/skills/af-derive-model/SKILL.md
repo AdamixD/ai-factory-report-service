@@ -63,7 +63,7 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    open.
 3. **Start the feature.** The data model and the contract land in one pull request on
    the full Spec Kit path, because it adds `contracts/`: feature grilling
-   (`af-grilling`), then `/speckit-specify` with the roadmap item's issue, which creates
+   (`af-grilling`), then `/speckit-specify` (as your agent invokes it) with the roadmap item's issue, which creates
    the `feat/` branch. Write the files below on that branch. Done when you are on the
    feature branch.
 4. **Write `docs/data-model.md`** in the logical format: a table per stored concept with
@@ -73,7 +73,8 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    closed list, subtype groups, computed values for what the product returns without
    storing. Done when every stored concept has a table, every value it only computes has a
    section, every column has a domain, a definition and an origin, every column holding
-   personal data has its class (GR-DATA-015), and organisation values (model name, schema,
+   personal, special or confidential data has its class, or its classes when several apply
+   (`personal, confidential`; GR-DATA-015), and organisation values (model name, schema,
    export metadata) are in the `data-model:` block of `.factory/factory.yaml`, never in the
    model (GR-DATA-016).
 5. **Generate the DDL, the package and the diagrams**: `python3 scripts/data_model_ddl.py`,
@@ -90,7 +91,8 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    also when the prototype held a number; a resource is identified by its public identifier
    (`<table>_uid`), never by a `_key` column (GR-DATA-013); an optional field is `type: [<type>, "null"]`.
    Errors use core's `Problem` and `ProblemError` (a body that is not well-formed JSON is 422 unless
-   the canon declares 400), nested objects are named components, and the
+   the canon declares 400), every operation with a path or query parameter lists `422` for the
+   parameter's validation (core T-57), nested objects are named components, and the
    `oauth2` scheme's scopes are the roles (the contract rules). In a product with a backend
    stack (`api` in `.factory/capabilities.json`) every operation written here carries
    `x-planned: <item>`, the roadmap item of P4 that builds it, so this pull request stays green
@@ -113,7 +115,13 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    - a rule that is not of that kind (a lifecycle, an approval, a computed value without a
      verdict) gets no vector: name it with the reason in the report;
    - the schema or property of the contract that enforces each invariant names it:
-     `x-invariants: [<invariant>]`, in that flow form on one line;
+     `x-invariants: [<invariant>]`, in that flow form on one line; a rule over stored state,
+     which no schema of the request holds (the request may have no body), is named on the
+     operation itself, and the operation lists the 409 that refuses it (the contract rules,
+     "Invariants"); a 409 of that operation that no vector over the input can express (a
+     precondition over stored state: the version is not a draft, a referenced row is inactive)
+     is listed by its code in the operation's `x-preconditions` (the contract rules,
+     "Preconditions", core #486);
    - the field validation errors of the operations that accept it carry the vector's
      `errorCode` as `code` (the contract rules, "Errors");
    - with a backend stack, write no backend code for the vectors at P3, with or without a UI:
@@ -189,10 +197,12 @@ The router sends a "model change" here after grilling settled it (`af-factory`'s
    by eye (Derive step 10, GR-DATA-020). A model still in the previous format with the legacy marker migrates
    first (the format reference, "The previous format"). Done when both models agree and the
    checks pass.
-4. **Change the contract** and its version: until the backend is accepted the `0.x`
-   rule of the contract rules (a breaking change, such as a narrower type or a new
-   enumeration, bumps `x`); from `1.0.0` the backend stack's rule (core ADR-0039).
-   Validate as in Derive step 8. Done when the validator and `check_contract.py` pass.
+4. **Change the contract** and its version by the contract rules' version table: until the
+   backend is accepted `0.x.y` (a breaking change, such as a narrower type, a new enumeration
+   or a new refusal, bumps `x`; any other change `y`, an `x-invariants`-only change included);
+   from `1.0.0` major, minor or patch (core ADR-0039), and the backend stack decides how two
+   majors are served. Validate as in Derive step 8. Done when the validator and
+   `check_contract.py` pass.
 5. **Keep the vectors in step** (core FR-29): when the change alters a rule's limit,
    precision or enumeration, change the cases of its vector file (a new boundary, a new
    error code), the registry entry when the wrapped export changes (with a UI), and its
@@ -204,7 +214,10 @@ The router sends a "model change" here after grilling settled it (`af-factory`'s
    lower precision, a smaller range, a free text to a validation rule) the one-off check that counts the
    rows that would not fit, with the conversion for them; for data in production the
    expand/contract steps (add the new column, write both and backfill, switch reads, drop
-   the old column in a later release; GR-DATA-017). The backend stack implements them. Done when the
-   plan or the reply names each.
+   the old column in a later release; GR-DATA-017). A change of only a table's or column's
+   comment (its logical name, definition, class or rule) changes `COMMENT ON` in `schema.sql`
+   and needs a migration that sets it, because the database's comments are compared too
+   (core ADR-0093; the backend stack's schema comparison prints the statements). The backend stack
+   implements them. Done when the plan or the reply names each.
 7. **Report**: the kind, the files changed, the vectors changed, the contract version, the migration and data
    check the plan needs, and the next step of the full path (`af-code-review`).

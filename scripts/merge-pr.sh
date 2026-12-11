@@ -5,7 +5,10 @@
 #
 # 1. refuse unless the pull request is open, not a draft and has an allowed base;
 #    --hotfix (ADR-0065): head hotfix/<N>-<slug>, base main, title fix: #<N> ..., a merged
-#    pull request into develop for issue N, and no develop commit that main lacks in the head
+#    pull request into develop for issue N, and no develop commit that main lacks in the head;
+#    a work-branch head <type>/<N>-<slug> (not develop, not sync/): refuse when the work on issue N
+#    is withdrawn (scripts/ci/withdrawal_rules.py: closed as not planned, its row dropped on
+#    develop, the withdrawal record, or its intake issue withdrawn; FR-51, ADR-0082)
 # 2. refuse unless the tip of the base branch has green CI (an init commit with only dispatched
 #    runs counts them, #320); a red develop takes a sync pull request that develop's
 #    scripts/ci/sync_exemption.py finds exempt, when step 4 finds Core sync (#393, ADR-0077)
@@ -20,7 +23,7 @@
 # 5. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
-#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-46)
+#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-48)
 #
 # Contract: specs/001-merge-train/contracts/merge-pr-cli.md
 # Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,
@@ -34,7 +37,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -280,6 +283,21 @@ for r in $(git remote); do
   case "$url" in *"$repo"|*"$repo.git"|*"$repo/") remote="$r"; break ;; esac
 done
 [ -n "$remote" ] || die 1 "no git remote points at $repo; run the train from a clone of it"
+# Withdrawn work never merges (FR-51, ADR-0082): this stops a parallel session that finishes a pull
+# request for work withdrawn in the meantime. The roadmap row is read on develop, never on the head.
+if [[ "$head" =~ ^([a-z]+)/([1-9][0-9]*)- ]] && [ "${BASH_REMATCH[1]}" != "sync" ]; then
+  work_issue="${BASH_REMATCH[2]}"
+  git fetch -q "$remote" "+refs/heads/develop:refs/remotes/$remote/develop" 2>/dev/null \
+    || log "cannot fetch develop from $remote: the roadmap row is read from the last fetched $remote/develop"
+  rc=0
+  withdrawn="$(python3 -B "$(cd "$(dirname "$0")" && pwd)/ci/withdrawal_rules.py" check --repo "$repo" \
+    --issue "$work_issue" --roadmap-ref "$remote/develop")" || rc=$?
+  case "$rc" in
+    0) ;;
+    1) die 1 "${withdrawn}; the work is withdrawn, so #$pr is not merged (ADR-0082)" ;;
+    *) die 1 "cannot read whether the work on issue #$work_issue is withdrawn (see the error above)" ;;
+  esac
+fi
 if [ "$release" -eq 0 ]; then
   update_script="$(cd "$(dirname "$0")" && pwd)/update-pr-branch.sh"
   [ -x "$update_script" ] || die 1 "missing $update_script"

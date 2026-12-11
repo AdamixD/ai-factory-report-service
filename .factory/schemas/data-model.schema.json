@@ -8,8 +8,8 @@
   "required": ["format", "model", "domains", "tables", "relationships", "indexes", "subtype_groups", "validation_rules", "surrogate_key_columns"],
   "properties": {
     "format": {
-      "description": "Version of this file's schema. A change that removes or renames a field raises it.",
-      "const": 1
+      "description": "Version of this file's schema. A change that removes, renames or retypes a field raises it: 2 since data_class became a list (ai-factory-core ADR-0093).",
+      "const": 2
     },
     "model": {
       "type": "object",
@@ -264,7 +264,7 @@
         "if": { "description": "Numbers n of the inversion entries IF<n> that hold this column.", "type": "array", "items": { "type": "integer" } },
         "rule": { "description": "Name of the validation rule bound to the column, or null.", "type": ["string", "null"] },
         "constraints": { "description": "The Constraint cell's items as written (length, range, comparisons, pattern, check:, rule:).", "type": "array", "items": { "type": "string" } },
-        "data_class": { "enum": ["–", "personal", "special", "confidential"] },
+        "data_class": { "description": "The column's data classes in catalogue order, empty for none (GR-DATA-015, ai-factory-core ADR-0093).", "type": "array", "uniqueItems": true, "items": { "enum": ["personal", "special", "confidential"] } },
         "definition": { "type": "string" },
         "origin": { "type": "string" },
         "audit": { "description": "A generated audit column.", "type": "boolean" },

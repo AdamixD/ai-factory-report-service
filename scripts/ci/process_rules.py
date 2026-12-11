@@ -8,6 +8,8 @@
 - the base each type is made from (`hotfix` from `main`, every other type from `develop`);
 - the sync branch `sync/<issue>-core-vX.Y.Z` (core ADR-0064);
 - the issue types a branch type takes (core ADR-0040, ADR-0043; an issue without a type passes);
+- the title types a pull request's head allows and the one scope `chore(release)`, only and
+  always on a release head (GR-GIT-001, spec 380): `title_problems`;
 - the new spec directories of a branch (NFR-10, ADR-0019);
 - when the process checks (`Spec artefacts`, `Review record`, the review comment) skip a pull
   request: a target other than `develop`, or a sync pull request from core that
@@ -65,6 +67,24 @@ ALLOWED_TYPES = {
     "spike": ("Task",),
     "sync": ("Task",),
 }
+# Title types a pull request's head allows (GR-GIT-001, spec 380): the branch type, `fix` for a
+# Task on `feat/` that fixes defects, `ci`/`test`/`build` on `fix/` and `chore/`; `develop` is
+# the head of the release pull request into main.
+TITLE_TYPES = {
+    "feat": ("feat", "fix"),
+    "fix": ("fix", "ci", "test", "build"),
+    "chore": ("chore", "ci", "test", "build"),
+    "docs": ("docs",),
+    "refactor": ("refactor",),
+    "hotfix": ("fix",),
+    "sync": ("chore",),
+    "spike": ("chore",),
+    RELEASE_HEAD: ("chore",),
+}
+# The one scope (`chore(release)`): on the release-prep branch `scripts/release.py prepare`
+# creates and on the release pull request, which both require it (ADR-0060).
+RELEASE_SCOPE = "release"
+RELEASE_BRANCH = re.compile(r"^chore/([1-9][0-9]*)-release-v\d+\.\d+\.\d+$")
 SYNC_REASON = "sync pull request from core, ADR-0064"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -83,6 +103,36 @@ def parse_branch(name: str | None) -> tuple[str, int] | None:
 def branch_base(branch_type: str) -> str:
     """The branch a work branch of this type is made from."""
     return PRODUCTION if branch_type == "hotfix" else INTEGRATION
+
+
+def is_release_head(name: str | None) -> bool:
+    """True for a release-prep branch `chore/<N>-release-vX.Y.Z` and for `develop`."""
+    return name == RELEASE_HEAD or bool(RELEASE_BRANCH.match(name or ""))
+
+
+def title_problems(title_type: str, scope: str | None, head: str | None) -> list[str]:
+    """What a pull request title of `title_type` and `scope` breaks on `head` (GR-GIT-001).
+
+    `head` None (a local run without the branch) checks only that a scope is `chore(release)`;
+    a head that is not a valid branch name gets no pairing problem (GR-GIT-003 names it)."""
+    problems: list[str] = []
+    release = f"chore({RELEASE_SCOPE})"
+    if scope is not None and (scope != RELEASE_SCOPE or title_type != "chore"):
+        problems.append(f"the only scope is '{release}', on a release head; put the area in the description")
+    if head is None:
+        return problems
+    key = head if head == RELEASE_HEAD else (parse_branch(head) or (None,))[0]
+    if key is None:
+        return problems
+    allowed = TITLE_TYPES[key]
+    if title_type not in allowed:
+        where = "head develop" if key == RELEASE_HEAD else f"a {key}/ branch"
+        problems.append(f"type '{title_type}' does not fit {where}: use {', '.join(allowed)}")
+    if is_release_head(head) and scope != RELEASE_SCOPE and not problems:
+        problems.append(f"a release head ({head}) is titled '{release}: #<issue> vX.Y.Z'")
+    elif scope == RELEASE_SCOPE and not is_release_head(head):
+        problems.append(f"'{release}' only on chore/<N>-release-vX.Y.Z or head develop, not {head}")
+    return problems
 
 
 class QuotedPath(ValueError):

@@ -1,0 +1,134 @@
+# Product workflow dashboard (managed by ai-factory-core; copied by factory init, then owned by
+# product sync, FR-07, ADR-0021). Do not edit here: change stacks/common/managed/dashboard.yml in core.
+name: dashboard
+
+# The product's dashboard snapshot (core FR-33, ADR-0062; core spec 547). No Node: the application is
+# the release bundle product sync installs in .factory/dashboard/ (core US-17), pinned in
+# .factory/factory.lock with the managed scripts/factory_dashboard.py that writes its document.
+# - Snapshot: builds `dashboard.json` of develop (a pull request: its merge state) beside the bundle and
+#   uploads the site as the artefact `dashboard-snapshot` on every run.
+# - Pages: publishes the site only from a push to develop or a dispatch on develop, only when the
+#   repository is public (a private repository never publishes, whatever its plan: core ADR-0062), the
+#   bundle is installed and Pages builds from GitHub Actions (the setup step `pages`). Every other case
+#   is a notice and the run passes; only a `github-pages` environment changed by hand so that develop
+#   may not deploy fails the deployment, and its error names the setup step.
+# Pull requests never run with a write token: no pull_request_target, no workflow_run.
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    name: Dashboard snapshot
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read          # failed CI runs of the delivery metrics (core ADR-0097)
+      contents: read
+      issues: read
+      pages: read            # whether Pages builds from GitHub Actions
+      pull-requests: read
+    concurrency:
+      group: dashboard-snapshot-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+    steps:
+      # A pull request: its own state (the merge ref). Otherwise develop, the integration branch,
+      # whatever branch triggered the run: the site shows where the work is.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name != 'pull_request' && 'develop' || '' }}
+          fetch-depth: 0   # the history and the tags: merged changes, the release, spec pull requests
+          persist-credentials: false
+      - name: Assemble the site (the bundle, then dashboard.json; GitHub unavailable is data, core FR-60)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site"
+          if [ -f .factory/dashboard/index.html ]; then
+            cp -R .factory/dashboard/. "$site/"
+          fi
+          # Written after the bundle: the document is always this run's own.
+          python3 scripts/factory_dashboard.py --mode snapshot --output "$site/dashboard.json"
+      - name: Decide the publication
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PRIVATE: ${{ github.event.repository.private }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runbook="core's docs/runbooks/product-sync.md, section The dashboard on Pages"
+          note() {
+            echo "::notice title=Dashboard on Pages::$1"
+            printf '### Dashboard on Pages\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+          }
+          publish=false
+          if [ ! -f .factory/dashboard/index.html ]; then
+            note "No dashboard bundle in .factory/dashboard: nothing to publish. Sync from a core release that ships the dashboard ($runbook)."
+          elif [ "$EVENT" = pull_request ]; then
+            :  # a pull request never publishes; its snapshot is the artefact
+          elif [ "$PRIVATE" = true ]; then
+            note "A private repository never publishes to Pages (core ADR-0062): the snapshot is this run's artefact dashboard-snapshot."
+          elif [ "$REF" != refs/heads/develop ]; then
+            note "Only develop publishes to Pages: this run of $REF keeps the snapshot as its artefact dashboard-snapshot."
+          elif ! answer=$(gh api "repos/$REPO/pages" --jq .build_type 2> "$RUNNER_TEMP/pages-error"); then
+            if grep -q "HTTP 404" "$RUNNER_TEMP/pages-error"; then
+              note "Pages is off: nothing published. Run the setup step pages ($runbook)."
+            else
+              cause=$(head -n 1 "$RUNNER_TEMP/pages-error")
+              note "Pages could not be read (${cause:-gh failed without a message}): nothing published. If it persists, check the setup step pages ($runbook)."
+            fi
+          elif [ "$answer" != workflow ]; then
+            note "Pages builds from a branch, not GitHub Actions: nothing published. Run the setup step pages ($runbook)."
+          else
+            publish=true
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - name: Upload the snapshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard-snapshot
+          path: ${{ runner.temp }}/site
+          retention-days: 7
+      - name: Upload the Pages artefact
+        if: steps.decide.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  pages:
+    name: Dashboard on Pages
+    needs: snapshot
+    # The decision above, and again the rule itself: never from a pull request, never from a private
+    # repository (core ADR-0062).
+    if: needs.snapshot.outputs.publish == 'true' && github.event_name != 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: dashboard-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Name the setup step
+        if: failure()
+        run: |
+          echo "::error title=Dashboard on Pages::The deployment failed. If the environment github-pages does not let develop deploy, add develop to its deployment branches (Settings, Environments, github-pages): the setup step pages of python3 scripts/factory_status.py reports it (core's docs/runbooks/product-sync.md, section The dashboard on Pages)."

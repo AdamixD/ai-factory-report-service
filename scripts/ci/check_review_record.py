@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review record check (FR-46, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071; spec 057 FR-014, spec 091, spec 170, spec 188).
+"""Review record check (FR-48, FR-64, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071, ADR-0096, ADR-0107; spec 057 FR-014, spec 091, spec 170, spec 188, spec 238, spec 525).
 
 Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
@@ -13,24 +13,31 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
 - review rounds (those without `Kind:`) are counted apart: a review round after the third is
   narrow (ADR-0056), and review round 4 and every review round after the fifth have
   `Escalated: <the maintainer's words>` (one escalation covers rounds 4 and 5); a narrow round –
-  every technical round too – has `Scope: narrow`, holds no P2 other than `deferred: #<issue>`
-  and no P3 other than that or `open`;
+  every technical round too – has `Scope: narrow` and holds no P2 or P3 other than
+  `deferred: #<issue>`;
 - every finding row has a severity P0..P3 and a status `open`, `fixed in <sha>`,
   `overridden: <reason>`, `carried: R<n>-<m>`, `deferred: #<issue>` (P2/P3 only) or
   `bug: #<issue>: <the maintainer's words>` (P1 only, ADR-0056);
 - a round before the last has no open P0/P1; each `carried:` names a row of the next round
   of the same or higher severity; each `fixed in <sha>` names a commit on the branch, after
-  that round's SHA, that changes more than review.md;
-- the last round has no `fixed in` or `carried:`, no open P0, P1 or P2, and is `blocked`
+  that round's SHA, that changes more than the record files (review.md and, beside it, the execution
+  record usage.json, ADR-0096);
+- the last round has no `fixed in` or `carried:`, no open finding (a P3 is fixed, overridden or
+  deferred like a P2, core ADR-0076), and is `blocked`
   only when each of its P0 findings is `overridden` and each P1 `overridden` or `bug:`;
 - the last round's SHA is on the branch, followed only by merge commits, commits of the base
-  and commits that change nothing but review.md; each of those merges has two parents and the tree
+  and commits that change nothing but review.md and usage.json of its spec directory; each of those merges has two parents and the tree
   git's own merge of them gives (a resolved conflict or an edit needs a round, ADR-0071);
 - the rounds' `Axes:` together hold spec, standards and every axis the changed paths require
   by the file classes of .factory/file-classes.json (contract, data, ui); the last round
   holds those its own delta requires;
 - every `GR-<DOM>-NNN` in a round's `Cites` column is a `### GR-…` heading of policies/*/POLICY.md
-  at the head, or of .factory/policies.md when policies/ is absent (ADR-0058).
+  at the head, or of .factory/policies.md when policies/ is absent (ADR-0058);
+- the Spec Kit step gate (FR-64, ADR-0107, spec 525): specs/<name>/usage.json, the execution record, exists
+  and is valid (record_rules.py, versions 1 and 2), and every Spec Kit step (specify, clarify, plan, tasks,
+  analyze, implement) is shown invoked by a measured tool's sessions, or review.md has a section
+  `## Spec Kit steps` with `- <step>: overridden: <the maintainer's words>`; a step that a measured tool
+  cannot show (its steps unknown; none since T-73, spec 495) is a warning, not a failure.
 
 Lean path – a pull request that adds no spec directory: the description, passed in the
 environment variable PR_BODY, has a line `Review: round <n> at <sha>, verdict <verdict>`
@@ -61,21 +68,23 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import process_rules  # noqa: E402
+import record_rules  # noqa: E402  (the execution record's rules; CI copies it beside this script, ADR-0107)
 
 CHECKED_TARGET = process_rules.INTEGRATION
 PREFIX = "Review record:"
 RECORD = "review.md"
+USAGE = "usage.json"  # the execution record, written at af-pr after the review (ADR-0096)
 BODY_VARIABLE = "PR_BODY"
 FILE_CLASSES = ".factory/file-classes.json"
 ALWAYS = ("spec", "standards")
 AXES = ("spec", "standards", "contract", "data", "ui")
 CLASS_AXES = ("contract", "data", "ui")  # file classes that select a review axis (ADR-0030, ADR-0037)
 VERDICTS = ("pass", "pass with remarks", "blocked")
-ROUND = re.compile(r"^## Round (\d+) [–-] (\d{4}-\d{2}-\d{2}) [–-] `([0-9a-f]{7,40})`\s*$")
+ROUND = record_rules.ROUND  # the round heading, shared with the execution record's writer
 SEVERITY = re.compile(r"^P[0-3]$")
 FIXED = re.compile(r"^fixed in `?([0-9a-f]{7,40})`?$")
 OVERRIDDEN = re.compile(r"^overridden:(.*)$")
@@ -365,26 +374,39 @@ def axes_of(line: str | None) -> set[str]:
 # --- rules -------------------------------------------------------------------
 
 
+def record_files(path: str) -> set[str]:
+    """The files no round reviews: the review record `path` and the execution record beside it (ADR-0041,
+    ADR-0096); none on the lean path (`path` empty)."""
+    return {path, str(PurePosixPath(path).with_name(USAGE))} if path else set()
+
+
 def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, list[str]]]:
-    """Non-merge commits after the reviewed SHA, not on the base, that change files other than `path`."""
+    """Non-merge commits after the reviewed SHA, not on the base, that change files other than the record
+    files of `path` (review.md and usage.json beside it)."""
+    records = record_files(path)
     found: list[tuple[str, list[str]]] = []
     for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
         files = process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", commit)
-        others = [f for f in files if f != path]
+        others = [f for f in files if f not in records]
         if others:
             found.append((commit, others))
     return found
 
 
-REGISTER_DRIVER = Path(__file__).resolve().parents[1] / "merge_registers.py"
+REGISTER_DRIVER = "scripts/merge_registers.py"  # in core and, as a managed file, in every product
 
 
+@functools.cache
 def driver_config() -> list[str]:
     """The register merge driver for `merge=register` files, as the merge train and a set-up clone
-    use it (core #360): without it git's text merge would see conflicts the driver resolved."""
-    if not REGISTER_DRIVER.is_file():
+    use it (core #360): without it git's text merge would see conflicts the driver resolved. The
+    driver of the repository checked, not one beside this file: review.yml runs a copy of this
+    check from the runner's temporary directory (core spec 554). No work tree or no driver: none."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    driver = Path(top.stdout.strip()) / REGISTER_DRIVER if top.returncode == 0 and top.stdout.strip() else None
+    if driver is None or not driver.is_file():
         return []
-    return ["-c", f"merge.register.driver={sys.executable} '{REGISTER_DRIVER}' %O %A %B %P"]
+    return ["-c", f"merge.register.driver={sys.executable} '{driver}' %O %A %B %P"]
 
 
 def resolved_merges(sha: str, head: str, base: str) -> list[tuple[str, str]]:
@@ -422,8 +444,8 @@ def fix_problem(where: str, finding: Finding, fix: str, reviewed: str, head: str
     if len(git("rev-list", "--parents", "-n", "1", fix).split()) > 2:
         return f"{where}: {finding.ident}: fixed in {fix}: a merge commit fixes nothing; name the commit that changes the finding"
     files = process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", fix)
-    if not [f for f in files if f != path]:
-        return f"{where}: {finding.ident}: fixed in {fix}: the commit changes only {path}, not the finding"
+    if not [f for f in files if f not in record_files(path)]:
+        return f"{where}: {finding.ident}: fixed in {fix}: the commit changes only {', '.join(sorted(files)) or path}, not the finding"
     return None
 
 
@@ -495,9 +517,9 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
                 if f.severity == "P2" and not DEFERRED.match(f.status):
                     problems.append(f"{where}: {f.ident}: a P2 finding {kind} must be 'deferred: #<issue>', "
                                     f"not fixed in this pull request ({cite})")
-                elif f.severity == "P3" and not (DEFERRED.match(f.status) or f.status == "open"):
-                    problems.append(f"{where}: {f.ident}: a P3 finding {kind} must be 'deferred: #<issue>' or open, "
-                                    f"not fixed in this pull request ({cite})")
+                elif f.severity == "P3" and not DEFERRED.match(f.status):
+                    problems.append(f"{where}: {f.ident}: a P3 finding {kind} must be 'deferred: #<issue>', "
+                                    f"not fixed in this pull request nor left open ({cite}, core ADR-0076)")
     last = len(found) - 1
     for k, (r, findings) in enumerate(zip(found, parsed)):
         where = f"{path} round {r.number}"
@@ -520,9 +542,10 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
             else:
                 if fixed or carried:
                     problems.append(f"{where}: {f.ident}: '{f.status}' in the last round; a fix after the last round needs a new round")
-                elif f.status == "open" and f.severity in ("P0", "P1", "P2") and not (f.severity == "P2" and narrow[k]):
+                elif f.status == "open" and not (f.severity in ("P2", "P3") and narrow[k]):
                     hint = ("fix it and review again, or record the maintainer's override" if f.severity in BLOCKING
-                            else "fix it, defer it to an issue (deferred: #<issue>) or record an override")
+                            else "fix it, defer it to an issue (deferred: #<issue>) or record an override; "
+                                 "no finding stays open (core ADR-0076)")
                     problems.append(f"{where}: {f.ident}: open {f.severity} finding ({hint})")
     if found and found[-1].lines.get("Verdict", "").removeprefix("Verdict:").strip() == "blocked":
         if not all(resolved(f) for f in parsed[-1] if f.severity in BLOCKING):
@@ -545,7 +568,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
 def check_dir(directory: str, base: str, head: str, merge_base: str | None = None) -> list[str]:
     path = f"{directory}/{RECORD}"
     if not succeeds("cat-file", "-e", f"{head}:{path}"):
-        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-46)"]
+        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-48)"]
     found = rounds(git("show", f"{head}:{path}"))
     if not found:
         return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]
@@ -561,7 +584,32 @@ def check_dir(directory: str, base: str, head: str, merge_base: str | None = Non
         for commit, others in commits_after(sha, head, base, path)
     ]
     problems += merge_problems(where, sha, head, base, "review the resolution in a round 'Kind: technical – base merge: …'")
-    return problems + round_problems(path, found, base, head, merge_base)
+    steps, notes = step_gate(directory, head)
+    for note in notes:
+        print(note)
+    return problems + round_problems(path, found, base, head, merge_base) + steps
+
+
+def step_gate(directory: str, head: str) -> tuple[list[str], list[str]]:
+    """Problems and notes of the Spec Kit step gate (FR-64, ADR-0107, spec 525 contracts/step-gate.md): the
+    execution record must exist and show every Spec Kit step invoked, or the maintainer's override names it."""
+    usage = f"{directory}/{USAGE}"
+    again = "write the execution record again (af-pr step 6, FR-64)"
+    if not succeeds("cat-file", "-e", f"{head}:{usage}"):
+        return [f"{usage}: missing; write the execution record (af-pr step 6, FR-64)"], []
+    try:
+        record = json.loads(git("show", f"{head}:{usage}"))
+    except ValueError:
+        return [f"{usage}: not JSON; {again}"], []
+    found = record_rules.problems(record)
+    if found:
+        return [f"{usage}: {found[0]}; {again}"], []
+    review = f"{directory}/{RECORD}"
+    overrides, problems = record_rules.step_overrides(review, git("show", f"{head}:{review}"))
+    failures, warnings, notes = record_rules.step_report(record, overrides, review)
+    return (problems + [f"{usage}: {failure}" for failure in failures],
+            [f"::warning title=Review record::{usage}: {warning}" for warning in warnings]
+            + [f"{PREFIX} {directory}: {note}" for note in notes])
 
 
 def check_lean(body: str | None, base: str, head: str) -> list[str]:

@@ -196,6 +196,17 @@ jobs:
       - name: Install from the lock file
         if: needs.scope.outputs.api != 'skip'
         run: uv sync --locked
+      # Opt-in (core T-74): a product that locks azure-storage-blob gets the Azure Blob Storage
+      # emulator of api/compose.yaml (the one pin) for its tests marked db; any other pulls nothing.
+      - name: Azure Blob Storage emulator from api/compose.yaml when api/uv.lock locks azure-storage-blob
+        if: needs.scope.outputs.api != 'skip'
+        run: |
+          if grep -qx 'name = "azure-storage-blob"' uv.lock; then
+            docker compose -f compose.yaml up -d --wait azurite
+            echo "BLOB_CONNECTION_STRING=UseDevelopmentStorage=true" >> "$GITHUB_ENV"
+          else
+            echo "api/uv.lock does not lock azure-storage-blob: no Blob emulator"
+          fi
       - name: Repository and integration tests on PostgreSQL 16 (ADR-0055)
         if: needs.scope.outputs.api != 'skip'
         run: uv run pytest -m 'db and not contract'   # gate 3 runs the canon test and skips a fully planned canon (#396)

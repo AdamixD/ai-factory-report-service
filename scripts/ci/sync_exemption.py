@@ -52,7 +52,7 @@ LOCK = ".factory/factory.lock"
 # Files installed by Spec Kit that sync replaces (the same constant as generator/factory/speckit.py;
 # a generator test keeps them equal). A pattern ending in `/**` matches everything below it.
 SPECKIT_PATHS = {
-    "include": (".specify/**", ".claude/skills/speckit-*/**"),
+    "include": (".specify/**", ".claude/skills/speckit-*/**", ".github/skills/speckit-*/**"),
     "exclude": (".specify/memory/constitution.md", ".specify/templates/overrides/**"),
 }
 # Spec Kit paths that `--check` does not compare, so never exempt: a `.cache` component (catalog

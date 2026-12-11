@@ -2,7 +2,7 @@
 # Do not edit here: change stacks/common/managed/review.yml in core.
 name: review
 
-# Review record and the review comment (core FR-46, core ADR-0030, core ADR-0041). A workflow of its own
+# Review record and the review comment (core FR-48, core ADR-0030, core ADR-0041). A workflow of its own
 # because the lean path reads the pull request description: editing it re-runs only this.
 on:
   pull_request:
@@ -56,9 +56,21 @@ jobs:
           if grep -qx 'skip=true' "$RUNNER_TEMP/scope"; then
             echo "::notice title=Review record skipped::$(sed -n 's/^reason=//p' "$RUNNER_TEMP/scope")"
           fi
+      # Rule 12 of check_roadmap.py again on an edited description, which CI Roadmap does not see
+      # (core FR-47, ADR-0076); the checks run from a copy, as the review record below.
+      - name: The roadmap rows of the issues the description closes are done (core FR-47, ADR-0076)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          dir="$RUNNER_TEMP/roadmap"
+          mkdir -p "$dir"
+          cp scripts/ci/check_roadmap.py scripts/ci/check_doc_ids.py scripts/ci/process_rules.py "$dir/"
+          python3 "$dir/check_roadmap.py" --only-closing --head-branch "$HEAD_REF"
       # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
       # copied next to the check; without one nothing is exempt. The process rules
-      # (process_rules.py, core ADR-0065) come from the head with the check.
+      # (process_rules.py, core ADR-0065) and the execution record's rules (record_rules.py, core
+      # ADR-0107) come from the head with the check.
       - name: The review record (full path) or the description's review line (lean path) covers the head
         if: steps.scope.outputs.skip != 'true'
         env:
@@ -68,7 +80,7 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/checks"
           mkdir -p "$dir"
-          cp scripts/ci/check_review_record.py scripts/ci/process_rules.py "$dir/"
+          cp scripts/ci/check_review_record.py scripts/ci/record_rules.py scripts/ci/process_rules.py "$dir/"
           base="$(git merge-base "origin/$BASE_REF" HEAD)"
           if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
             git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
@@ -102,7 +114,7 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/checks"
           mkdir -p "$dir"
-          cp scripts/ci/review_summary.py scripts/ci/check_review_record.py scripts/ci/process_rules.py "$dir/"
+          cp scripts/ci/review_summary.py scripts/ci/check_review_record.py scripts/ci/record_rules.py scripts/ci/process_rules.py "$dir/"
           base="$(git merge-base "origin/$BASE_REF" HEAD)"
           if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
             git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"

@@ -58,10 +58,22 @@ spec's Clarifications, a requirement row or the pull request description:
    every ADR named in `supersedes` and `refines` exists and the "Refined by"
    cells match the `refines` fields (core #354).
 
+## Approval and workers
+
+The approval of a gated step is taken by the session that runs the step, from the human's own
+words there (core ADR-0100, core FR-59). A worker – a session or agent the lead started for an
+item, or a helper it started – never runs a gated step on an approval relayed in a brief, a
+report or a message, or assumed from the start of the item: it stops and returns the step to the
+lead in its report, and the lead runs it after the human's yes in its own session.
+
+Gated here: a status change (accept, reject, and the superseding it brings). A worker writes a
+new ADR as `proposed`, leaves its status to the lead and names in its report the instruction the
+maintainer gives the lead ("accept ADR-NNNN", "reject ADR-NNNN").
+
 ## Status change
 
 Only on the maintainer's explicit instruction in this conversation ("accept
-core ADR-0021", "reject core ADR-0021"). Then:
+core ADR-0021", "reject core ADR-0021"; "Approval and workers"). Then:
 - set `status` (`accepted` or `rejected`) and `decision-date` today, and the
   index row's status;
 - on acceptance of a superseding ADR, also set the old ADR's `status:

@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "presets": {
     "ai-factory-base": {
-      "version": "0.1.2",
+      "version": "0.1.4",
       "source": "local",
-      "manifest_hash": "sha256:d794e4a77c067c8c61246846b74127a230f2fa0aac9a96efb9d12d99a124cb7a",
+      "manifest_hash": "sha256:04db9b24abe35f2f6812a9f2b591ba38e659eebdabebe0051b3b87c247286437",
       "enabled": true,
       "priority": 10,
       "registered_commands": {},
       "registered_skills": {},
-      "installed_at": "2026-12-09T05:27:57.115934+00:00"
+      "installed_at": "2026-12-11T16:10:16.834059+00:00"
     },
     "ai-factory-fastapi": {
       "version": "0.1.0",
@@ -19,7 +19,7 @@
       "priority": 5,
       "registered_commands": {},
       "registered_skills": {},
-      "installed_at": "2026-12-09T05:27:58.112606+00:00"
+      "installed_at": "2026-12-11T16:10:17.253789+00:00"
     }
   }
 }

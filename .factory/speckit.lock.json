@@ -1,13 +1,14 @@
 {
   "schema": 1,
   "source": "https://github.com/github/spec-kit",
-  "version": "1.4.5",
-  "tag": "v1.4.5",
-  "commit": "6ba8beefff8d6408cadd62038e92d459093e33a8",
-  "released": "2026-11-25",
+  "version": "1.5.0",
+  "tag": "v1.5.0",
+  "commit": "5e688358d1b016b4ea9ff0c06d463e0a526bdecf",
+  "released": "2026-12-09",
   "script": "sh",
   "integrations": [
-    "claude"
+    "claude",
+    "copilot"
   ],
   "extensions": [
     {
