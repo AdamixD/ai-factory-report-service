@@ -64,10 +64,11 @@ def user_token() -> str:
 
 
 def test_a_user_token_validates_with_the_profile(settings: OidcSettings) -> None:
-    """Confirms `subject`, `roles`, `scopes`, `algorithms` and `issuer` of the profile."""
+    """Confirms `subject`, `roles`, `scopes`, `name`, `algorithms` and `issuer` of the profile."""
     caller = validated(settings, user_token(), settings.audience)
     assert caller.subject
     assert caller.roles, "the user has no role in the profile's roles claim"
+    assert caller.name, "the user's token has no display name in the profile's name claim"
 
 
 def test_client_credentials_give_a_token_for_the_upstream(

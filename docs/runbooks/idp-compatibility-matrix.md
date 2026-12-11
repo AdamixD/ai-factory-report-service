@@ -22,7 +22,7 @@ this product's code (ai-factory-core ADR-0045 "Compatibility matrix" and US-27).
 
 | | Entra ID test tenant | PingFederate staging |
 |---|---|---|
-| The API (this product) | an app registration; application ID URI = `OIDC_AUDIENCE`; the app roles of `contracts/idp.yaml`; an exposed scope (`access_as_user`) | an OAuth client or resource for the audience `OIDC_AUDIENCE`; roles in a `roles` claim (attribute contract of the access token manager) |
+| The API (this product) | an app registration; application ID URI = `OIDC_AUDIENCE`; the app roles of `contracts/idp.yaml`; an exposed scope (`access_as_user`) | an OAuth client or resource for the audience `OIDC_AUDIENCE`; roles in a `roles` claim and the user's display name in `name` (attribute contract of the access token manager) |
 | The service's client | the same app registration with a certificate credential: the certificate of `OIDC_CLIENT_KEY`; the assertion names it by `x5t#S256` (profile `key_header`), so `OIDC_CLIENT_KEY_ID` is the certificate's SHA-256 thumbprint | an OAuth client, authentication `private_key_jwt`, the public JWKS of `OIDC_CLIENT_KEY` with its `kid` = `OIDC_CLIENT_KEY_ID`; grants client credentials and token exchange; allowed to introspect |
 | A called service | a second app registration (`OIDC_MATRIX_UPSTREAM_AUDIENCE`) with an app role granted to the service's client (application permission, admin consent) and a delegated permission for on-behalf-of | a resource for the audience `OIDC_MATRIX_UPSTREAM_AUDIENCE`; a token exchange processor policy that accepts the API's tokens as subject tokens |
 | A test user | a user assigned one app role of the API | a user mapped to one role of the API |
@@ -70,7 +70,7 @@ delegated and introspection flows are skipped.
 
 | Test | Passing confirms in the profile |
 |---|---|
-| `test_a_user_token_validates_with_the_profile` | `subject`, `roles`, `scopes`, `algorithms`, `issuer` |
+| `test_a_user_token_validates_with_the_profile` | `subject`, `roles`, `scopes`, `name` (the user's display name, `Principal.name`), `algorithms`, `issuer` |
 | `test_client_credentials_give_a_token_for_the_upstream` | `request`, `assertion-audience`, `key-header`, `client` |
 | `test_the_provider_refuses_an_assertion_signed_with_another_key` | that the provider verifies `private_key_jwt` (GR-AUTH-008) |
 | `test_a_delegated_call_gets_a_token_for_the_upstream_naming_the_user` | `delegation` (on-behalf-of for `entra`, token exchange for `ping`) |

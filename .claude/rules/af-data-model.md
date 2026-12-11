@@ -142,13 +142,15 @@ paths:
   | weight_uom_key | Surrogate Key | no | FK | – | – | – | Unit of measure of the weight. | GLOSSARY order |
   ```
 
-- GR-DATA-015 SHOULD: A column that holds personal, special-category or confidential data says so in its Class.
+- GR-DATA-015 SHOULD: A column that holds personal, special-category or confidential data says so in its Class, and a column that holds several lists each, comma-separated in the order personal, special, confidential (`special` alone, as it is personal data too).
 
   ```markdown
   # Incorrect
   | user_name | Name | no | – | – | – | – | Name of the user. | GLOSSARY order |
+  | supplier_contact_name | Name | yes | – | – | – | confidential | The supplier's contact person, a trade secret. | GLOSSARY supplier |
   # Correct
   | user_name | Name | no | – | – | – | personal | Name of the user. | GLOSSARY order |
+  | supplier_contact_name | Name | yes | – | – | – | personal, confidential | The supplier's contact person, a trade secret. | GLOSSARY supplier |
   ```
 
 - GR-DATA-016 SHOULD: Examples and fixtures of a data model hold fictitious data only: no real people, organisations, systems or repository paths.

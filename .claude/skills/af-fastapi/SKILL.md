@@ -46,8 +46,13 @@ follows over the P4 stories, each pull request green (core T-29):
    frozen `schema.sql` and the seeded system user); later ones
    `uv run alembic revision --autogenerate -m "<change>"`, corrected by hand. Done when
    `uv run python -m scripts.db_checks` passes (one head, models equal the migrations, Squawk, the
-   migrations equal `schema.sql`, identity included).
-3. **Repository** (`repository.py`): the only module with queries; models in, models out.
+   migrations equal `schema.sql`, identity and comments included: a change of only a comment in
+   `schema.sql` gets a migration with the `COMMENT ON` statements the comparison prints,
+   core ADR-0093).
+3. **Repository** (`repository.py`): the only module with queries; models in, models out. A
+   relationship a query must not load is `raiseload(Model.relation)`; never `noload()`, which
+   SQLAlchemy 2.1 deprecates (the warning is an error in the tests) and which answers `None`
+   for related rows.
 4. **Service** (`service.py`): a class taking the audited session (`AuditedSession` of
    `app.core.audit`) as a dependency, holding the rules, the transaction and every refusal as
    `DomainError(code, detail[, status])`. It never writes an audit column: the session fills them
@@ -150,7 +155,10 @@ when there is none.
 it). A service takes `AuditedSession`; on flush the session sets `<prefix>_create_by_<user>_key` and
 `<prefix>_update_by_<user>_key` on a new row and the update user and `<prefix>_update_ts` on a changed
 one, from the caller's row of the user table (`app_user`, created on the caller's first write by the
-system user). A job writes through `system_session(session)`. The baseline migration seeds the system
+system user). A job writes through `system_session(session)`. The stamp runs on flush, so a bulk
+`update()` or `delete()` statement (`session.execute(update(Item)…)`) bypasses it: a change of
+audited rows loads them and sets their attributes through the unit of work, also in a job. The
+baseline migration seeds the system
 user (key 1, subject `system`); a token with that subject is refused (403). The user table has
 `subject_id` under a unique key of its own (AK1), and every other column but its key and the audit
 columns is nullable or has a default; the baseline migration refuses it otherwise. A product
@@ -163,8 +171,11 @@ the system user with the statements `scripts/baseline_migration.py`'s `seed_stat
 ```python
 # Incorrect
 item = Item(item_name=data.item_name, audit_create_by_app_user_key=1)
+session.execute(update(Report).where(Report.expiry_ts <= now).values(report_status_code="expired"))
 # Correct – the session fills the audit columns
 item = Item(category_key=category_key, item_name=data.item_name, share_pct=data.share_pct)
+for report in session.scalars(select(Report).where(Report.expiry_ts <= now)):
+    report.report_status_code = "expired"   # stamped on flush, under system_session in a job
 ```
 
 **Decimals are strings with a pattern** (GR-API-001, core ADR-0051): a percent with up to three
@@ -180,6 +191,19 @@ share: Percent3
 Amount = Annotated[Decimal, DecimalString(r"^[0-9]{1,10}(\.[0-9]{1,2})?$")]
 ```
 
+**A scalar the canon names** (`components.schemas.Money`, referenced as `$ref`) is a PEP 695
+`type` alias with the canon's name: Pydantic exports it under `$defs` and refers to it, while a
+plain `Annotated` alias is inlined into every field, and gate 1 reports the canon's schema as
+removed. A scalar the canon writes inline stays a plain alias, as `Percent3`.
+
+```python
+# Incorrect – inlined; gate 1: components.schemas.Money removed
+Money = Annotated[Decimal, DecimalString(MONEY_PATTERN)]
+# Correct
+type Money = Annotated[Decimal, DecimalString(MONEY_PATTERN)]
+unit_cost: Money = Field(alias="unitCost")
+```
+
 **Optional fields are nullable in the canon** (`type: [string, "null"]`), `str | None` in the
 schema; required ones have no default and no `...`. A closed set of values that may be null is
 `Literal["kg", "l", "pcs"] | None` – no `json_schema_extra`; gate 1 reads `null` as one of the
@@ -187,16 +211,19 @@ values, as the canon's `enum` lists it.
 
 **Request fields take the JSON types** of `app.core.jsontypes` (managed, core T-29): FastAPI
 validates a body in Pydantic's lax mode, which turns `"1"` or `true` into an integer, a number into
-a date-time and 32 hex digits into a UUID; the canon refuses them, and gate 3's negative data finds
-it. Constraints go on the field, so the export keeps `minimum`:
+a date-time or a date, a date-time into a date and 32 hex digits into a UUID; the canon refuses
+them, and gate 3's negative data finds it. `JsonDate` is the canon's `format: date` (core T-56).
+Constraints go on the field, so the export keeps `minimum`:
 
 ```python
 # Incorrect
 due: datetime
+valid_from: date
 copies: Annotated[int, Field(ge=1)]
 # Correct
-from app.core.jsontypes import JsonBool, JsonInt, Moment, Uuid
+from app.core.jsontypes import JsonBool, JsonDate, JsonInt, Moment, Uuid
 due_ts: Moment = Field(alias="dueTs")
+valid_from_dt: JsonDate = Field(alias="validFromDt")
 category_id: Uuid = Field(alias="categoryId")
 copies: JsonInt = Field(ge=1)
 urgent: JsonBool
@@ -283,6 +310,18 @@ Gate 3 needs a fake of the upstream: override the integration's dependency in th
 `tests/contract/overrides.py` (`def apply(app: FastAPI) -> None`, called by the managed
 `tests/contract/conftest.py`), never set real URLs or secrets there.
 
+**A request limit and gate 3** (core T-56): gate 3 sends every case with one token, so a product's
+own limit per consumer answers most of them 429 and leaves the operations unexercised. Raise the
+limit in `tests/contract/overrides.py`: that lifts it only for gate 3's client (the application the
+gate builds), so a test of the product's own must still prove the limit and its 429, or the limit
+has no test at all. Never turn the limit off in `Settings` or the code for the gates.
+
+```python
+# Correct – tests/contract/overrides.py
+def apply(app: FastAPI) -> None:
+    app.state.rate_limiter = RateLimiter(1_000_000)   # gate 3 only; tests/test_rate_limit.py proves the 429
+```
+
 **Authentication and roles** (GR-AUTH-004, GR-AUTH-005, GR-AUTH-006; core ADR-0045). `app/core/auth.py`
 and `app/core/oidc.py` come from core (managed: never edit them). Every `/v1` operation needs a
 role named `<Object>.<Role>` with a noun for the role: `Report.Reader`, `Report.Writer`,
@@ -290,23 +329,27 @@ role named `<Object>.<Role>` with a noun for the role: `Report.Reader`, `Report.
 credentials) alike; scopes never grant a role. The canon's `oauth2` scheme lists the roles as its
 scopes and each operation names its role (`security: [{oauth2: [Report.Writer]}]`); `require_role`
 exports the same, so gate 1 checks every operation's role. Read the caller through `Principal`,
-never a provider claim such as `oid` or an identity-provider SDK.
+never a provider claim such as `oid` or an identity-provider SDK: `subject`, `roles`, `scopes`,
+`client`, `issuer` and the user's display name `name` (core T-56; `None` for client credentials or
+a token without the claim, so store it nullable, and never log it).
 
 ```python
 # Incorrect
 @router.post("", dependencies=[require_role("reports:write")])
-def create(claims: dict = Depends(token_claims)) -> Report: owner = claims["oid"]
+def create(claims: dict = Depends(token_claims)) -> Report: owner, owner_name = claims["oid"], claims["name"]
 # Correct
 @router.post("", dependencies=[require_role("Report.Writer")])
 def create(body: ReportCreate, service: Service, principal: Annotated[Principal, Depends(current_principal)]) -> Report:
-    return Report.model_validate(service.create(body, owner=principal.subject))
+    return Report.model_validate(service.create(body, owner=principal.subject, owner_name=principal.name))
 ```
 
 Per-object rules (ownership, state, four-eyes) live in `authorize(principal, action, resource)`
 of `app/authz.py`, deny by default, each rule with a unit test; the service calls
 `ensure(principal, action, obj)` before it returns or changes the object (403). Locally the
 service `idp` of `compose.yaml` issues tokens for the personas of `api/idp/local.json`:
-`uv run python -m scripts.dev_token viewer`. Tests issue tokens in process
+`uv run python -m scripts.dev_token viewer`. The personas are the product's own (the template's
+are examples): give each user a `name`, and keep at least one persona with a role of the API, which
+the managed `tests/test_oidc_smoke.py` takes (a user before an application, never `OIDC_CLIENT_ID`). Tests issue tokens in process
 (`tests/oidc_issuer.py`: `app.dependency_overrides[get_validator] = issuer.validator`,
 `headers=issuer.bearer(roles=["Item.Reader"])`). Nothing turns authentication off.
 A provider that issues reference tokens (profiles `ping`, `local-ping`) is validated by
@@ -338,12 +381,40 @@ the older runner, a template file that sync never writes: take `api/tests/vector
 - One entry per vector file. It wraps the schema type the endpoint itself uses, with
   `pydantic_check` and a map from Pydantic error types to the vector's `errorCode`s; the rule
   never lives in the registry.
+- A rule across fields whose vector has a type of its own (only the fields the rule reads) is one
+  function bound to the checked field with `field_validator("<field>")(rule)` on both that type
+  and the endpoint's schema. The endpoint's schema never subclasses the vector's type: inherited
+  fields come first, so the exported schema and the order of `errors[]` leave the canon's.
 - Assert codes, never messages; the cases live only in the vector file, never copied into a
   test. A wrong case is fixed in the vector file through its feature's spec, not in the check.
 - A rule of the request alone (`x-invariants` on a schema or property) is refused with 422 and
   the vector's `errorCode` in `errors[].code`; a rule over stored state (`x-invariants` on the
   operation) with `DomainError(<errorCode>, detail)`, a 409 whose problem `code` is the vector's
-  `errorCode`. Gate 3 checks both (core #403, #447).
+  `errorCode`. Gate 3 checks both (core #403, #447). A precondition over stored state that no
+  vector describes (the version is not a draft) is `DomainError(<code>, detail)` too, with a code
+  the operation lists in `x-preconditions`; on an operation that declares `x-invariants` or
+  `x-preconditions`, gate 3 fails a 409 with any code neither names (core #486).
+
+```python
+# Incorrect – a subclass puts lines and total_value before configuration_id
+class BillOfMaterialsInput(BomTotal):
+    configuration_id: str = Field(alias="configurationId")
+# Correct – one rule, bound on both types; the field reads the fields declared before it
+def total_equals_lines(total: Decimal, info: ValidationInfo) -> Decimal:
+    lines = info.data.get("lines")   # absent when the lines themselves are invalid
+    if lines is not None and sum((line.line_value for line in lines), Decimal(0)) != total:
+        raise PydanticCustomError("total-not-sum-of-lines", "the total is not the sum of the lines")
+    return total
+class BomTotal(BaseModel):
+    lines: list[BomLineValue]
+    total_value: Money = Field(alias="totalValue")
+    _total = field_validator("total_value")(total_equals_lines)
+class BillOfMaterialsInput(BaseModel):
+    configuration_id: str = Field(alias="configurationId")
+    lines: list[BomLine]
+    total_value: Money = Field(alias="totalValue")
+    _total = field_validator("total_value")(total_equals_lines)
+```
 
 ```python
 # Incorrect – a second copy of the rule, and a message
@@ -383,6 +454,27 @@ uv run python -m scripts.image_smoke --image api:local
 docker compose -f compose.yaml --profile app up --build   # db, migrate, then app on APP_PORT (8000)
 ```
 
+## Files in Azure Blob Storage (opt-in)
+
+Binary content larger than about a megabyte lives outside the row (GR-DATA-018). For Azure Blob
+Storage, the product locks `azure-storage-blob` (MIT; `uv add azure-storage-blob==<version>`)
+and writes its own client in `app/core/` (core ships no Blob adapter, core T-74). The lock is the
+opt-in: the CI job `API database` then starts the emulator `azurite` of the managed
+`compose.yaml` (profile `blob`) and sets `BLOB_CONNECTION_STRING=UseDevelopmentStorage=true` for
+the tests marked `db`. Settings read from the environment (GR-SEC-001), with
+`blob_connection_string` a `SecretStr`: `BLOB_CONNECTION_STRING` locally and in CI only (refused
+in production, like a local OIDC profile), `BLOB_ACCOUNT_URL` for production, `BLOB_CONTAINER`.
+The production credential (the platform's managed identity) is not wired yet: it comes with core
+US-31, and until then `azure.identity` stays banned (GR-AUTH-006), so do not add
+`DefaultAzureCredential`. `UseDevelopmentStorage=true` always means port 10000; with another
+`BLOB_PORT`, set an explicit connection string for the emulator's documented account in `.env`.
+Tests marked `db` create a throwaway container and delete it, as they do with the database.
+
+```bash
+docker compose -f compose.yaml up -d --wait db idp azurite   # in api/; the emulator on BLOB_PORT (10000)
+docker compose -f compose.yaml --profile blob down           # a plain `down` leaves azurite running
+```
+
 ## When a gate fails
 
 | Check | What it means | Fix |
@@ -393,10 +485,10 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 | "stage P5: … is still planned", schema comparison at P5 | an operation or the migrations never arrived | build it, or remove it from the canon through a spec |
 | gate 2 (breaking) | the canon breaks its 1.0.0+ version | an additive change, or a new major served beside the old one (a decision) |
 | gate 3 (behaviour) | Schemathesis found a response the canon does not allow | the code path that returned it |
-| gate 3: `ST202 Schema-valid request rejected` with a 422 | a valid body was refused; gate 3 accepts a 422 only for an invariant the request body names in `x-invariants`, with every `errors[].code` an `errorCode` of its vector (core #403) | the code path: raise the rule as a Pydantic error whose type is the vector's `errorCode` (a model validator for a rule across fields); never weaken the gate or the canon |
-| gate 3: `… declares x-invariants […], so a 409 must carry one of their vectors' errorCodes` | an operation that names a rule over stored state in its own `x-invariants` refused with another code, or with no problem `code` (core #447) | the code path: `raise DomainError(<the vector's errorCode>, detail)` (409) for that rule; a 409 that is no such rule belongs on an operation without its own `x-invariants`, or the rule's vector and the canon change through the feature's spec |
+| gate 3: `ST202 Schema-valid request rejected` with a 422 | a valid body was refused; gate 3 accepts a 422 only for an invariant the request body names in `x-invariants`, with every `errors[].code` an `errorCode` of its vector (core #403) | the code path: raise the rule as a Pydantic error whose type is the vector's `errorCode` (for a rule across fields, a field validator of the checked field, "Invariant vectors"); never weaken the gate or the canon |
+| gate 3: `409 with … ; the operation declares …, so a 409 must carry …` (its `x-invariants`, its `x-preconditions` or both) | an operation that names a rule over stored state in its own `x-invariants`, or lists preconditions in `x-preconditions`, refused with a code neither names, or with no problem `code` (core #447, #486) | the code path: `raise DomainError(<the vector's errorCode or the listed code>, detail)` (409); a precondition the canon does not list yet (a refusal over stored state no vector can express) is added to the operation's `x-preconditions` through the feature's spec, as is a change of the rule's vector |
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
-| schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
+| schema comparison | the migrations do not produce `schema.sql`, its comments included | the migration (for comments: the printed statements in `op.execute`), or the model through `af-derive-model` |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
 | `AuditError` | an audited row was flushed with no caller bound, the system user is missing, or the user table has a `NOT NULL` column the helper cannot fill | take `AuditedSession` (or `system_session` in a job); the baseline migration; the model through `af-derive-model` |
 | canon check GR-DATA-013 (CI `Contract`) | the canon names a surrogate key | the canon, through its feature's spec: `id` or `<parent>Id` |

@@ -23,17 +23,20 @@ Check, citing the ID:
    a synonym for a glossary term: P2.
 4. **Data classes.** Every column that identifies a person has Class `personal`,
    one of a special category (GDPR art. 9) `special`, a business secret
-   `confidential` (`af-derive-model`'s `references/data-model-format.md`): an
-   unmarked or wrongly marked column, P1.
+   `confidential`, and a column of several lists each (`personal, confidential`;
+   `af-derive-model`'s `references/data-model-format.md`, core ADR-0093): an
+   unmarked or wrongly marked column, or a missing class of several, P1.
 5. **Change safety** (core ADR-0039). A change of an existing column, type, key or
    relationship goes through the logical model: `docs/data-model.md` changes, the
    contract and its version follow, and `docs/generated/schema.sql` is regenerated,
    never edited by hand (CI `Data model` catches only an outdated file). From P4, the
-   plan names the migration; a narrowing change (a shorter length, a lower precision,
+   plan names the migration, also for a change of only a comment (a definition, a
+   logical name or a class; core ADR-0093); a narrowing change (a shorter length, a lower precision,
    a smaller range, `text` to `enum`) names the one-off check of the rows that would
    not fit and their conversion; a type change of data in production runs as
    expand/contract steps, each reversible until the old column is dropped in a later
-   release. Missing: P1. Stack rules (`.claude/rules/af-*` with data paths) add the
+   release. Missing: P1. Stack rules (the generated `af-*` rules with data paths, or
+   `.factory/policies.md` without them) add the
    stack's specifics.
 6. **Both sides.** When only one of `docs/domain-model.md` and
    `docs/data-model.md` changed, check the other still agrees.

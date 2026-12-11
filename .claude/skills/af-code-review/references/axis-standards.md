@@ -5,9 +5,10 @@ Inputs: the range and the feature's spec, plan and tasks (or the description).
 Read, in this order:
 
 1. `AGENTS.md` (Rules section) and `.specify/memory/constitution.md`.
-2. The rules that apply: every `.claude/rules/af-*.md` without `paths` (always
-   on) and every one whose `paths` globs match a changed file. Read a changed
-   file before judging it, so path-scoped rules load (core ADR-0017). In a tool
+2. The rules that apply: every generated rule file `af-<domain>` of your tool
+   without a path pattern (always on) and every one whose path patterns match a
+   changed file. Read a changed file before judging it, so path-scoped rules load
+   (core ADR-0017). In a tool
    without generated rules: in a product, read `.factory/policies.md` – it holds
    only the rules that apply, with rationale and checks, so match nothing further;
    in core, read `policies/<domain>/POLICY.md` and match each policy's file

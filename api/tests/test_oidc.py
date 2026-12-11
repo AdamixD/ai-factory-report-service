@@ -189,6 +189,19 @@ def test_a_malformed_roles_claim_gives_no_roles(issuer: Issuer, roles: object) -
     assert principal.roles == frozenset()
 
 
+def test_the_users_name_comes_from_the_name_claim(issuer: Issuer) -> None:
+    """Core T-56 (#439): the display name through the profile, never a claim in application code."""
+    principal = validate(issuer.validator(), issuer.token(name="Ada Lovelace"))
+    assert principal.name == "Ada Lovelace"
+    assert "Ada Lovelace" not in repr(principal)
+
+
+@pytest.mark.parametrize("name", [None, "", 7, ["Ada"]])
+def test_a_token_without_a_name_gives_none(issuer: Issuer, name: object) -> None:
+    principal = validate(issuer.validator(), issuer.token(name=name))
+    assert principal.name is None
+
+
 def test_the_ping_profile_reads_its_own_claims() -> None:
     ping = Issuer(issuer="https://issuer.test/local-ping", profile="local-ping")
     principal = validate(ping.validator(), ping.token(roles=["Report.Reader"], scope="openid profile"))
@@ -230,9 +243,9 @@ def ping() -> Issuer:
 
 def test_introspection_an_active_reference_token_gives_the_principal(ping: Issuer) -> None:
     introspector = ping.introspector(ping.client())
-    token = ping.reference(roles=["Report.Reader"], sub="user-1", client_id="web")
+    token = ping.reference(roles=["Report.Reader"], sub="user-1", client_id="web", name="User One")
     principal = validate(introspector, token)
-    assert (principal.subject, principal.client) == ("user-1", "web")
+    assert (principal.subject, principal.client, principal.name) == ("user-1", "web", "User One")
     assert principal.roles == {"Report.Reader"}
     assert principal.inbound_token == token
 

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "protected-branches": ["main", "develop"],
+  "rules": [
+    {
+      "id": "push-protected",
+      "kind": "push-protected",
+      "reason": "a push to main or develop; changes reach them only through a pull request and the merge train, and a push only creates them on a remote that lacks them (ADR-0002, ADR-0042, ADR-0088)",
+      "examples": [
+        {"command": "git push origin develop", "settings": true},
+        {"command": "git push origin HEAD:main", "settings": true},
+        {"command": "git push origin feat/1-a:refs/heads/develop", "settings": true},
+        {"command": "git push", "branch": "develop", "settings": false},
+        {"command": "git push origin HEAD", "branch": "main", "settings": true}
+      ]
+    },
+    {
+      "id": "delete-protected",
+      "kind": "delete-protected",
+      "reason": "a deletion of main or develop (ADR-0002, ADR-0088)",
+      "examples": [
+        {"command": "git push origin --delete develop", "settings": true},
+        {"command": "git push origin :main", "settings": true},
+        {"command": "git push -d origin develop", "settings": true}
+      ]
+    },
+    {
+      "id": "force-push",
+      "kind": "push-option",
+      "options": ["--force", "-f", "--force-with-lease"],
+      "reason": "a force push; a work branch is updated by new commits, and product sync's own --force-with-lease runs in its workflow, not through an agent (ADR-0088)",
+      "examples": [
+        {"command": "git push --force origin feat/1-a", "settings": true},
+        {"command": "git push -f origin feat/1-a", "settings": true},
+        {"command": "git push -uf origin feat/1-a", "settings": false},
+        {"command": "git push --force-with-lease origin feat/1-a", "settings": true},
+        {"command": "git push --force-with-lease=feat/1-a origin feat/1-a", "settings": true}
+      ]
+    },
+    {
+      "id": "plus-refspec",
+      "kind": "push-plus-refspec",
+      "reason": "a forced refspec (+<refspec>) is a force push (ADR-0088)",
+      "examples": [
+        {"command": "git push origin +feat/1-a", "settings": true},
+        {"command": "git push origin +HEAD:feat/1-a", "settings": true}
+      ]
+    },
+    {
+      "id": "no-verify-push",
+      "kind": "push-option",
+      "options": ["--no-verify"],
+      "reason": "a push that skips the pre-push hook (ADR-0088)",
+      "examples": [
+        {"command": "git push --no-verify origin feat/1-a", "settings": true},
+        {"command": "git push origin feat/1-a --no-verify", "settings": true}
+      ]
+    },
+    {
+      "id": "hooks-path",
+      "kind": "hooks-path",
+      "allowed": "scripts/hooks",
+      "reason": "core.hooksPath set to anything but scripts/hooks switches the pre-push hook off (ADR-0088)",
+      "examples": [
+        {"command": "git -c core.hooksPath=/dev/null push origin feat/1-a", "settings": true},
+        {"command": "git --config-env=core.hooksPath=HOOKS push origin feat/1-a", "settings": true},
+        {"command": "git config core.hooksPath /tmp/none", "settings": false},
+        {"command": "git config --unset core.hooksPath", "settings": true}
+      ]
+    },
+    {
+      "id": "gh-pr-merge",
+      "kind": "command",
+      "argv": ["gh", "pr", "merge"],
+      "reason": "pull requests merge only through the merge train, scripts/merge-pr.sh (ADR-0002, ADR-0088)",
+      "examples": [
+        {"command": "gh pr merge 12 --squash", "settings": true},
+        {"command": "gh pr merge", "settings": true}
+      ]
+    }
+  ]
+}

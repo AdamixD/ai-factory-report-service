@@ -3,7 +3,120 @@
   "env": {
     "SPECKIT_PYTHON_EXECUTABLE": "scripts/speckit-python"
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/factory_status.py\" --brief --format claude --offline --root \"$CLAUDE_PROJECT_DIR\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/hooks/agent_guard.py\" --format claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git ls-files:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git fetch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git worktree list:*)",
+      "Bash(git branch --show-current)",
+      "Bash(git merge origin/develop:*)",
+      "Bash(git push origin feat/*)",
+      "Bash(git push -u origin feat/*)",
+      "Bash(git push origin fix/*)",
+      "Bash(git push -u origin fix/*)",
+      "Bash(git push origin chore/*)",
+      "Bash(git push -u origin chore/*)",
+      "Bash(git push origin docs/*)",
+      "Bash(git push -u origin docs/*)",
+      "Bash(git push origin refactor/*)",
+      "Bash(git push -u origin refactor/*)",
+      "Bash(git push origin hotfix/*)",
+      "Bash(git push -u origin hotfix/*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)",
+      "Bash(python3 scripts/factory_status.py:*)",
+      "Bash(python3 scripts/ci/check_doc_ids.py:*)",
+      "Bash(python3 scripts/ci/check_speckit_drift.py:*)",
+      "Bash(uv run generator/factory_sync.py:*)",
+      "Bash(uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py:*)",
+      "Bash(uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest:*)",
+      "Bash(python3 scripts/ci/check_sources.py:*)",
+      "Bash(python3 scripts/ci/check_env_files.py:*)",
+      "Bash(python3 -m unittest:*)",
+      "Bash(python3 scripts/ci/check_commits.py:*)",
+      "Bash(python3 scripts/ci/check_breaking.py:*)",
+      "Bash(python3 scripts/ci/check_spec_artifacts.py:*)",
+      "Bash(python3 scripts/ci/check_review_record.py:*)",
+      "Bash(python3 scripts/ci/check_consistency.py:*)",
+      "Bash(python3 scripts/ci/check_roadmap.py:*)",
+      "Bash(python3 scripts/ci/check_contract.py:*)",
+      "Bash(python3 scripts/ci/check_vectors.py:*)",
+      "Bash(python3 scripts/data_model_ddl.py --check)",
+      "Bash(python3 scripts/data_model_package.py --check)",
+      "Bash(python3 scripts/clean_merged.py)",
+      "Bash(python3 scripts/execution_record.py:*)",
+      "Bash(npm --prefix dashboard ci)",
+      "Bash(npm --prefix dashboard run lint)",
+      "Bash(npm --prefix dashboard run typecheck)",
+      "Bash(npm --prefix dashboard test)",
+      "Bash(npm --prefix dashboard run build)",
+      "Bash(npm --prefix dashboard run e2e)",
+      "Bash(bash scripts/tests/test_pre_push.sh)",
+      "Bash(bash scripts/tests/test_update_branch.sh)",
+      "Bash(bash scripts/tests/test_create_feature_branch.sh)",
+      "Bash(bash scripts/tests/test_check_commits.sh)",
+      "Bash(bash scripts/tests/test_check_spec_artifacts.sh)",
+      "Bash(bash scripts/tests/test_merge_pr_body.sh)",
+      "Bash(bash scripts/tests/test_scan_secrets.sh)",
+      "Bash(npm ci --no-audit --no-fund)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm test)",
+      "Bash(npm run build)",
+      "Bash(npm run e2e)",
+      "Bash(uv sync --locked)",
+      "Bash(uv run ruff check --ignore-noqa .)",
+      "Bash(uv run ruff format --check .)",
+      "Bash(uv run mypy)",
+      "Bash(uv run lint-imports)",
+      "Bash(uv run python -m scripts.check_licenses)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run python -m scripts.db_checks)",
+      "Bash(uv run python -m scripts.gates all)",
+      "Bash(docker compose -f compose.yaml up -d --wait db idp)"
+    ],
     "deny": [
       "Bash(git push origin main)",
       "Bash(git push origin main:*)",
@@ -23,7 +136,32 @@
       "Bash(git push origin --force-with-lease:*)",
       "Bash(git push --no-verify:*)",
       "Bash(git push origin --no-verify:*)",
-      "Bash(gh pr merge:*)"
+      "Bash(gh pr merge:*)",
+      "Bash(git push *:main*)",
+      "Bash(git push *:develop*)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push *--no-verify*)",
+      "Bash(git push * +*)",
+      "Bash(git push * main*)",
+      "Bash(git push * develop*)",
+      "Bash(git push *refs/heads/main*)",
+      "Bash(git push *refs/heads/develop*)",
+      "Bash(git push * HEAD*)",
+      "Bash(git push *--all*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git push *--tags*)",
+      "Bash(git push *--follow-tags*)",
+      "Bash(git push *refs/tags/*)",
+      "Bash(git push * v*)",
+      "Bash(git push *--prune*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push * -d*)",
+      "Bash(git push * @ *)",
+      "Bash(git push *\"*)",
+      "Bash(git push *'*)",
+      "Bash(git *core.hooksPath=*)",
+      "Bash(git config --unset core.hooksPath*)"
     ]
   }
 }

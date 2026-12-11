@@ -9,9 +9,10 @@ without a type fails when the repository offers issue types (GraphQL `repository
 ADR-0072) and passes only where it offers none (ADR-0043). The release head `develop` and a name that is not a work
 branch are not applicable (`Commit messages` checks the name).
 
-Usage: check_issue_type.py --head-branch NAME [--repo OWNER/NAME]
+Usage: check_issue_type.py --head-branch NAME [--repo OWNER/NAME] [--warn-unavailable]
   --repo defaults to $GITHUB_REPOSITORY; `gh` reads GH_TOKEN; $ISSUE_TYPE_TIMEOUT (seconds,
-  default 20) bounds the call.
+  default 20) bounds the call. --warn-unavailable (the pre-push hook, core ADR-0076): when GitHub
+  cannot answer, warn and pass – CI checks it again.
 Exit code 0 = ok or not applicable, 1 = wrong type or GitHub error, 2 = usage error.
 Standard library only.
 """
@@ -78,7 +79,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--head-branch", required=True, help="pull request branch")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""), help="OWNER/NAME")
+    parser.add_argument("--warn-unavailable", action="store_true",
+                        help="warn and pass when GitHub cannot answer (the pre-push hook; CI checks again)")
     args = parser.parse_args(argv)
+
+    def unavailable(message: str) -> int:
+        if args.warn_unavailable:
+            print(f"warning: {PREFIX} {message}; not checked here, CI Issue type checks it")
+            return 0
+        print(f"::error::{PREFIX} {message}")
+        return 1
 
     parsed = process_rules.parse_branch(args.head_branch)
     if args.head_branch == process_rules.RELEASE_HEAD or parsed is None:
@@ -95,15 +105,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         found = issue_type(args.repo, issue, timeout)
     except RuntimeError as error:
-        print(f"::error::{PREFIX} issue #{issue}: {error}")
-        return 1
+        return unavailable(f"issue #{issue}: {error}")
     allowed = process_rules.ALLOWED_TYPES.get(branch_type, ())
     if not found:
         try:
             offered = offered_types(args.repo, timeout)
         except RuntimeError as error:
-            print(f"::error::{PREFIX} issue #{issue} has no type, and its repository's types could not be read: {error}")
-            return 1
+            return unavailable(f"issue #{issue} has no type, and its repository's types could not be read: {error}")
         if not offered:
             print(f"{PREFIX} ok (issue #{issue} has no type, and {args.repo} offers no issue types)")
             return 0

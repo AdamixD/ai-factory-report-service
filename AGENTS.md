@@ -133,10 +133,24 @@ python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$
   CI `Core sync` stays red until it is resolved – take core's version, or request the change
   in core. `.factory/local/` belongs to the product and sync never touches it.
 - Local Spec Kit template changes go into `.specify/templates/overrides/`; sync reinstalls
-  the rest of `.specify/` and `.claude/skills/speckit-*` and keeps
+  the rest of `.specify/`, `.claude/skills/speckit-*` and `.github/skills/speckit-*` and keeps
   `.specify/memory/constitution.md`.
 - The registers (`docs/requirements/requirements.md`, `docs/requirements/changes.md`,
   `docs/adr/README.md`) and `docs/roadmap.md` merge row by row by ID (`merge=register`, core
   ADR-0073). Enable the driver once per clone before merging `develop` by hand:
   `git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'`.
+- Session start: the first answer of every session runs the `af-factory` skill: it reads
+  `python3 scripts/factory_status.py --json` (which first brings a clean `develop` up to date) and
+  opens with what changed or needs attention and one to three recommendations, each with its
+  reason, naming the gates that block them; a first message that names concrete work gets one
+  line of state and the work starts. A start hook's brief state, where one ran, is context, not a
+  substitute for that run. `/af-factory`, or the word "menu", brings the guided path back at any
+  time – say so when the human seems lost (core ADR-0090, core ADR-0099).
+- Spec Kit's template resolution needs Python with PyYAML (`SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python`):
+  Claude Code gets it from `env` in `.claude/settings.json`. An agent whose tool has no repository `env` (the
+  Copilot harness) sets it in the same command that runs a Spec Kit script, because no variable carries over to
+  its next command (core ADR-0104): `SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python <script>` in a POSIX shell,
+  `$env:SPECKIT_PYTHON_EXECUTABLE='scripts/speckit-python'; <script>` in PowerShell. A human's VS Code terminal
+  gets it from `.vscode/settings.json`; another terminal runs
+  `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` once in the repository root.
 <!-- AI-FACTORY:END -->

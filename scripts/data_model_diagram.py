@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the logical and physical ER diagrams of the data model package (US-30, GR-DATA-019).
 
-Reads `docs/generated/data-model/model.json` (format 1, written by scripts/data_model_package.py)
+Reads `docs/generated/data-model/model.json` (format 2, written by scripts/data_model_package.py)
 and the optional hand-written placement `docs/data-model-layout.json`, and writes
 `<Model>_logical.svg` and `<Model>_physical.svg` next to the CSV files: Information Engineering
 notation in the reference examples' style, an automatic layout (subject areas as bands, parents
@@ -25,7 +25,7 @@ PREFIX = "Data model diagrams:"
 RULE = "GR-DATA-019"
 VIEWS = ("logical", "physical")
 LAYOUT_FORMAT = 1
-MODEL_FORMAT = 1
+MODEL_FORMAT = 2
 
 # Geometry: every coordinate is a multiple of the grid step G (px).
 G = 8

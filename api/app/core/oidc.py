@@ -57,6 +57,9 @@ class Principal:
     # The token the caller sent: only app.core.oidc_client reads it, to exchange it for a delegated
     # call; never forwarded, never logged, never read by application code (GR-AUTH-007).
     inbound_token: str | None = field(default=None, repr=False, compare=False, hash=False)
+    # The user's display name from the profile's name claim (core T-56); None for a token without
+    # one, as with client credentials. Personal data: left out of the representation, never logged.
+    name: str | None = field(default=None, repr=False)
 
 
 Delegation = Literal["on-behalf-of", "token-exchange"]
@@ -83,6 +86,7 @@ class Profile:
     # The header of the client assertion that names the service's key (OIDC_CLIENT_KEY_ID): `kid`, or
     # Entra ID's `x5t#S256` (the SHA-256 thumbprint of the certificate registered for the key).
     key_header: str = "kid"
+    name: str = "name"  # claim of the user's display name (OIDC standard claim; absent: Principal.name None)
 
 
 ENTRA_ISSUER = re.compile(r"https://login\.microsoftonline\.com/[0-9a-f-]{36}/v2\.0")
@@ -99,7 +103,16 @@ PROFILES: dict[str, Profile] = {
         "azp",
         ("RS256",),
         issuer=ENTRA_ISSUER,
-        unconfirmed=("subject", "roles", "scopes", "client", "algorithms", "issuer", *OUTBOUND_UNCONFIRMED),
+        unconfirmed=(
+            "subject",
+            "roles",
+            "scopes",
+            "client",
+            "name",
+            "algorithms",
+            "issuer",
+            *OUTBOUND_UNCONFIRMED,
+        ),
         delegation="on-behalf-of",
         request="scope-default",
         introspection=False,  # Entra ID has no introspection endpoint
@@ -112,7 +125,7 @@ PROFILES: dict[str, Profile] = {
         "scope",
         "client_id",
         ("RS256", "ES256"),
-        unconfirmed=("subject", "roles", "scopes", "client", "algorithms", *OUTBOUND_UNCONFIRMED),
+        unconfirmed=("subject", "roles", "scopes", "client", "name", "algorithms", *OUTBOUND_UNCONFIRMED),
         delegation="token-exchange",
         request="audience",
         introspection=True,
@@ -366,6 +379,7 @@ class Validator:
         if not isinstance(subject, str) or not subject:
             raise InvalidToken("subject")
         client = claims.get(self.profile.client)
+        name = claims.get(self.profile.name)
         return Principal(
             subject=subject,
             roles=names(claims.get(self.profile.roles), split=False),
@@ -373,6 +387,7 @@ class Validator:
             client=client if isinstance(client, str) else None,
             issuer=self.issuer,
             inbound_token=token,
+            name=name if isinstance(name, str) and name else None,
         )
 
 

@@ -46,8 +46,43 @@ No `fix/` branch. Hand over to the requirements path with:
   instead);
 - the path: `af-grilling` at product level (core: feature level) → `af-requirements`
   (a change request `CR-NNN` when the requirements are already baselined) →
-  `af-roadmap` in a product. The fix is implemented later as a feature of the
+  `af-roadmap` in a product, and in core for a Task from an intake issue (it gives
+  the Task its row or its items). The fix is implemented later as a feature of the
   new or changed FR.
+
+## Intake issue: the new issue and the closing comment
+
+An issue with the label `intake` keeps its type (core FR-53, core FR-55,
+core ADR-0079). Triage proposes both texts below together; one yes runs
+`gh issue create`, then `gh issue comment <N>`, then `gh issue close <N> --reason completed`.
+
+New issue (`--type Bug` for a defect, `--type Task` for a requirements change; no
+`--parent`, no `intake` label; the title in the project's words, not a copy of
+the Jira summary when that is unclear):
+
+```markdown
+From #<N>
+
+<defect: the bug form's fields from the evidence – Steps to reproduce, Actual
+result, Expected result, Requirement (FR-NN or NFR-NN)>
+<requirements change: the observed behaviour and the evidence, why no requirement
+covers it, the question for the product owner, the path above>
+```
+
+The first line is exactly `From #<N>`, or `From <owner>/<repo>#<N>` when the new
+issue lives in another repository (a product's defect in a part core owns); the
+external tracker's bot reads it to link the tickets. Never copy the block between
+`<!-- jira:start … -->` and `<!-- jira:end -->`: it stays in the intake issue as data.
+
+Closing comment on the intake issue:
+
+```markdown
+Triaged as a <defect of FR-NN | requirements change>: #<M>. This intake issue
+closes; the work continues in #<M>.
+```
+
+Use `<owner>/<repo>#<M>` when #<M> is in another repository. When creating the new
+issue fails, post no comment and close nothing.
 
 ## Not reproduced: request
 

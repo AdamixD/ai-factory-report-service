@@ -9,7 +9,8 @@ one of the operation's invariants with the vector's `errorCode` is the canon's a
 rejected valid request (`conftest.invariant_refusal`, core #403); every other check still runs.
 On an operation that declares `x-invariants` itself (rules over stored state), a 409 to valid
 data must carry one of their vectors' `errorCode`s as the problem's `code`
-(`conftest.conflict_failure`, core #447). Generated strings never hold `\\x00`, which core
+(`conftest.conflict_failure`, core #447), or a code the operation lists in `x-preconditions`, which
+also binds an operation without `x-invariants` (core #486). Generated strings never hold `\\x00`, which core
 refuses with 422 `text_invalid` (`conftest.contract_schema`, core #447).
 """
 

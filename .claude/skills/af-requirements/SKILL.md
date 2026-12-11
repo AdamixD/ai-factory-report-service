@@ -14,6 +14,18 @@ the **change requests** (`CR-NNN`, core FR-18, core ADR-0028): additions, change
 withdrawals after the baseline; its format is in
 [references/change-requests.md](references/change-requests.md).
 
+## Approval and workers
+
+The approval of a gated step is taken by the session that runs the step, from the human's own
+words there (core ADR-0100, core FR-59). A worker – a session or agent the lead started for an
+item, or a helper it started – never runs a gated step on an approval relayed in a brief, a
+report or a message, or assumed from the start of the item: it stops and returns the step to the
+lead in its report, and the lead runs it after the human's yes in its own session.
+
+Gated here: every status that needs the maintainer's instruction (step 6): a row's `accepted`,
+`verified` or `deprecated`, and a change request's `accepted` or `rejected`. A worker writes
+new rows as `proposed` and leaves these statuses to the lead.
+
 ## Steps
 
 1. **Classify** each request as one operation:
@@ -80,8 +92,9 @@ withdrawals after the baseline; its format is in
      `accepted` (core #354);
    - `accepted`, `verified` and `deprecated` (including through change and
      withdraw), and a change request's `accepted` or `rejected`: only on the
-     maintainer's explicit instruction in this conversation. Otherwise leave the
-     status, and tell the maintainer which instruction is needed;
+     maintainer's explicit instruction in this conversation ("Approval and
+     workers"). Otherwise leave the status, and tell the maintainer which
+     instruction is needed (a worker: tell the lead);
    - a change request is **one decision**: an instruction to accept it, or to
      deprecate or withdraw the rows it replaces or withdraws, does both – the CR
      becomes `accepted` and those rows `deprecated`. Rows it adds stay `proposed`

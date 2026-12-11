@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # ai-factory extension: create the work branch <type>/<issue>-<slug> and name
 # the spec directory specs/<issue, 3 digits>-<slug> (constitution, "Branching
-# and Delivery"; ADR-0004).
+# and Delivery"; ADR-0004), then claim the issue for the person running it
+# (`gh issue edit <issue> --add-assignee @me`; core ADR-0109): the claim is what
+# shows the work as In Progress in Jira. A claim that cannot be made (no gh, not
+# signed in, refused) is a warning: the branch stays and the script exits 0.
 #
 # Usage: create-feature-branch.sh --type <type> --issue <number> --short-name <slug>
 #                                 [--base <branch>] [--json] [--dry-run]
 #
-# Exit codes: 0 ok, 1 refused (invalid input, existing branch or spec directory,
-# git failure), 2 usage error.
+# Exit codes: 0 ok (the claim made or warned about), 1 refused (invalid input,
+# existing branch or spec directory, git failure), 2 usage error.
 set -euo pipefail
 
 # The types and the base per type are scripts/ci/process_rules.py's CREATED_TYPES and
@@ -17,7 +20,7 @@ TYPES="feat fix chore docs refactor spike hotfix"
 TYPE="" ISSUE="" SLUG="" BASE="" JSON=false DRY_RUN=false
 
 usage() {
-    sed -n '5,6p' "$0" | sed 's/^# //' >&2
+    sed -n '/^# Usage:/{N;p;}' "$0" | sed 's/^# //' >&2
     exit 2
 }
 
@@ -70,16 +73,31 @@ if git show-ref --verify --quiet "refs/heads/$BRANCH_NAME"; then
 fi
 git rev-parse --verify --quiet "refs/heads/$BASE" >/dev/null || fail "base branch '$BASE' does not exist locally"
 
+CLAIMED=false
 if [ "$DRY_RUN" = false ]; then
     git switch --quiet --create "$BRANCH_NAME" "$BASE" || fail "could not create '$BRANCH_NAME' from '$BASE'"
+    claim_error=""
+    if ! command -v gh >/dev/null 2>&1; then
+        claim_error="gh is not installed"
+    elif ! claim_out=$(gh issue edit "$ISSUE" --add-assignee @me 2>&1 </dev/null); then
+        claim_error=$(printf '%s\n' "$claim_out" | sed -n '/[^[:space:]]/{p;q;}')
+        [ -n "$claim_error" ] || claim_error="gh exited with an error"
+    fi
+    if [ -z "$claim_error" ]; then
+        CLAIMED=true
+    else
+        echo "Warning: branch $BRANCH_NAME is created, but issue #$ISSUE is not claimed: $claim_error." \
+            "Claim it with: gh issue edit $ISSUE --add-assignee @me" >&2
+    fi
 fi
 
 if [ "$JSON" = true ]; then
-    printf '{"BRANCH_NAME":"%s","FEATURE_NUM":"%s","SPECIFY_FEATURE_DIRECTORY":"%s","BASE":"%s","DRY_RUN":%s}\n' \
-        "$BRANCH_NAME" "$FEATURE_NUM" "$FEATURE_DIR" "$BASE" "$DRY_RUN"
+    printf '{"BRANCH_NAME":"%s","FEATURE_NUM":"%s","SPECIFY_FEATURE_DIRECTORY":"%s","BASE":"%s","DRY_RUN":%s,"CLAIMED":%s}\n' \
+        "$BRANCH_NAME" "$FEATURE_NUM" "$FEATURE_DIR" "$BASE" "$DRY_RUN" "$CLAIMED"
 else
     echo "BRANCH_NAME: $BRANCH_NAME"
     echo "FEATURE_NUM: $FEATURE_NUM"
     echo "SPECIFY_FEATURE_DIRECTORY: $FEATURE_DIR"
     echo "BASE: $BASE"
+    if [ "$CLAIMED" = true ]; then echo "CLAIMED: @me"; else echo "CLAIMED: no"; fi
 fi

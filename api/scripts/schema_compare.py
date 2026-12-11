@@ -6,7 +6,10 @@ with product sync.
 Builds two empty databases on the PostgreSQL of `compose.yaml`: one from `schema.sql`, one
 from `alembic upgrade head`. Compares tables, columns (type, nullability, default, identity), primary
 keys, foreign keys (with their delete rule), unique and check constraints and indexes
-through `sqlalchemy.inspect`, and prints every difference with its table and column.
+through `sqlalchemy.inspect`, and prints every difference with its table and column. Once those are
+equal, it compares the comments of tables, columns and constraints (`COMMENT ON`, which carry the
+model's logical names, definitions and data classes; core ADR-0093) and prints the statements of the
+migration that sets them, for `op.execute` in its upgrade and its downgrade.
 
 - No `schema.sql`, no model table and no migration: nothing is stored yet; skipped with a
   warning. With `No stored entities: <reason>` in `docs/data-model.md` it passes.
@@ -45,6 +48,30 @@ SCHEMA = ROOT / "docs" / "generated" / "schema.sql"
 DATA_MODEL = ROOT / "docs" / "data-model.md"
 VERSIONS = API / "migrations" / "versions"
 NO_ENTITIES = re.compile(r"^No stored entities:\s*\S", re.MULTILINE)
+# Every comment in schema `public` with the target of its COMMENT ON statement (core ADR-0093).
+COMMENTS = text(
+    """
+    SELECT 'TABLE ' || quote_ident(c.relname), d.description
+    FROM pg_description d
+    JOIN pg_class c ON d.classoid = 'pg_class'::regclass AND d.objoid = c.oid AND d.objsubid = 0
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> 'alembic_version'
+    UNION ALL
+    SELECT 'COLUMN ' || quote_ident(c.relname) || '.' || quote_ident(a.attname), d.description
+    FROM pg_description d
+    JOIN pg_class c ON d.classoid = 'pg_class'::regclass AND d.objoid = c.oid
+    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = d.objsubid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND d.objsubid > 0 AND c.relname <> 'alembic_version'
+    UNION ALL
+    SELECT 'CONSTRAINT ' || quote_ident(k.conname) || ' ON ' || quote_ident(c.relname), d.description
+    FROM pg_description d
+    JOIN pg_constraint k ON d.classoid = 'pg_constraint'::regclass AND d.objoid = k.oid
+    JOIN pg_class c ON c.oid = k.conrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+    """
+)
 
 
 def model_tables() -> list[str]:
@@ -142,6 +169,61 @@ def differences(expected: dict[str, dict[str, object]], actual: dict[str, dict[s
     return found
 
 
+def comments(engine: Engine) -> dict[str, str]:
+    """The comment of every table, column and constraint in schema `public`, by its COMMENT ON target."""
+    with engine.connect() as connection:
+        return {str(target): str(comment) for target, comment in connection.execute(COMMENTS)}
+
+
+def sql_literal(value: str | None) -> str:
+    return "NULL" if value is None else "'" + value.replace("'", "''") + "'"
+
+
+def comment_differences(
+    expected: dict[str, str], actual: dict[str, str]
+) -> tuple[list[str], list[str], list[str]]:
+    """The differing comments, and the statements that set schema.sql's (upgrade) and restore the
+    migrations' (downgrade)."""
+    found: list[str] = []
+    upgrade: list[str] = []
+    downgrade: list[str] = []
+    for target in sorted(expected.keys() | actual.keys()):
+        want, got = expected.get(target), actual.get(target)
+        if want == got:
+            continue
+        found.append(f"comment on {target}: schema.sql has {want!r}, the migrations have {got!r}")
+        upgrade.append(f"COMMENT ON {target} IS {sql_literal(want)};")
+        downgrade.append(f"COMMENT ON {target} IS {sql_literal(got)};")
+    return found, upgrade, downgrade
+
+
+def compare(
+    expected: tuple[dict[str, dict[str, object]], dict[str, str]],
+    actual: tuple[dict[str, dict[str, object]], dict[str, str]],
+) -> tuple[list[str], list[str], list[str]]:
+    """The structural differences; only when there are none, the comment differences with their
+    upgrade and downgrade statements (a comment of a missing object cannot be set yet)."""
+    found = differences(expected[0], actual[0])
+    if found:
+        return found, [], []
+    return comment_differences(expected[1], actual[1])
+
+
+def migration_hint(upgrade: list[str], downgrade: list[str]) -> str:
+    """The lines of a migration that sets the comments, ready to copy (core ADR-0093)."""
+    lines = [
+        "The migrations must set the comments of docs/generated/schema.sql (core ADR-0093). Add a migration "
+        '(uv run alembic revision -m "<change>") with:',
+        "def upgrade() -> None:",
+        *(f"    op.execute({statement!r})" for statement in upgrade),
+        "",
+        "",
+        "def downgrade() -> None:",
+        *(f"    op.execute({statement!r})" for statement in downgrade),
+    ]
+    return "\n".join(lines)
+
+
 def main() -> int:
     tables, versions = model_tables(), migrations()
     declared_empty = DATA_MODEL.is_file() and NO_ENTITIES.search(DATA_MODEL.read_text(encoding="utf-8"))
@@ -184,13 +266,22 @@ def main() -> int:
             config = Config(str(API / "alembic.ini"))
             config.attributes["url"] = migrated.url
             command.upgrade(config, "head")
-            found = differences(describe(from_schema), describe(migrated))
+            found, upgrade, downgrade = compare(
+                (describe(from_schema), comments(from_schema)), (describe(migrated), comments(migrated))
+            )
     finally:
         admin.dispose()
     for line in found:
         print(f"error: {line}", file=sys.stderr)
+    if upgrade:
+        print(migration_hint(upgrade, downgrade), file=sys.stderr)
+        return 1
     if found:
-        print("The migrations must produce docs/generated/schema.sql (ADR-0039).", file=sys.stderr)
+        print(
+            "The migrations must produce docs/generated/schema.sql (ADR-0039); comments are compared once "
+            "the structure is equal.",
+            file=sys.stderr,
+        )
         return 1
     print(f"schema comparison: ok ({len(tables)} model table(s), {len(versions)} migration(s))")
     return 0
