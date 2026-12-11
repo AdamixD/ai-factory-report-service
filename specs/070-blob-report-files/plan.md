@@ -62,7 +62,8 @@ Post-design re-check: unchanged, pass.
    package and the diagrams.
 2. **Migration 0006** (`api/migrations/versions/0006_report_file_blob.py`): `DELETE FROM report_file`
    (the PO's Q1: nothing deployed, the stored files are dropped), drop `file_bin`, add `blob_name`
-   `varchar(200) NOT NULL` (the Name domain) with its AK constraint and the check of length 1..100 and the comments of `schema.sql`. One step, not
+   `varchar(200) NOT NULL` (the Name domain) with its AK constraint, the check of length 1..100
+   and the column comment of `schema.sql` (the table comment stays the glossary's). One step, not
    expand/contract: no release runs it against data to keep (the PO's Q1). Downgrade restores
    `file_bin` on an emptied table. A Squawk rule the empty table makes moot is ignored in the
    migration with its reason.
@@ -98,7 +99,10 @@ Post-design re-check: unchanged, pass.
    problem handler answers 500 (an unexpected error, not a `DomainError`; the canon's generic
    server error, no new status in the operation). The router returns a `StreamingResponse` over the
    chunks with the media type, `Content-Disposition`, `Cache-Control: no-store` and
-   `Content-Length` from `file_size_cnt`, so the headers equal today's.
+   `Content-Length` from `file_size_cnt`, so the headers equal today's. The parts are wrapped: a store
+   that fails after the answer started logs `report_file_stream_error` (report ID, the SDK's error
+   type) and breaks the connection. An available row without `file_size_cnt` is broken (BR-07): it
+   logs `report_file_missing` and answers 500 like a missing blob.
 7. **Purge** (`app/reports/repository.py`, `app/reports/service.py`, `scripts/purge_reports.py`):
    `repository.purge` returns the blob names of every file it deletes (the expired ones and those of
    records deleted one year later); `service.purge(session, now, store=None)` (default `blob_store()`, so the purge script is

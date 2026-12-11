@@ -8,10 +8,10 @@ The logical model is `docs/data-model.md` (af-derive-model); this is the change 
 |---|---|---|
 | report_key | Surrogate Key, PK, FK to report (cascade) | unchanged |
 | file_bin | Binary, not null, class personal, rule: deleted when the report expires (BR-08) | removed |
-| blob_name | – | Name, not null, AK1, length 1..100; the blob in the report files container that holds the file's bytes, `<reportId>.<extension>`; class personal, the class of the blob it names (GR-DATA-015) |
+| blob_name | – | Name, not null, AK1, length 1..100; the blob in the report files container that holds the file's bytes, `<reportId>.<extension>`; classes personal, confidential, those of the blob it names (GR-DATA-015) |
 | audit_create_ts, audit_create_by_consumer_key | audit create columns | unchanged |
 
-The file's bytes, class personal and a business secret, live in the blob; the rule "deleted when the
+The file's bytes, personal and confidential, live in the blob; the rule "deleted when the
 report expires (BR-08)" applies to the row and its blob together (the purge deletes both). The table's
 definition stays the glossary's; the model's introduction and the column's definition say where the
 bytes live.

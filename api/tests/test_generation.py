@@ -424,11 +424,7 @@ def test_the_blob_of_a_report_failed_meanwhile_is_deleted(
 
 
 def test_a_blob_that_cannot_be_deleted_again_is_logged_and_left_to_the_lifecycle_rule(
-    api: TestClient,
-    issuer: Issuer,
-    sessions: sessionmaker[Session],
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
 ) -> None:
     """T-03 edge case: the clean-up is best effort; the report's outcome stands."""
     uid = accept(api, issuer)
@@ -476,9 +472,8 @@ def test_a_file_over_the_limit_is_never_uploaded(
     """T-03 FR-002, BR-13: the size check comes before the upload."""
     uid = accept(api, issuer)
     monkeypatch.setattr(generation, "REPORT_FILE_LIMIT", 10)
-    assert (
-        step(sessions, store=FailingStore("put")) is Outcome.FAILED
-    )  # a put would fail as generation_failed
+    # A put would fail the report as generation_failed, so file_too_large proves no upload was tried.
+    assert step(sessions, store=FailingStore("put")) is Outcome.FAILED
     report, _, _ = row(sessions, uid)
     assert report.error_code == "file_too_large"
     assert not has_blob(uid)

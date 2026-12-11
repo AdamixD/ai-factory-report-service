@@ -978,9 +978,10 @@
             "rule: the report's report_uid (36 characters) and its format_code as extension, so 40 characters, within the limit; deleted with its blob when the report expires (BR-08)"
           ],
           "data_class": [
-            "personal"
+            "personal",
+            "confidential"
           ],
-          "definition": "Name of the blob in the report files container that holds the file's bytes, such as <report_uid>.pdf; the name carries no business data, its class is the class of the blob it names. The blob holds a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver's name when the consumer sends it, so the blob may hold an employee's personal data for the report's 7 days; the class is personal, the stricter of the two, and the blob stays a business secret.",
+          "definition": "Name of the blob in the report files container that holds the file's bytes, such as <report_uid>.pdf; the name carries no business data, its class is the class of the blob it names. The blob holds a formula's composition or a configuration's costs, both business secrets, and is the only copy of them the service keeps; a recipe card also prints the approver's name when the consumer sends it, so the blob may hold an employee's personal data for the report's 7 days; both classes apply.",
           "origin": "FR-03; FR-20; FR-24; BR-07; BR-08; BR-09; BR-13; SRC-02@v2 §3.3, §4.1; GLOSSARY approver",
           "audit": false,
           "generated": null

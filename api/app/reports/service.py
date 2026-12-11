@@ -151,6 +151,7 @@ class ReportService:
             )
             raise ReportExpired
         if report.file_size_cnt is None:  # an available report has its size (BR-07): a broken row
+            logger.error("report_file_missing", extra={"report_uid": str(report_uid)})
             raise ReportFileMissing(str(report_uid))
         logger.info("report_file_read", extra={"report_uid": str(report_uid), "outcome": HTTPStatus.OK.value})
         return ReportFileContent(

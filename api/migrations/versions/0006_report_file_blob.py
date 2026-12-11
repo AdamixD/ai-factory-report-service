@@ -41,10 +41,9 @@ COMMENTS = (
     "data, its class is the class of the blob it names. The blob holds a formula''s composition or a "
     "configuration''s costs, both business secrets, and is the only copy of them the service keeps; a"
     " recipe card also prints the approver''s name when the consumer sends it, so the blob may hold "
-    "an employee''s personal data for the report''s 7 days; the class is personal, the stricter of "
-    "the two, and the blob stays a business secret. Class: personal. Rule: the report''s report_uid "
-    "(36 characters) and its format_code as extension, so 40 characters, within the limit; deleted "
-    "with its blob when the report expires (BR-08).'",
+    "an employee''s personal data for the report''s 7 days; both classes apply. Class: personal, "
+    "confidential. Rule: the report''s report_uid (36 characters) and its format_code as extension, "
+    "so 40 characters, within the limit; deleted with its blob when the report expires (BR-08).'",
 )
 DOWNGRADE = (
     "DELETE FROM report_file",

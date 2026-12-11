@@ -379,3 +379,19 @@ def test_a_download_while_the_store_is_unreachable_answers_500_and_the_metadata_
     assert set(answer.json()) <= {"type", "title", "status", "trace_id"}
     assert read.status_code == 200
     assert read.json()["reportStatusCode"] == "available"
+
+
+def test_an_available_report_without_its_size_answers_500_and_logs_it(
+    api: TestClient, issuer: Issuer, sessions: sessionmaker[Session], caplog: pytest.LogCaptureFixture
+) -> None:
+    """R2-2: a broken row (BR-07) is logged like a missing blob."""
+    created = create(api, issuer)
+    stored_as(sessions, created["id"], file_size_cnt=None)
+    with caplog.at_level(logging.INFO):
+        answer = api.get(
+            f"/v1/reports/{created['id']}/file", headers=token(issuer, "formula-maker", ["Report.Reader"])
+        )
+    assert answer.status_code == 500
+    assert [r.__dict__["report_uid"] for r in caplog.records if r.getMessage() == "report_file_missing"] == [
+        created["id"]
+    ]

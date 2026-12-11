@@ -18,6 +18,7 @@ from app.core import readiness
 from app.core.blob import CHUNK_BYTES, BlobStore, BlobStoreError, BlobStoreUnavailable, _parts
 from app.core.db import database_url
 from app.core.settings import Settings, get_settings
+from app.reports.service import _logged
 
 
 def test_production_refuses_a_connection_string() -> None:
@@ -113,3 +114,23 @@ def test_a_part_that_fails_mid_download_is_a_store_error_with_the_sdks_type() ->
     with pytest.raises(BlobStoreError) as raised:
         next(parts)
     assert raised.value.cause_type == "ServiceResponseError"
+
+
+def test_a_store_failing_mid_download_is_logged_with_the_report_and_re_raised(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """R2-1: the headers are gone, so the log entry is what tells operations which report broke."""
+
+    def chunks() -> Iterator[bytes]:
+        yield b"first"
+        raise BlobStoreError("read: ServiceResponseError", "ServiceResponseError")
+
+    parts = _logged(chunks(), "3f2c1e4a-0000-4000-8000-000000000001")
+    with caplog.at_level("ERROR", logger="app.reports.service"):
+        assert next(parts) == b"first"
+        with pytest.raises(BlobStoreError):
+            next(parts)
+    entries = [r for r in caplog.records if r.getMessage() == "report_file_stream_error"]
+    assert [(r.levelname, r.__dict__["report_uid"], r.__dict__["error_type"]) for r in entries] == [
+        ("ERROR", "3f2c1e4a-0000-4000-8000-000000000001", "ServiceResponseError")
+    ]
